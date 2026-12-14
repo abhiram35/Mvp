@@ -197,7 +197,7 @@ begin
   end if;
   v := lower(normalize(left(p_text, 20000), NFKD));
   -- combining accents, soft hyphen, zero-width and bidi control characters
-  v := regexp_replace(v, '[̀-ͯ­​-‏‪-‮⁠-⁤﻿]', '', 'g');
+  v := regexp_replace(v, '[\u0300-\u036f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]', '', 'g');
   -- Cyrillic look-alikes: а е о р с х у і → a e o p c x y i
   v := translate(v, chr(1072) || chr(1077) || chr(1086) || chr(1088) || chr(1089) || chr(1093) || chr(1091) || chr(1110),
                     'aeopcxyi');
@@ -392,7 +392,7 @@ as $$
     with tok as (
       select t.m[1] as w, t.m[2] as sep, t.ord,
              translate(lower(normalize(t.m[1], NFC)), '@4$5013', 'aassoie') as n
-      from regexp_matches(p_text, '([[:alnum:]@$ऀ-ॿ]+)|([^[:alnum:]@$ऀ-ॿ]+)', 'g')
+      from regexp_matches(p_text, '([[:alnum:]@$\u0900-\u097f]+)|([^[:alnum:]@$\u0900-\u097f]+)', 'g')
            with ordinality as t (m, ord)
     )
     select string_agg(

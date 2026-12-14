@@ -2,4 +2,16 @@
 export { reportError, appVersion, type ReportErrorOptions } from './reportError';
 export { installGlobalErrorHandlers } from './globalHandlers';
 export { GGErrorBoundary } from './GGErrorBoundary';
-export { logEvent, logOnboardingCompleted, logThemeChanged, useAppOpenTracking } from './events';
+export {
+  logEvent,
+  logEventOnce,
+  logFirstClipPosted,
+  logFirstDuoQueue,
+  logFirstScrimJoined,
+  logOnboardingCompleted,
+  logPartyCreated,
+  logSignUpCompleted,
+  logStartHereActionTapped,
+  logThemeChanged,
+  useAppOpenTracking,
+} from './events';

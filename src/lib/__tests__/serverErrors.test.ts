@@ -1,0 +1,29 @@
+import { BLOCKED_CONTENT_MESSAGE, friendlyServerCode, RATE_LIMITED_MESSAGE } from '../serverErrors';
+
+describe('friendlyServerCode', () => {
+  it('maps rate_limited from message, code, hint or details', () => {
+    expect(friendlyServerCode({ message: 'rate_limited' })).toBe(RATE_LIMITED_MESSAGE);
+    expect(friendlyServerCode({ code: 'rate_limited', message: '' })).toBe(RATE_LIMITED_MESSAGE);
+    expect(friendlyServerCode({ code: 'P0001', message: 'x', hint: 'rate_limited' })).toBe(RATE_LIMITED_MESSAGE);
+    expect(friendlyServerCode({ message: 'ERROR: rate_limited (30 per hour)' })).toBe(RATE_LIMITED_MESSAGE);
+    expect(friendlyServerCode('RATE_LIMITED')).toBe(RATE_LIMITED_MESSAGE);
+  });
+
+  it('maps blocked_content', () => {
+    expect(friendlyServerCode({ message: 'blocked_content' })).toBe(BLOCKED_CONTENT_MESSAGE);
+    expect(friendlyServerCode({ details: 'blocked_content: slur' })).toBe(BLOCKED_CONTENT_MESSAGE);
+  });
+
+  it('uses the agreed copy', () => {
+    expect(RATE_LIMITED_MESSAGE).toBe('Slow down a bit — try again in a few minutes.');
+    expect(BLOCKED_CONTENT_MESSAGE).toBe('That message breaks our community rules. Keep it friendly.');
+  });
+
+  it('ignores other errors and look-alike words', () => {
+    expect(friendlyServerCode(null)).toBeNull();
+    expect(friendlyServerCode(new Error('boom'))).toBeNull();
+    expect(friendlyServerCode({ message: 'not_rate_limited_really' })).toBeNull();
+    expect(friendlyServerCode({ message: 'rate_limited_extra' })).toBeNull();
+    expect(friendlyServerCode({ code: '42501', message: 'permission denied' })).toBeNull();
+  });
+});

@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { EmptyState, ErrorState, ListRow, LoadingState, Screen, Text, type IconName } from '../components/ui';
+import { Button, EmptyState, ErrorState, ListRow, LoadingState, Screen, Text, type IconName } from '../components/ui';
 import { useNotifications } from '../features/notifications/api';
 import { openNotificationRoute, routeFromData } from '../features/notifications/routes';
 import { useUnreadNotifications } from '../features/notifications/unread';
@@ -178,7 +178,13 @@ export default function NotificationsScreen() {
         }
         ListFooterComponent={loadingMore ? <ActivityIndicator color={t.colors.primary} style={s.footer} /> : undefined}
         ListEmptyComponent={
-          <EmptyState icon="notifications-off-outline" kicker="Inbox zero" title="You're all caught up." message="Join requests, messages and replies will show up here." />
+          <EmptyState
+            icon="notifications-off-outline"
+            kicker="Inbox zero"
+            title="You're all caught up."
+            message="Join requests, messages and replies will show up here. Post a clip or a lobby to get things moving."
+            action={<Button title="Find a duo" icon="people" onPress={() => router.push('/squad')} />}
+          />
         }
       />
     </Screen>

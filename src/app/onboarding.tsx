@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Screen, SegmentBar, Text } from '../components/ui';
 import { createProfile } from '../features/profile/api';
-import { logOnboardingCompleted } from '../features/telemetry';
+import { logOnboardingCompleted, logSignUpCompleted } from '../features/telemetry';
 import {
   emptyForm,
   hasErrors,
@@ -45,6 +45,11 @@ export default function OnboardingScreen() {
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const usernameStatus = useUsernameAvailability(values.username);
+
+  // Reaching onboarding means sign-up (and email confirmation, if any) is done. Logged once per player.
+  useEffect(() => {
+    logSignUpCompleted();
+  }, []);
 
   const patch = (p: Partial<ProfileFormValues>) => setValues((v) => ({ ...v, ...p }));
 

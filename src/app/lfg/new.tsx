@@ -9,6 +9,7 @@ import { DURATION_OPTIONS, hostCta, LFG_LIMITS, REGIONS, regionLabel } from '../
 import { GameChipScroller, HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { BannedBanner } from '../../features/moderation/BannedBanner';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
+import { DISCORD_LINK_MAX, validateDiscordInvite, withDiscordInvite } from '../../features/party/discord';
 import { errorMessage } from '../../lib/supabase';
 import { LANGUAGES, type Region } from '../../lib/types';
 import { useAuth, useUserId } from '../../providers/AuthProvider';
@@ -79,6 +80,7 @@ export default function NewLfgPostScreen() {
   const [gameId, setGameId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [discord, setDiscord] = useState('');
   const [rank, setRank] = useState<string | null>(null);
   const [region, setRegion] = useState<Region>(profile?.region ?? 'india_north');
   const [language, setLanguage] = useState<string>(profile?.languages?.[0] ?? 'English');
@@ -103,15 +105,20 @@ export default function NewLfgPostScreen() {
   const gameError = touched && !gameId ? 'Pick a game' : null;
   const titleError = touched && trimmedTitle.length === 0 ? 'Give your post a title' : null;
 
+  const discordCheck = discord.trim() ? validateDiscordInvite(discord) : null;
+  const discordError = touched && discordCheck && !discordCheck.ok ? discordCheck.error : null;
+
   const submit = async () => {
     setTouched(true);
     if (!gameId || trimmedTitle.length === 0 || !myId) return;
+    if (discordCheck && !discordCheck.ok) return;
     setSubmitting(true);
     try {
       const id = await createLfgPost(myId, {
         game_id: gameId,
         title: trimmedTitle.slice(0, LFG_LIMITS.title),
-        description: description.trim() ? description.trim().slice(0, LFG_LIMITS.description) : null,
+        // No dedicated column: the validated invite rides in the details text; the lobby screen shows it as a button.
+        description: withDiscordInvite(description, discordCheck?.ok ? discordCheck.url : null, LFG_LIMITS.description) || null,
         rank,
         region,
         language,
@@ -172,6 +179,19 @@ export default function NewLfgPostScreen() {
           maxLength={LFG_LIMITS.description}
           multiline
           hint={`${description.length}/${LFG_LIMITS.description}`}
+        />
+
+        <TextField
+          label="Discord invite (optional)"
+          placeholder="https://discord.gg/yourcode"
+          value={discord}
+          onChangeText={setDiscord}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          maxLength={DISCORD_LINK_MAX}
+          error={discordError}
+          hint="Players who join get an Open in Discord button."
         />
 
         {game && game.ranks.length > 0 ? (

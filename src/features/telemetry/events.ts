@@ -6,20 +6,46 @@ import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { BuiltInThemeId, ThemeId } from '../../theme';
 import type { ClientEventName } from '../../lib/types';
 
+async function sendEvent(name: ClientEventName, props?: Record<string, unknown>): Promise<boolean> {
+  if (!isSupabaseConfigured) return false;
+  try {
+    const { data } = await supabase.auth.getSession();
+    const uid = data.session?.user.id;
+    if (!uid) return false;
+    const { error } = await supabase.from('app_events').insert({ profile_id: uid, name, props: props ?? {} });
+    return !error;
+  } catch {
+    return false; // best-effort
+  }
+}
+
 /**
  * Log a client event for the signed-in player. Best-effort, never throws, no-op when signed out.
  * Keep props tiny and free of personal data.
  */
 export function logEvent(name: ClientEventName, props?: Record<string, unknown>): void {
-  if (!isSupabaseConfigured) return;
+  void sendEvent(name, props);
+}
+
+const onceInFlight = new Set<string>();
+
+/**
+ * Funnel events that must count once per player per device ("first_clip_posted"): the flag is only
+ * stored after the insert succeeded, so a failed attempt is retried the next time.
+ */
+export function logEventOnce(name: ClientEventName, props?: Record<string, unknown>): void {
+  if (!isSupabaseConfigured || onceInFlight.has(name)) return;
+  onceInFlight.add(name);
   void (async () => {
     try {
       const { data } = await supabase.auth.getSession();
       const uid = data.session?.user.id;
       if (!uid) return;
-      await supabase.from('app_events').insert({ profile_id: uid, name, props: props ?? {} });
-    } catch {
-      // best-effort
+      const key = `gg.telemetry.once.${name}.${uid}`;
+      if (await AsyncStorage.getItem(key).catch(() => null)) return;
+      if (await sendEvent(name, props)) await AsyncStorage.setItem(key, '1').catch(() => undefined);
+    } finally {
+      onceInFlight.delete(name);
     }
   })();
 }
@@ -28,6 +54,17 @@ export function logEvent(name: ClientEventName, props?: Record<string, unknown>)
 export function logOnboardingCompleted(): void {
   logEvent('onboarding_completed');
 }
+
+// ── Funnel (docs: sign-up → onboarding → first duo / clip / scrim → party) ───────
+/** Sign-up finished and the player reached onboarding (works for email-confirm flows too). */
+export const logSignUpCompleted = () => logEventOnce('sign_up_completed');
+export const logFirstDuoQueue = () => logEventOnce('first_duo_queue');
+export const logFirstClipPosted = () => logEventOnce('first_clip_posted');
+export const logFirstScrimJoined = () => logEventOnce('first_scrim_joined');
+/** Every time a player creates a party (inviting while solo). */
+export const logPartyCreated = () => logEvent('party_created');
+/** A "Start here" card action was tapped. `action` is a fixed id, never user text. */
+export const logStartHereActionTapped = (action: 'duo' | 'join' | 'clip') => logEvent('start_here_action_tapped', { action });
 
 /** Call when the player picks a theme. Custom themes are logged as 'custom' (their ids are private). */
 export function logThemeChanged(themeId: ThemeId): void {

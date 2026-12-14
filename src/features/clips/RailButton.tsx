@@ -14,6 +14,7 @@ export function RailButton({
   active,
   accessibilityLabel,
   accessibilityHint,
+  testID,
   pop,
   reduced,
 }: {
@@ -26,6 +27,7 @@ export function RailButton({
   active?: boolean;
   accessibilityLabel: string;
   accessibilityHint?: string;
+  testID?: string;
   /** Changes to this value (when it becomes true) play the pop animation. */
   pop?: boolean;
   reduced?: boolean;
@@ -63,6 +65,7 @@ export function RailButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
+      testID={testID}
       accessibilityState={active === undefined ? undefined : { selected: active }}
       hitSlop={4}
       style={styles.wrap}

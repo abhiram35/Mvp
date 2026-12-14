@@ -1,0 +1,31 @@
+# Shared subflow: launch the app and make sure the onboarded test account is signed in.
+# Needs TEST_EMAIL / TEST_PASSWORD (an account that has already finished onboarding).
+# Ends on the Clips tab (the first tab), which has the "Post a clip" header button.
+appId: com.abhiram35.vinq
+---
+- launchApp:
+    stopApp: true
+# The app shows a loading state while the session and theme load.
+- extendedWaitUntil:
+    visible: "Post a clip|Forgot password\\? Reset it with a code"
+    timeout: 30000
+
+# Signed out → sign in. (accessibilityLabel on the "Forgot password?" link: src/app/(auth)/sign-in.tsx)
+- runFlow:
+    when:
+      visible: "Forgot password\\? Reset it with a code"
+    commands:
+      # TextFields are targeted by placeholder (hint text): the label Text sits above the input
+      # and also matches "Email" / "Password", so tapping the label would not focus the input.
+      - tapOn: "you@example\\.com"
+      - inputText: ${TEST_EMAIL}
+      - tapOn: "Your password"
+      - inputText: ${TEST_PASSWORD}
+      - hideKeyboard
+      - tapOn: "Sign in"
+      - extendedWaitUntil:
+          visible: "Post a clip"
+          timeout: 30000
+
+# Signed in → on the Clips tab (src/app/(tabs)/index.tsx HeaderButton "Post a clip").
+- assertVisible: "Post a clip"

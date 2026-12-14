@@ -1,0 +1,63 @@
+# Scrims: Lobby → Scrims board → open an open scrim → request to join → withdraw (cleanup).
+#
+# Test data the account needs (seed it once on the test project):
+# - TEST_EMAIL's account is captain of a team for the scrim's game, and
+# - at least one OPEN scrim hosted by ANOTHER team exists (shows "versus open slot").
+# If the account has no eligible team the screen says "Only a … team captain can request
+# this scrim." and the flow fails at the request step.
+appId: com.abhiram35.vinq
+tags:
+  - scrims
+---
+- runFlow: subflows/login.yaml
+
+# Lobby tab (tab text is "Lobby"/"LOBBY" depending on theme).
+- tapOn: "Lobby"
+# ModeTile accessibilityLabel is "Scrims. <subtitle>" (src/features/lobby/components.tsx).
+- scrollUntilVisible:
+    element:
+      text: "Scrims\\. .*"
+    direction: DOWN
+- tapOn: "Scrims\\. .*"
+
+# ── Board (src/app/scrims/index.tsx) ────────────────────────────────────────
+- extendedWaitUntil:
+    visible: "Book practice matches against other teams\\. Free to play\\."
+    timeout: 15000
+- assertVisible: "Practice"
+- assertVisible: "Post a scrim"
+- extendedWaitUntil:
+    notVisible: "Loading scrims…"
+    timeout: 15000
+# ScrimCard accessibilityLabel: "<host> versus open slot, <when>, …" (src/features/scrims/components.tsx).
+# needs testID: a stable per-card id would make this less brittle (see docs/TESTING.md).
+- scrollUntilVisible:
+    element:
+      text: ".* versus open slot, .*"
+    direction: DOWN
+    timeout: 30000
+- tapOn: ".* versus open slot, .*"
+
+# ── Scrim page (src/app/scrims/[id].tsx) ────────────────────────────────────
+- scrollUntilVisible:
+    element:
+      text: "Play this scrim"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: "Request as .*"
+    direction: DOWN
+- tapOn: "GLHF, we can host the lobby"
+- inputText: "E2E request, please ignore"
+- hideKeyboard
+- tapOn: "Request as .*"
+- extendedWaitUntil:
+    visible: "Withdraw request"
+    timeout: 15000
+- assertVisible: "Request sent for.*"
+
+# ── Clean up ────────────────────────────────────────────────────────────────
+- tapOn: "Withdraw request"
+- extendedWaitUntil:
+    visible: "Request as .*"
+    timeout: 15000

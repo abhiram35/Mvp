@@ -14,7 +14,10 @@ import { StyleSlider } from '../../features/duo/StyleSlider';
 import { playersLabel, usePlayerCount } from '../../features/duo/api';
 import { gameArtUrl, isSquadable } from '../../features/games/art';
 import { fetchGames, useGames } from '../../features/games/useGames';
-import { hostCta, REGIONS, regionLabel } from '../../features/lfg/format';
+import { emptyDuoCopy } from '../../features/startHere/logic';
+import { markStartHere } from '../../features/startHere/progress';
+import { logFirstDuoQueue } from '../../features/telemetry';
+import { REGIONS, regionLabel } from '../../features/lfg/format';
 import { useBlockedIds } from '../../features/safety/blocks';
 import { fetchMyGameIds, findSquadmates } from '../../features/squad/api';
 import { SquadmateCard } from '../../features/squad/SquadmateCard';
@@ -99,6 +102,8 @@ export default function DuoFinderScreen() {
     const id = ++reqId.current;
     setShowAll(false);
     dispatch({ type: 'queue' });
+    logFirstDuoQueue();
+    void markStartHere('duoQueued', myId);
     const started = Date.now();
     const wait = async () => {
       const left = (reduced ? 0 : MIN_SEARCH_MS) - (Date.now() - started);
@@ -141,6 +146,7 @@ export default function DuoFinderScreen() {
   const gameName = game?.name ?? 'this game';
   const summary = [gameName, region ? regionLabel(region) : 'any region', language ?? 'any language', STYLE_STOPS[styleStopIndex(playStyle)].a11y.toLowerCase()].join(' · ');
   const art = gameArtUrl(game);
+  const emptyDuo = emptyDuoCopy(game?.name);
 
   return (
     <Screen padded={false}>
@@ -239,11 +245,11 @@ export default function DuoFinderScreen() {
           <View style={[StyleSheet.absoluteFill, s.overlay, { backgroundColor: t.colors.bg }]} accessibilityViewIsModal>
             <EmptyState
               icon="radio-outline"
-              title="No duos right now"
-              message={`Nobody matches that loadout yet. Loosen a filter, or host a lobby in ${t.words.lobbies} so players can find you.`}
+              title={emptyDuo.title}
+              message={emptyDuo.message}
               action={
                 <View style={{ gap: spacing.sm, alignSelf: 'stretch' }}>
-                  <Button title={hostCta(t.words)} icon="add" onPress={() => router.push('/lfg/new')} />
+                  <Button title={`${emptyDuo.cta} for ${gameName}`} icon="add" onPress={() => router.push('/lfg/new')} />
                   <Button title="Change loadout" variant="secondary" onPress={() => leave('back')} />
                 </View>
               }

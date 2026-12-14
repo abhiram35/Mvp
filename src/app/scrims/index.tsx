@@ -189,6 +189,13 @@ export default function ScrimBoardScreen() {
                 icon="flag-outline"
                 title="No open scrims"
                 message={captainOf.length > 0 ? 'Post one and other teams can request it.' : 'Check back later, or create a team and post your own.'}
+                action={
+                  captainOf.length > 0 ? (
+                    <Button title="Post the first scrim" icon="add" onPress={() => router.push('/scrims/new')} />
+                  ) : (
+                    <Button title="Find a lobby instead" icon="flash-outline" variant="secondary" onPress={() => router.push('/lfg')} />
+                  )
+                }
               />
             </View>
           ) : undefined

@@ -117,9 +117,19 @@ export default function FriendsScreen() {
         action={<Button title={`Find a ${t.words.squad}`} icon="people" onPress={() => router.push('/squad')} />}
       />
     ) : segment === 'requests' ? (
-      <EmptyState icon="mail-open-outline" title="No friend requests" message="When someone adds you, it shows up here." />
+      <EmptyState
+        icon="mail-open-outline"
+        title="No friend requests"
+        message="When someone adds you, it shows up here. Meet players to get things going."
+        action={<Button title={`Find a ${t.words.squad}`} icon="people" onPress={() => router.push('/squad')} />}
+      />
     ) : (
-      <EmptyState icon="paper-plane-outline" title="No sent requests" message="Requests you send appear here until they're answered." />
+      <EmptyState
+        icon="paper-plane-outline"
+        title="No sent requests"
+        message="Requests you send appear here until they're answered."
+        action={<Button title={`Find a ${t.words.squad}`} icon="people" onPress={() => router.push('/squad')} />}
+      />
     );
 
   return (

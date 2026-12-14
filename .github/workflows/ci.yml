@@ -9,6 +9,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Typecheck, lint, test
@@ -58,3 +61,50 @@ jobs:
       - name: Test functions
         working-directory: supabase/functions
         run: deno test --permit-no-files
+
+  sql:
+    name: SQL tests (migrations + hardening on PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for the SQL harness
+        id: harness
+        run: |
+          if [ -f supabase/tests/run.sh ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::supabase/tests/run.sh not found; skipping SQL tests."
+          fi
+
+      - name: PostgreSQL client
+        if: steps.harness.outputs.present == 'true'
+        run: |
+          psql --version
+          pg_isready
+
+      - name: Run SQL tests
+        if: steps.harness.outputs.present == 'true'
+        run: bash supabase/tests/run.sh

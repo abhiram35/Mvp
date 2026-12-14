@@ -125,6 +125,7 @@ export function PartySlots({
           <Pressable
             key={slot.kind === 'member' ? slot.member.profile_id : slot.kind === 'invited' ? slot.invite.id : `empty-${i}`}
             onPress={() => onPressSlot(slot, i)}
+            testID={`party-slot-${i}`}
             accessibilityRole="button"
             accessibilityLabel={slotA11yLabel(slot)}
             accessibilityState={{ disabled: slot.kind === 'empty' && !canInvite }}
@@ -270,6 +271,7 @@ export function InviteSheet({
             </View>
             <Pressable
               onPress={close}
+              testID="invite-sheet-close"
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Close"

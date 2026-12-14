@@ -206,6 +206,7 @@ export default function SignUpScreen() {
         <Checkbox
           checked={ageOk}
           onChange={setAgeOk}
+          testID="signup-age-checkbox"
           label="I am 18+, or 13–17 with a parent's permission"
           accessibilityLabel="I am 18 or older, or 13 to 17 with a parent's permission"
           error={errors.age}
@@ -213,6 +214,7 @@ export default function SignUpScreen() {
         <Checkbox
           checked={termsOk}
           onChange={setTermsOk}
+          testID="signup-terms-checkbox"
           accessibilityLabel="I accept the Terms and Community Guidelines"
           error={errors.terms}
           label={

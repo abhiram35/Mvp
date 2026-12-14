@@ -88,18 +88,19 @@ export default function TabsLayout() {
           {/* Clips feed (opens first) — owned by the Clips engineer */}
           <Tabs.Screen
             name="index"
-            options={{ title: label('Clips'), tabBarIcon: ({ color, focused }) => <TabIcon name="film" focused={focused} color={String(color)} /> }}
+            options={{ tabBarButtonTestID: 'tab-index', title: label('Clips'), tabBarIcon: ({ color, focused }) => <TabIcon name="film" focused={focused} color={String(color)} /> }}
           />
           {/* Game Lobby: player bar, party slots, find a duo, modes, live ticker */}
           <Tabs.Screen
             name="lobby"
-            options={{ title: label('Lobby'), tabBarIcon: ({ color, focused }) => <TabIcon name="game-controller" focused={focused} color={String(color)} /> }}
+            options={{ tabBarButtonTestID: 'tab-lobby', title: label('Lobby'), tabBarIcon: ({ color, focused }) => <TabIcon name="game-controller" focused={focused} color={String(color)} /> }}
           />
           {/* PLAY: the duo finder, behind a raised hexagon button */}
           <Tabs.Screen
             name="squad"
             options={{
               title: label('Play'),
+              tabBarButtonTestID: 'tab-squad',
               tabBarAccessibilityLabel: 'Play: find a duo',
               tabBarButton: (props) => <PlayTabButton {...props} barBg={barBg} />,
             }}
@@ -107,11 +108,11 @@ export default function TabsLayout() {
           {/* Community: takes (opinions) and questions — "Hub" in the bar */}
           <Tabs.Screen
             name="community"
-            options={{ title: label('Hub'), tabBarIcon: ({ color, focused }) => <TabIcon name="newspaper" focused={focused} color={String(color)} /> }}
+            options={{ tabBarButtonTestID: 'tab-community', title: label('Hub'), tabBarIcon: ({ color, focused }) => <TabIcon name="newspaper" focused={focused} color={String(color)} /> }}
           />
           <Tabs.Screen
             name="profile"
-            options={{ title: label('Me'), tabBarIcon: ({ color, focused }) => <TabIcon name="person-circle" focused={focused} color={String(color)} /> }}
+            options={{ tabBarButtonTestID: 'tab-profile', title: label('Me'), tabBarIcon: ({ color, focused }) => <TabIcon name="person-circle" focused={focused} color={String(color)} /> }}
           />
         </Tabs>
       </BannedBannerHost>

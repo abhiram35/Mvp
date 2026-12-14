@@ -28,7 +28,7 @@ You can skip Firebase at first. The app works without it, except that phones won
 Follow **[supabase/README.md](../supabase/README.md)**. In short:
 
 1. Create a project (region: **Mumbai** if your players are in India).
-2. Run **every** file in `supabase/migrations/` **in order**: `0001` → `0002` → … → the last one (`0018` at the
+2. Run **every** file in `supabase/migrations/` **in order**: `0001` → `0002` → … → the last one (`0019` at the
    time of writing). Skipping or re-ordering breaks things. Running a file twice is safe.
    **Whenever the repo gets a new migration, run it before you publish a new build or update** — new app
    versions expect the new tables and columns and will fail (sign-up, Edit profile, game lists) without them.
@@ -36,10 +36,11 @@ Follow **[supabase/README.md](../supabase/README.md)**. In short:
 4. **Authentication → Email Templates**: in **Confirm signup** and **Reset password**, make sure the email
    contains the 6-digit code `{{ .Token }}` (the README has the exact text). The app asks players to type this
    code, so links in emails are not needed.
-5. **Authentication → URL Configuration → Redirect URLs**: add `gg://**` and `exp://**`.
+5. **Authentication → URL Configuration → Redirect URLs**: add `vinq://**` and `exp://**`.
 6. Optional: deploy the Edge Functions and set their secrets, as described in the README:
    - `generate-theme` for AI themes (`ANTHROPIC_API_KEY`),
    - `send-push` for push notifications,
+   - `check-clips` to hide dead clips (needs `CHECK_CLIPS_SECRET` and a schedule; supabase/README.md, "Hardening and clip checks"),
    - `steam-link` for Steam account linking (README section 11). In short:
      1. Get a free Steam Web API key at <https://steamcommunity.com/dev/apikey> (any domain name is fine, e.g.
         `xxxx.supabase.co`; your Steam account must have spent US$5 on Steam).
@@ -50,7 +51,7 @@ Follow **[supabase/README.md](../supabase/README.md)**. In short:
      A linked Steam account is only visible to the player, their accepted friends, people in a squad chat with
      them and people they have sent a DM to.
 
-   Run the deploy commands from the project folder. `supabase/config.toml` already marks `send-push` and
+   Run the deploy commands from the project folder. `supabase/config.toml` already marks `send-push`, `check-clips` and
    `steam-link` as "no JWT check" (Steam's browser redirect and the database trigger don't carry a login token),
    so a plain `supabase functions deploy <name>` is correct. If the function logs show `401` for Steam's redirect
    or for the database's calls, deploy again with `--no-verify-jwt` added (same effect). `generate-theme` must keep
@@ -209,7 +210,7 @@ keeps old builds from receiving updates that need the new native code.
 
 ### Releasing scrims, tournaments, clips and the new layout
 
-1. Run `0014_scrims.sql`, `0015_scrim_streams.sql`, `0016_tournaments.sql`, `0017_clips_party.sql` and `0018_now_playing.sql` in
+1. Run `0014_scrims.sql`, `0015_scrim_streams.sql`, `0016_tournaments.sql`, `0017_clips_party.sql`, `0018_now_playing.sql` and `0019_hardening.sql` in
    Supabase, in that order (step 2).
 2. These features added no native libraries, so phones that already have a `1.1.0` build get them with
    `eas update` (step 10). If nobody has a build yet, just make the first build (step 9).
@@ -292,13 +293,15 @@ month by the server.
 
 ## Beta checklist
 
-- [ ] All migrations run in order `0001` → `0018` (including `0014_scrims.sql`, `0015_scrim_streams.sql`, `0016_tournaments.sql`, `0017_clips_party.sql` and `0018_now_playing.sql`),
+- [ ] All migrations run in order `0001` → `0019` (including `0014_scrims.sql`, `0015_scrim_streams.sql`, `0016_tournaments.sql`, `0017_clips_party.sql`, `0018_now_playing.sql` and `0019_hardening.sql`),
       `games` table has rows
-- [ ] Email confirm + reset templates contain `{{ .Token }}`; redirect URLs `gg://**`, `exp://**` added
+- [ ] Email confirm + reset templates contain `{{ .Token }}`; redirect URLs `vinq://**`, `exp://**` added
 - [ ] `.env` filled; app works in Expo Go (sign up, lobby, chat, community post)
 - [ ] `npm run typecheck`, `npm run lint`, `npm test` all pass (CI is green on GitHub)
 - [ ] `eas init` and `eas update:configure` done, `app.json` committed
 - [ ] Supabase keys added as Expo environment variables (`preview`)
+- [ ] `0019_hardening.sql` run; Auth → Attack Protection → **Leaked password protection** switched on (dashboard setting, docs/SECURITY.md);
+      a scheduled job calls `ping()` every few days (keeps the free project awake)
 - [ ] (Optional) Firebase + FCM V1 key uploaded, `send-push` deployed; a test push arrives
 - [ ] (Optional) `generate-theme` deployed with `ANTHROPIC_API_KEY`
 - [ ] (Optional) `STEAM_API_KEY` set and `steam-link` deployed; **Me → Sign in through Steam** links your
@@ -312,3 +315,9 @@ month by the server.
 - [ ] Build link shared with friends; a feedback channel (e.g. Discord) set up
 - [ ] Check `app_errors` and reports every day or two; open Supabase at least weekly so it doesn't pause
 - [ ] Your Discord invite is set to never expire, and Me → Join our Discord opens it. Read new feedback in Supabase → Table Editor → `feedback`.
+
+## Crash reporting (Sentry) and the `vinq://` scheme
+
+- **Sentry** is optional and off unless `EXPO_PUBLIC_SENTRY_DSN` is set (EAS environment variable for `preview` / `production`). The DSN is public by design. Events are scrubbed on-device (no emails, tokens, auth headers, request bodies or typed text; `sendDefaultPii` is off) and tagged `vinq@<app version>`. To upload source maps, set `SENTRY_AUTH_TOKEN` (secret) plus `organization` / `project` in the `@sentry/react-native/expo` plugin entry in `app.json`. Needs a new native build (the plugin adds native code), not just an OTA update.
+- **Deep link scheme** is now `vinq://` (was `gg://`). Supabase Auth redirect URLs must list `vinq://**` and `exp://**`; the `steam-link` Edge Function only accepts `vinq`, `exp` and `exps` redirects, so redeploy it together with the app build: `supabase functions deploy steam-link`.
+- The Supabase session is stored in the Keychain / Keystore (`expo-secure-store`); an older AsyncStorage session is migrated on first launch, so nobody is signed out.

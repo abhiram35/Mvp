@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Avatar, Button, Text } from '../../components/ui';
+import { OpenInDiscordButton } from '../party/DiscordButton';
+import { extractDiscordInvite } from '../party/discord';
+import { TrustStrip } from '../reputation/TrustStrip';
 import type { Profile, SquadmateMatch } from '../../lib/types';
 import { makeStyles, spacing, useTheme } from '../../theme';
 import { useEntrance } from './motion';
@@ -186,6 +189,14 @@ export function DuoReveal({
           </Animated.View>
         </View>
 
+        <TrustStrip
+          rank={match.game.rank}
+          region={match.profile.region}
+          languages={match.profile.languages}
+          reputation={match.reputation}
+          style={{ alignSelf: 'center', alignItems: 'center' }}
+        />
+
         <View style={s.whyRow}>
           <MatchRing pct={match.match_score} reduced={reduced} playKey={revealKey} />
           <View style={{ flex: 1, gap: 7 }}>
@@ -197,6 +208,7 @@ export function DuoReveal({
 
         <View style={s.actions}>
           <Button title={`Message ${name}`} icon="chatbubble-ellipses" onPress={onMessage} />
+          <OpenInDiscordButton url={extractDiscordInvite(match.profile.bio)} subject={name} />
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             {total > 1 ? <Button title="Next player" variant="secondary" icon="arrow-forward" onPress={onNext} style={{ flex: 1 }} /> : null}
             <Button title={total > 1 ? `All ${total}` : 'Profile'} variant="secondary" onPress={total > 1 ? onSeeAll : onProfile} style={{ flex: 1 }} />

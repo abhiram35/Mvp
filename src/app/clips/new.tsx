@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Button, ErrorState, LoadingState, Screen, Text, TextField } from '../../components/ui';
 import { clipErrorMessage, postClip } from '../../features/clips/api';
+import { logFirstClipPosted } from '../../features/telemetry';
 import { ClipMedia } from '../../features/clips/ClipMedia';
 import { CLIP_LIMITS, clipCupChoices, keepCupChoice, parseClipUrl, PLATFORM_LABELS, validateClipDraft } from '../../features/clips/logic';
 import { GamePicker } from '../../features/games/GamePicker';
@@ -62,6 +63,7 @@ export default function NewClipScreen() {
     setSubmitting(true);
     try {
       const id = await postClip({ url, gameId, title, caption, tournamentId });
+      logFirstClipPosted();
       router.replace({ pathname: '/clips/[id]', params: { id } });
     } catch (e) {
       Alert.alert("Couldn't share clip", clipErrorMessage(e));

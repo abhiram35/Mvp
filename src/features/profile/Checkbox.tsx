@@ -10,12 +10,15 @@ export function Checkbox({
   label,
   accessibilityLabel,
   error,
+  testID,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
   label: ReactNode;
   accessibilityLabel: string;
   error?: string;
+  /** On the tappable box row, for UI tests. */
+  testID?: string;
 }) {
   const t = useTheme();
   const s = useStyles();
@@ -26,6 +29,7 @@ export function Checkbox({
         accessibilityRole="checkbox"
         accessibilityState={{ checked }}
         accessibilityLabel={accessibilityLabel}
+        testID={testID}
         style={s.row}
       >
         <View style={[s.box, checked && s.boxOn, !!error && !checked && { borderColor: t.colors.danger }]}>

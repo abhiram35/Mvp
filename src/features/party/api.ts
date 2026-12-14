@@ -4,8 +4,10 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { fetchProfiles, unknownProfile } from '../chat/useConversation';
+import { validateDiscordInvite } from './discord';
 import { isPartyUnavailable, normaliseParty, partyErrorMessage } from './logic';
 import type { IncomingPartyInvite, Party } from './types';
+import { useOnReconnect } from '../../lib/hooks';
 
 /** Calls an RPC and throws the raw PostgREST error (partyErrorMessage reads its code). */
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -43,6 +45,19 @@ export const respondPartyInvite = (inviteId: string, accept: boolean) => rpc<voi
 export const leaveParty = () => rpc<void>('leave_party');
 export const removePartyMember = (profileId: string) => rpc<void>('remove_party_member', { p_profile_id: profileId });
 export const setPartyReady = (ready: boolean) => rpc<void>('set_party_ready', { p_ready: ready });
+/** Leader only. Needs the set_party_voice_link RPC (null clears the link). Validates before calling. */
+export async function setPartyVoiceLink(partyId: string, url: string | null): Promise<void> {
+  const check = url == null ? null : validateDiscordInvite(url);
+  if (check && !check.ok) throw new Error(check.error);
+  try {
+    await rpc<void>('set_party_voice_link', { p_party_id: partyId, p_url: check?.ok ? check.url : null });
+  } catch (e) {
+    if (/could not find the function|does not exist|PGRST202/i.test(String((e as { message?: unknown; code?: unknown })?.message) + String((e as { code?: unknown })?.code))) {
+      throw new Error("Discord links aren't available yet. Try again after the next update.");
+    }
+    throw new Error(partyErrorMessage(e));
+  }
+}
 export const cancelPartyInvite = (inviteId: string) => rpc<void>('cancel_party_invite', { p_invite_id: inviteId });
 
 // ── Hook ────────────────────────────────────────────────────────────────────
@@ -143,6 +158,11 @@ export function useParty(myId: string | null | undefined): PartyState {
   }, [myId, partyId, load]);
 
   const patch = useCallback((fn: (p: Party | null) => Party | null) => setParty((p) => fn(p)), []);
+
+  // Back online after a failed read: reload without a tap.
+  useOnReconnect(() => {
+    if (error) void load();
+  });
 
   return { party, incoming, loading: loading && !!myId, error, unavailable, reload: load, patch };
 }

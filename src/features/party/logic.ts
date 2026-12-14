@@ -1,5 +1,7 @@
 // Pure party logic (no Supabase / React): parsing get_my_party, building the five squad slots,
 // who may do what, and friendly error text. Tested in __tests__/logic.test.ts.
+import { friendlyServerCode } from '../../lib/serverErrors';
+import { validateDiscordInvite } from './discord';
 import type { MemberProfile } from '../chat/useConversation';
 import { INVITE_TTL_MS, PARTY_SIZE, type IncomingPartyInvite, type Party, type PartyInvite, type PartyMember, type PartySlot } from './types';
 
@@ -60,7 +62,8 @@ export function normaliseParty(raw: unknown): Party | null {
   if (!r || typeof r.party_id !== 'string' || typeof r.leader_id !== 'string') return null;
   const members = (Array.isArray(r.members) ? r.members : []).map(parseMember).filter((m): m is PartyMember => !!m);
   const invites = (Array.isArray(r.invites) ? r.invites : []).map(parseInvite).filter((i): i is PartyInvite => !!i);
-  return { party_id: r.party_id, leader_id: r.leader_id, members, invites };
+  const link = validateDiscordInvite(typeof r.voice_link === 'string' ? r.voice_link : null);
+  return { party_id: r.party_id, leader_id: r.leader_id, members, invites, voice_link: link.ok ? link.url : null };
 }
 
 /** I lead the party, or I'm solo (inviting creates a party with me as leader). */
@@ -250,6 +253,8 @@ const SERVER_MESSAGES: Record<string, string> = {
 
 /** Short, friendly text for party errors. */
 export function partyErrorMessage(e: unknown): string {
+  const known = friendlyServerCode(e);
+  if (known) return known;
   const msg = messageOf(e);
   if (isPartyUnavailable(e)) return "Parties aren't available yet. Try again after the next update.";
   const exact = SERVER_MESSAGES[msg.trim().replace(/[’]/g, "'").toLowerCase()];

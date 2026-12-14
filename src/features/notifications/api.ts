@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLatestRef } from '../../lib/hooks';
+import { useLatestRef, useOnReconnect } from '../../lib/hooks';
 import { errorMessage, supabase } from '../../lib/supabase';
 import type { AppNotification, NotificationType } from '../../lib/types';
 import { decrementUnread, refreshUnread, setUnreadCount } from './unread';
@@ -127,6 +127,11 @@ export function useNotifications(userId: string) {
     },
     [userId, commitFirstPage, failFirstPage],
   );
+
+  // Back online after a failed load: try again without a tap.
+  useOnReconnect(() => {
+    if (error) void loadFirst('silent');
+  });
 
   const loadMore = useCallback(async () => {
     if (!userId || loadingMore || !hasMore || itemsRef.current.length === 0) return;

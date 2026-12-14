@@ -24,6 +24,9 @@ import { CommentsSheet } from '../../features/clips/Comments';
 import { FriendsRings } from '../../features/clips/FriendsRings';
 import { CLIP_FEEDS, DEFAULT_FEED, emptyFeedCopy } from '../../features/clips/logic';
 import { useToast } from '../../features/clips/Toast';
+import { emptyClipsCta } from '../../features/startHere/logic';
+import { StartHereCard } from '../../features/startHere/StartHereCard';
+import { useStartHere } from '../../features/startHere/useStartHere';
 import type { Clip, ClipFeed } from '../../features/clips/types';
 import { useClipActions } from '../../features/clips/useClipActions';
 import { useReducedMotion } from '../../features/duo/motion';
@@ -58,6 +61,7 @@ export default function ClipsScreen() {
   const now = useNow();
   const { byId } = useGames();
   const { base } = useMediaPalette();
+  const { state: startHere, mainGameName, dismiss: dismissStartHere } = useStartHere();
 
   const [feed, setFeed] = useState<ClipFeed>(DEFAULT_FEED);
   const { clips, loading, refreshing, loadingMore, hasMore, error, moreError, refresh, retry, loadMore } = useClipFeed(feed);
@@ -124,7 +128,8 @@ export default function ClipsScreen() {
   );
 
   const empty = emptyFeedCopy(feed);
-  const shareCta = <Button title="Share your first clip" icon="add" onPress={() => router.push('/clips/new')} />;
+  const emptyCta = emptyClipsCta(mainGameName);
+  const shareCta = <Button title={emptyCta.cta} icon="add" onPress={() => router.push('/clips/new')} />;
 
   let body: ReactNode;
   if (loading && clips.length === 0) {
@@ -137,7 +142,7 @@ export default function ClipsScreen() {
         contentContainerStyle={{ flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.colors.primary} colors={[t.colors.primary]} />}
       >
-        <EmptyState icon="film-outline" kicker={CLIP_FEEDS.find((f) => f.value === feed)?.label} title={empty.title} message={empty.message} action={shareCta} />
+        <EmptyState icon="film-outline" kicker={CLIP_FEEDS.find((f) => f.value === feed)?.label} title={empty.title} message={feed === 'for_you' ? emptyCta.line : empty.message} action={shareCta} />
       </ScrollView>
     );
   } else if (pageHeight > 0) {
@@ -195,6 +200,7 @@ export default function ClipsScreen() {
           <HeaderButton icon="chatbubbles-outline" label="Chats" onPress={() => router.push('/chats')} />
         </View>
         <FriendsRings />
+        <StartHereCard state={startHere} onDismiss={dismissStartHere} />
       </SafeAreaView>
       <View style={{ flex: 1 }} onLayout={onLayout}>
         {body}

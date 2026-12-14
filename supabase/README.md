@@ -22,6 +22,7 @@ Everything the app needs lives in `migrations/`. Run the files **in order**:
 | `0016_tournaments.sql` | **Tournaments**: verified organisers (apply → moderator review), free single-elimination cups with registration, check-in, auto bracket with byes, match chats, results/disputes, streamed on YouTube/Twitch. See `docs/TOURNAMENTS.md` |
 | `0017_clips_party.sql` | **Clips + Party**: share YouTube/Twitch/Medal clip links (GGs, comments, Squad / For you / Cups feeds) and the Lobby's party (up to 5 players, invites expire after 1 hour, ready checks). See `docs/CLIPS_AND_PARTY.md` |
 | `0018_now_playing.sql` | **Currently playing**: marking a game "Playing now" clears it on your other games, so the live status badge shows one game. (If you already ran this as `0014_now_playing.sql`, running it again is harmless.) |
+| `0019_hardening.sql` | **Hardening**: rate limits on every write path (`rate_limited`), a database toxicity filter that rejects severe slurs (`blocked_content`, moderator-editable term list), clip availability (`check-clips`), missing indexes, a security sweep (see `docs/SECURITY.md`), party voice link, wider product-event names, and a public `ping()` for the keep-alive |
 
 All files are safe to run again. Re-running them will not create duplicates, and it will not undo your own edits
 to the game list.
@@ -40,8 +41,8 @@ to the game list.
 **Option A: SQL Editor (easiest)**
 1. In the dashboard open **SQL Editor → New query**.
 2. Open `migrations/0001_schema.sql`, copy the whole file, paste it, and click **Run**.
-3. Do the same for `0002`, `0003`, `0004`, `0005`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, `0014`, `0015`, `0016`, `0017` and `0018`, in that order
-   (so the full run order is **0001 → 0018**). Already ran some of them earlier? Just run the newer ones, in order.
+3. Do the same for `0002`, `0003`, `0004`, `0005`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, `0014`, `0015`, `0016`, `0017`, `0018` and `0019`, in that order
+   (so the full run order is **0001 → 0019**). Already ran some of them earlier? Just run the newer ones, in order.
 
 **Option B: Supabase CLI**
 ```bash
@@ -57,7 +58,7 @@ To check it worked, open **Table Editor**. You should see tables like `profiles`
 1. **Authentication → Sign In / Providers → Email**: make sure it is **enabled**. Keep **Confirm email** on for real users. You can turn it off while testing.
 2. **Authentication → URL Configuration**:
    - **Site URL**: your app's URL. During development `exp://localhost:8081` is fine.
-   - **Redirect URLs**: add `gg://**` and `exp://**`. Password-reset and confirmation links will open the app.
+   - **Redirect URLs**: add `vinq://**` and `exp://**`. Password-reset and confirmation links will open the app.
 
 ## 4. Connect the app
 1. **Project Settings → API** (or **Data API / API Keys**): copy the **Project URL** and the **anon / publishable** key.
@@ -367,3 +368,28 @@ Notes:
   for moderation. Clips and clip comments can be reported (`target_type` `clip` / `clip_comment`).
 - Put a clip back: `update clips set removed_at = null where id = '<clip id>';`
 - A party leader who leaves hands the party to the longest-serving member; the last member leaving deletes it.
+
+## Hardening and clip checks (`0019`)
+- Run `migrations/0019_hardening.sql` (after `0018`) **before** publishing the app build that shows its error messages.
+  It is safe to run again and does not delete data. Re-run it after any older migration you run again (for example `0009`),
+  because 0019 replaces `gg_clean_text`. What it changes and why: `docs/SECURITY.md`.
+- Errors the app can show: `rate_limited` (too many posts/messages/invites in a short time) and `blocked_content` (the text
+  contains a severe slur or hate phrase). Both come with `SQLSTATE P0001`; the `hint` repeats the code and `details` is a sentence
+  for players. Everyday swearing is still only masked (`f***`), as before.
+- **Blocked terms** are a table you control as a moderator (Table Editor → `gg_blocked_terms`, or SQL):
+  `insert into gg_blocked_terms (term, severity, category) values ('someterm', 'block', 'slur');`
+  (`severity` is `block` = reject, or `flag` = allow but list in `content_flags` / `content_flag_offenders` for moderators).
+  Leetspeak, spaced-out letters and stretched letters are matched automatically. Rejected attempts are written to the Postgres log
+  (Dashboard → Logs → Postgres, search `blocked_content`).
+- **Clip checks** (`check-clips` Edge Function): checks the 50 clips checked longest ago and hides dead or private ones from the feeds.
+  1. `supabase secrets set CHECK_CLIPS_SECRET=<a long random string>`
+  2. `supabase functions deploy check-clips` (`config.toml` already turns the JWT check off; the secret protects it)
+  3. Call it every few hours, for example from a scheduled GitHub Action:
+     `curl -fsS -X POST -H "x-gg-cron-secret: $CHECK_CLIPS_SECRET" https://<ref>.functions.supabase.co/check-clips`
+  Answer: `{ "checked": 50, "available": 48, "unavailable": 1, "unknown": 1 }`. `unknown` = the site did not answer; those clips are
+  left as they are. A clip that comes back online reappears by itself. Twitch clip pages answer 200 even for some deleted
+  clips, so Twitch removals can be missed.
+- **Keep-alive**: `select ping();` (or `POST /rest/v1/rpc/ping` with the anon key) does a harmless read; a scheduled GitHub
+  Action can call it every few days so the free project does not pause.
+- **Tests**: `supabase/tests/run.sh` builds a scratch PostgreSQL with Supabase stand-ins, applies `0001` → `0019` (and `0019`
+  again), and runs `hardening_test.sql`. Edge function tests: `cd supabase/functions && deno test check-clips/`.

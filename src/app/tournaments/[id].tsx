@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
 import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SegmentedControl, Text } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
 import { regionLabel } from '../../features/lfg/format';
@@ -27,6 +27,7 @@ import type { EntryStatus, TournamentMatch } from '../../features/tournaments/ty
 import { useNow } from '../../lib/hooks';
 import { useUserId } from '../../providers/AuthProvider';
 import { fontSize, makeStyles, spacing, useDesign, useTheme } from '../../theme';
+import { safeOpenUrl } from '../../lib/links';
 
 type Tab = 'overview' | 'teams' | 'bracket';
 
@@ -39,6 +40,8 @@ const ENTRY_LABELS: Record<EntryStatus, string> = {
   champion: 'Champion',
   disqualified: 'Disqualified',
 };
+
+const STREAM_HOSTS = ['youtube.com', 'youtu.be', 'twitch.tv'];
 
 export default function TournamentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -176,7 +179,7 @@ export default function TournamentScreen() {
             icon={live ? 'radio' : 'play-circle'}
             variant={live ? 'primary' : 'secondary'}
             size="sm"
-            onPress={() => void Linking.openURL(tour.stream_url).catch(() => Alert.alert("Couldn't open the stream", tour.stream_url))}
+            onPress={() => void safeOpenUrl(tour.stream_url, { hosts: STREAM_HOSTS }).then((ok) => ok || Alert.alert("Couldn't open the stream", tour.stream_url))}
           />
         </Card>
 

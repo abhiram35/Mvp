@@ -9,6 +9,7 @@ import { useGames } from '../../features/games/useGames';
 import { ProfileGamesList } from '../../features/profile/ProfileGamesList';
 import { SteamCard } from '../../features/steam/SteamCard';
 import { ProfileHeader } from '../../features/profile/ProfileHeader';
+import { mainRankLabel } from '../../features/reputation/trust';
 import { useProfile } from '../../features/profile/useProfile';
 import { blockUser, unblockUser, useBlockedIds } from '../../features/safety/blocks';
 import { openDm, openReport } from '../../lib/actions';
@@ -146,7 +147,7 @@ export default function UserProfileScreen() {
   return (
     <Screen scroll edges={['bottom']}>
       {header}
-      <ProfileHeader profile={profile} gamesCount={games.length} nowPlaying={nowPlaying}>
+      <ProfileHeader profile={profile} gamesCount={games.length} nowPlaying={nowPlaying} rank={mainRankLabel(games, (gid) => byId(gid)?.name)}>
         <View style={styles.actions}>
           <View style={{ flex: 1 }}>
             <FriendButton profileId={id} />

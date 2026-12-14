@@ -1,7 +1,8 @@
 import 'react-native-url-polyfill/auto';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
+import { friendlyServerCode } from './serverErrors';
+import { secureSessionStorage } from './secureStorage';
 
 // Set these in a .env file at the project root (see .env.example).
 // EXPO_PUBLIC_ variables are bundled into the app, so only ever put the
@@ -16,7 +17,8 @@ export const supabase = createClient(
   supabaseAnonKey || 'placeholder-anon-key',
   {
     auth: {
-      storage: Platform.OS === 'web' ? undefined : AsyncStorage,
+      // Native: Keychain/Keystore (chunked, with one-time migration from AsyncStorage). Web keeps the default.
+      storage: Platform.OS === 'web' ? undefined : secureSessionStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
@@ -62,6 +64,8 @@ export function pausedMessageFor(err: unknown): string | null {
 
 /** Turns any Supabase / unknown error into a short message safe to show users. */
 export function errorMessage(err: unknown): string {
+  const known = friendlyServerCode(err); // 'rate_limited', 'blocked_content', …
+  if (known) return known;
   if (isRlsRefusal(err)) return pausedMessageFor(err) ?? "You can't do that right now.";
   if (err && typeof err === 'object' && 'message' in err && typeof (err as { message: unknown }).message === 'string') {
     return (err as { message: string }).message;

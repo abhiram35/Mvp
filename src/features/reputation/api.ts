@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { friendlyServerCode } from '../../lib/serverErrors';
 import {
   PUBLIC_RATING_TAGS,
   type PlayerStats,
@@ -111,6 +112,8 @@ function messageOf(e: unknown): string {
 
 /** Short, friendly text for rating errors (the server's wording is not shown as-is). */
 export function ratingErrorMessage(e: unknown): string {
+  const known = friendlyServerCode(e);
+  if (known) return known;
   const code = codeOf(e);
   const msg = messageOf(e);
   if (/network|fetch|timed? ?out|offline/i.test(msg)) return 'No connection. Check your internet and try again.';

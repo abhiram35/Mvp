@@ -88,6 +88,7 @@ export const ScrimCard = memo(function ScrimCard({
   return (
     <Card
       onPress={onPress}
+      testID="scrim-card"
       style={s.card}
       accessibilityLabel={`${teamLabel(scrim.host)} versus ${scrim.opponent ? teamLabel(scrim.opponent) : 'open slot'}, ${when}, ${FORMAT_LABELS[scrim.format]}, ${regionLabel(scrim.region)}, ${ranks}, ${live ? 'live on stream' : STATUS_LABELS[status]}${scrim.stream_allowed && !live ? ', will be streamed' : ''}`}
     >

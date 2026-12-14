@@ -463,6 +463,8 @@ export interface ReputationSummary {
   level: number;
   ratings_received: number;
   top_tags: PublicRatingTag[]; // up to 2, most received first
+  /** Ratings with at least one praise tag. Optional: older servers don't send it (then no % is shown). */
+  positive_ratings?: number;
 }
 
 /** One teammate the caller can rate for a lobby (list_rateable_teammates). */
@@ -497,7 +499,18 @@ export interface MyStatus {
 
 // ── Telemetry ───────────────────────────────────────────────────────────────
 /** table: app_events — client may insert only these names; the server logs the rest itself. */
-export type ClientEventName = 'app_open' | 'theme_changed' | 'onboarding_completed';
+export type ClientEventName =
+  | 'app_open'
+  | 'theme_changed'
+  | 'onboarding_completed'
+  // Funnel events (no personal data in props). The database check constraint and the
+  // app_events insert policy must allow these names (requested from the DB agent).
+  | 'sign_up_completed'
+  | 'first_duo_queue'
+  | 'first_clip_posted'
+  | 'first_scrim_joined'
+  | 'party_created'
+  | 'start_here_action_tapped';
 
 /** table: app_errors — crash / error reports. Insert-only for clients (signed in or not). */
 export interface AppErrorReport {
@@ -571,6 +584,10 @@ export interface RpcFunctions {
 
   /** Marks a conversation as read for the current user. */
   mark_conversation_read: { args: { p_conversation_id: UUID }; returns: null };
+
+  /** Party leader stores (or clears with null / '') the party's Discord invite. Only https://discord.gg/<code> or
+   *  https://discord.com/invite/<code> is accepted. get_my_party then includes `voice_link`. */
+  set_party_voice_link: { args: { p_party_id: UUID; p_url: string | null }; returns: null };
 
   /** Permanently deletes the caller's account and all their data (required by app stores). */
   delete_my_account: { args: Record<string, never>; returns: null };

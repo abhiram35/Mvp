@@ -1,18 +1,16 @@
 // Lobby section of the Play hub (docs/CLIPS_AND_PARTY.md): live ticker, incoming party invites,
 // your party (5 slots, ready, Discord) and the "Play now" hero that opens the duo finder.
 // The player bar and the section switch live in src/app/(tabs)/play.tsx.
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { AngledEdge, Button, Card, displayLineHeight, GradientFill, Kicker, PanelFrame, SectionHeader, Text } from '../../components/ui';
+import { Button, SectionHeader, Text } from '../../components/ui';
 import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
 import { useNow } from '../../lib/hooks';
 import { useUserId } from '../../providers/AuthProvider';
-import { makeStyles, spacing, useDesign, useTheme } from '../../theme';
+import { makeStyles, spacing, useTheme } from '../../theme';
 import { useReducedMotion } from '../duo/motion';
 import { useFriends } from '../friends/hooks';
-import { gameArtUrl, isSquadable } from '../games/art';
 import { useGames } from '../games/useGames';
 import { cancelPartyInvite, inviteToParty, leaveParty, removePartyMember, respondPartyInvite, setPartyReady, setPartyVoiceLink, type PartyState } from '../party/api';
 import { DiscordLinkEditor, OpenInDiscordButton } from '../party/DiscordButton';
@@ -29,12 +27,11 @@ import {
   withoutExpiredInvites,
 } from '../party/logic';
 import { PARTY_SIZE, type PartySlot } from '../party/types';
-import { fetchMyGameIds } from '../squad/api';
 import { useLoader } from '../scrims/api';
 import { logPartyCreated } from '../telemetry';
 import { fetchTickerData } from './api';
 import { InviteBanner, InviteSheet, LiveTicker, PartySlots } from './components';
-import { buildTicker, pickMainGame } from './logic';
+import { buildTicker } from './logic';
 
 const openProfile = (id: string) => router.push({ pathname: '/user/[id]', params: { id } });
 
@@ -50,7 +47,6 @@ export function LobbySection({
   onOpenDuo: () => void;
 }) {
   const t = useTheme();
-  const d = useDesign();
   const s = useStyles();
   const T = useT();
   const lang = useLanguage();
@@ -60,15 +56,14 @@ export function LobbySection({
   const { byId } = useGames();
   const { incoming, patch } = partyState;
   const { friends, loading: friendsLoading } = useFriends();
-  const myGames = useLoader(() => (myId ? fetchMyGameIds(myId) : Promise.resolve<string[]>([])), `games:${myId}`);
   const ticker = useLoader(() => (myId ? fetchTickerData(myId) : Promise.resolve(null)), `ticker:${myId}`);
 
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.allSettled([partyState.reload(), ticker.reload(), myGames.reload()]);
+    await Promise.allSettled([partyState.reload(), ticker.reload()]);
     setRefreshing(false);
-  }, [partyState, ticker, myGames]);
+  }, [partyState, ticker]);
 
   // Expired invites free their slot as soon as they expire (not only on the next reload).
   const party = useMemo(() => withoutExpiredInvites(partyState.party, now), [partyState.party, now]);
@@ -83,8 +78,6 @@ export function LobbySection({
   const friendChoices = useMemo(() => invitableFriends(friends.map((f) => f.profile), memberOnly, myId), [friends, memberOnly, myId]);
   const invitedIds = useMemo(() => new Set((party?.invites ?? []).map((i) => i.to_id)), [party]);
 
-  const mainGame = pickMainGame(myGames.data ?? [], byId, isSquadable);
-  const art = gameArtUrl(mainGame);
   const tickerItems = useMemo(
     () => (ticker.data ? buildTicker({ ...ticker.data, gameName: (id) => byId(id)?.name }, now) : []),
     [ticker.data, byId, now],
@@ -198,12 +191,6 @@ export function LobbySection({
         : !leader
           ? T('lobby.partyNoteMember')
           : null;
-  const heroTitleSize = d.lang.header === 'ink' ? 34 : 44;
-  const heroKicker = mainGame
-    ? partyHeadcount(party) > 1
-      ? T('lobby.heroKickerParty', { game: mainGame.name })
-      : T('lobby.heroKickerSolo', { game: mainGame.name })
-    : T('lobby.heroKickerNoGame');
 
   return (
     <>
@@ -243,7 +230,7 @@ export function LobbySection({
           ) : null}
 
           {/* Your squad */}
-          <SectionHeader index={1} kicker={T('lobby.partyKicker')} title={T('lobby.partyTitle', { squad: t.words.squad, n, max: PARTY_SIZE })} />
+          <SectionHeader kicker={T('lobby.partyKicker')} title={T('lobby.partyTitle', { squad: t.words.squad, n, max: PARTY_SIZE })} rule={false} />
           <PartySlots slots={slots} reduced={reduced} canInvite={canInvite} onPressSlot={onPressSlot} />
           {partyNote ? (
             <Text variant="caption" style={[s.partyNote, scriptTextStyle(lang, 12)]}>
@@ -300,34 +287,7 @@ export function LobbySection({
           ) : null}
 
           {/* Find a duo */}
-          <SectionHeader index={2} kicker={mainGame ? mainGame.name : T('lobby.playKickerDefault')} title={T('lobby.playTitle')} />
-          <Card variant="hero" onPress={onOpenDuo} accessibilityLabel={T('lobby.heroA11y')} style={s.hero} padded={false}>
-            {art ? <Image source={{ uri: art }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors /> : null}
-            {/* Wash the art with the hero gradient so onPanel text keeps its contrast. */}
-            <GradientFill from={d.hero.from} to={d.hero.to} direction="vertical" fromOpacity={art ? 0.55 : 1} toOpacity={art ? 0.96 : 1} style={StyleSheet.absoluteFill} />
-            <View style={[s.heroBody, { paddingBottom: spacing.lg + d.lang.heroAngle }]}>
-              <Kicker tone="onPanel">{heroKicker}</Kicker>
-              <Text
-                style={{
-                  fontFamily: t.fonts.display,
-                  fontSize: heroTitleSize,
-                  lineHeight: displayLineHeight(t, heroTitleSize),
-                  color: t.colors.onPanel,
-                  letterSpacing: t.shape.headingUppercase ? Math.min(t.shape.headingLetterSpacing, 1) : t.shape.headingLetterSpacing,
-                  textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',
-                  marginTop: spacing.xs,
-                  ...scriptTextStyle(lang, heroTitleSize),
-                }}
-              >
-                {T('lobby.heroTitle')}
-              </Text>
-              <Text variant="label" style={{ color: t.colors.onPanel, opacity: 0.9, marginBottom: spacing.md, ...scriptTextStyle(lang, 14) }}>
-                {T('lobby.heroSub')}
-              </Text>
-              <Button title={T('lobby.heroCta')} icon="flash" onPress={onOpenDuo} backdrop={t.colors.panel} style={{ alignSelf: 'flex-start' }} />
-            </View>
-            {d.lang.heroAngle ? <AngledEdge color={t.colors.bg} /> : <PanelFrame />}
-          </Card>
+          <Button title={T('lobby.heroTitle')} variant="secondary" icon="flash-outline" onPress={onOpenDuo} accessibilityLabel={`${T('lobby.heroTitle')}. ${T('lobby.heroSub')}`} testID="lobby-find-duo" style={s.findDuo} />
         </View>
       </ScrollView>
 
@@ -354,7 +314,6 @@ const useStyles = makeStyles((t) =>
     partyNote: { marginTop: spacing.sm, color: t.colors.textMuted },
     discord: { marginTop: spacing.md, gap: spacing.sm },
     partyActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md, alignItems: 'center' },
-    hero: { minHeight: 220, justifyContent: 'flex-end' },
-    heroBody: { padding: spacing.lg, paddingTop: spacing.xl },
+    findDuo: { marginTop: spacing.xl },
   }),
 );

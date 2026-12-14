@@ -1,61 +1,66 @@
-# Vinq design system
+# Vinq design system ("Night", the clean direction)
 
-Goal: stop looking like "boxes in boxes". Screens read like an editorial esports site (big
-display type, numbered sections, full-bleed bands, divided lists) while every colour still
-comes from the active theme, including players' AI-generated themes.
+One quiet layout for the whole app. Themes (Protocol light, Defuse dark, Ronin dark, AI custom
+themes) change **only colours and fonts**, never structure or decoration.
 
-Code: `src/theme/design.ts` (tokens + personality), `src/components/ui/*` (primitives).
-Read tokens with `useDesign()`; read colours with `useTheme()`.
+Code: `src/theme/design.ts` (tokens), `src/components/ui/*` (primitives). Read tokens with
+`useDesign()`, colours and fonts with `useTheme()`. Reference mockups: `NightClips.dc.html`,
+`NightPlay.dc.html`.
 
-## Principles
+## Rules
 
-1. **Tone, not borders.** Separate things with a tonal ladder (`surface.sunken → base → raised →
-   high`) and hairline dividers. Borders only where a control needs an edge (inputs, outline buttons).
-2. **Lists are rows, not cards.** Use `ListRow` (icon tile, title, meta, trailing, divider). Cards
-   are for things you open: a post, a lobby, a scrim, a tournament.
-3. **Sections are headlines.** Every section starts with `SectionHeader`: index + kicker, display
-   title, optional "See all", the theme's accent rule.
-4. **One loud thing per screen.** The primary colour marks the main action and the selection.
-   Everything else is ink and muted ink.
-5. **Hero bands for "the thing".** A tournament, a match, a profile: a full-bleed panel band with
-   the hero gradient (and an angled bottom edge in Protocol).
-6. **Accessible by construction.** `primaryText` is the primary nudged until it reads ≥ 4.5:1 on
-   bg and surface; selected chips are ink-on-paper on light themes; hero gradients back off until
-   `onPanel` still reads ≥ 4.5:1. Targets ≥ 44pt. Motion respects Reduce Motion.
-
-## Personality per theme
-
-| | Protocol (light, tactical) | Defuse (dark, HUD) | Ronin (dark, ink) | Custom AI themes |
-|---|---|---|---|---|
-| Corners | 45° cut notches | hard square | soft lacquer radius | derived from `shape` |
-| Headers | uppercase tactical, `/01` index | uppercase HUD, `[01]` index | sentence case, `No.01` | derived |
-| Accent rule | hairline with a primary tick | dashed HUD line | brush stroke | derived |
-| Hero edge | angled bottom (22 px) | straight | straight | angled if `cut > 0` |
-| Texture | none | grain | (theme setting) | from spec |
-
-`designLanguage(theme)`: built-ins pin it via `AppTheme.design`; custom themes derive it
-(`cut > 0` → tactical, round or radius ≥ 8 → ink, else HUD). No new ThemeSpec fields needed.
+1. **Calm surfaces.** Screen background, plus ONE raised surface (`surface.raised`): cards have a
+   20px radius, no border, no shadow, 16px padding (20 with `roomy`). Hairline dividers only
+   between list rows. Custom themes may round their cards through their shape (clamped 12-24).
+2. **Type.** Screen titles are plain sentence case, 28px bold, left aligned. Section kickers are
+   12px, uppercase, letter-spaced, muted ink. Body is 14-16px. Muted ink must keep 4.5:1.
+3. **One accent.** The theme primary marks the main button, the selection underline and small dots
+   (unread, ready, badges). Nothing else is loud.
+4. **No decoration.** No section numbers (`/01`, `[01]`, `No.01`), accent rules or brush strokes,
+   dashed HUD lines, 45 degree notches, angled hero edges, grain or textures, hexagon tab.
+5. **Targets and motion.** Interactive targets are at least 44pt. Motion respects Reduce Motion.
+6. **Hindi.** Never fix a tight `lineHeight` or `letterSpacing` on text that can be Hindi: `Text`,
+   `Button`, `SegmentedControl`, `ScreenHeader`, `SectionHeader` and the tab labels already apply
+   `scriptTextStyle(lang, size)` from `src/lib/i18n`. For raw `RNText`, spread it last.
 
 ## Tokens (`useDesign()`)
 
-`lang` (personality) · `surface.{sunken,base,raised,high}` · `hairline` · `primaryText` ·
-`primaryTint` (selected/unread rows, icon tiles) · `selected.{bg,fg}` · `chip.{bg,fg}` ·
-`track` (segmented controls) · `hero.{from,to}`. Spacing adds `spacing.section = 40` for the gap
-between major sections.
+`surface.{sunken,base,raised,high}` · `radius.{card:20,button:14,control:14,sheet:24,pill}` ·
+`hairline` · `primaryText` (primary nudged to read as text, 4.5:1) · `primaryTint` ·
+`selected.{bg,fg}` (ink on paper, every theme) · `chip.{bg,fg}` · `track` ·
+`tabBar` and `tabBarVideo` (`bg, border, active, inactive`). `spacing.gutter = 20` is the screen
+side padding. `lang` is always `CLEAN_LANGUAGE`; `personality` keeps the theme's raw legacy value
+and must not drive structure.
 
 ## Primitives
 
-| primitive | use |
+| primitive | what it is now |
 |---|---|
-| `Text` variants | `display`, `title`, `heading`, `body`, `strong`, `label`, `caption`, `kicker` |
-| `SectionHeader` | `title`, `index`, `kicker`, `actionLabel`+`onAction` or `action`, `rule` |
-| `ListRow` | divided row: icon/avatar tile, title, meta, trailing, chevron, `onPress` |
-| `SegmentedControl` | `value`, `options` (`label`, `badge`), `onChange`, `variant: 'pill' \| 'underline'`; sliding thumb, Reduce-Motion aware |
-| `Card` | tonal, borderless by default; `tone="panel"` for hero bands |
-| `Kicker`, `AccentRule`, `GlyphTile`, `Badge`, `GradientFill`, `AngledEdge`, `CornerMark`, `Notch` | decoration helpers (react-native-svg gradients, no native deps) |
-| `Chip`, `Button`, `TextField`, `Avatar`, `Stat`, `EmptyState`, `ErrorState`, `LoadingState`, `ScreenHeader` | restyled, same props as before |
+| `Text` | variants `display`, `title` (28), `heading` (20), `body`, `strong`, `label`, `caption`, `kicker` |
+| `ScreenHeader` | 28px bold title + optional kicker, subtitle, `right` (use `IconButton`, 44x44). `index`/`rule` ignored |
+| `IconButton` | 44x44 stroke icon button, `accessibilityLabel` required, optional `badge` |
+| `SectionHeader` | optional kicker, plain title, optional "See all" text button. `index`/`rule` ignored |
+| `ListRow` | divided row; `highlight` = bold title + small accent dot |
+| `Card` | raised surface, radius 20. `variant="hero"` = flat dark panel. `accent`/`cut`/`backdrop` ignored |
+| `Button` | primary = accent fill, 52px, radius 14; `secondary`/`outline` = raised surface (`onCard` for use on a Card); `ghost`; `danger` |
+| `Chip` | pill on the raised surface; selected = ink on paper, bold |
+| `SegmentedControl` | default `underline` (selected = bold ink + 2px accent underline); `pill` = raised track with ink thumb. Extras: `fit` (hug labels, centred), `tone="onMedia"` (light ink, no hairline, for a switcher over video) |
+| `Dot`, `Badge`, `Kicker`, `GlyphTile` (round), `Avatar` (circle), `Divider` | small pieces |
+| `TextField` | 14px radius on the raised surface; 2px primary edge on focus, danger on error |
 
-## Screens using the new language
+Retired, still exported so imports compile, render nothing: `Notch`, `CornerMark`, `AccentRule`,
+`AngledEdge`, `PanelFrame`, `ScreenTexture`. Delete the usages when you touch a screen.
 
-Lobbies, Community (feed + post rows), Chats, Profile, Notifications, Friends, user profiles,
-chat, Duo, Scrims (Practice | Tournaments), scrim and tournament rooms, teams.
+## Tab bar
+
+`src/app/(tabs)/_layout.tsx` + `src/features/lobby/PlayTabButton.tsx`. Four plain tabs
+(Clips, Play, Community, Me): 24px stroke icon, 12px label, selected = ink + bold, unselected =
+muted. The bar is a normal bar (screens end where it starts; no bottom padding needed), theme
+background, hairline top border. Play shows the party-invite count as a badge; test IDs
+(`tab-index`, `tab-play`, `tab-community`, `tab-profile`) and the "Play: find a duo" label are
+kept for e2e.
+
+**Dark bar over video.** Routes listed in `VIDEO_BAR_ROUTES` (`PlayTabButton.tsx`, default
+`['index']` = Clips) get a solid dark bar (`#0B0C0D`, or the theme bg darkened when the theme is
+dark) with no border and light ink. To change which tab gets it, edit that array. Inside a screen,
+read the tokens with `useDesign().tabBarVideo`.

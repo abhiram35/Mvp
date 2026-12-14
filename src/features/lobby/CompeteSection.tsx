@@ -30,7 +30,7 @@ export function CompeteSection() {
         />
       }
     >
-      <SectionHeader index={1} kicker={T('compete.kicker')} title={T('compete.title')} />
+      <SectionHeader kicker={T('compete.kicker')} title={T('compete.title')} rule={false} />
       <View style={s.cards}>
         <ModeCard testID="mode-scrims" icon="flag-outline" title={T('compete.scrims')} subtitle={sub.scrims} live={(counts.data?.scrims ?? 0) > 0} onPress={() => router.push('/scrims')} />
         <ModeCard

@@ -1,5 +1,6 @@
 import { contrast } from '../../../theme/design';
 import {
+  agoLabel,
   artGradient,
   CLIP_FEEDS,
   clipCupChoices,
@@ -15,6 +16,7 @@ import {
   isClipFeed,
   mediaBase,
   parseClipUrl,
+  progressPercent,
   thumbnailFor,
   timeAgo,
   validateClipCaption,
@@ -113,6 +115,28 @@ describe('formatCount', () => {
     [Number.NaN, '0'],
   ])('%p → %p', (n, s) => {
     expect(formatCount(n)).toBe(s);
+  });
+});
+
+describe('agoLabel', () => {
+  const now = Date.parse('2026-06-10T12:00:00Z');
+  const ago = (time: string) => `${time} ago`;
+  it('wraps relative times', () => {
+    expect(agoLabel('2026-06-10T10:00:00Z', now, ago)).toBe('2h ago');
+    expect(agoLabel('2026-06-07T12:00:00Z', now, ago)).toBe('3d ago');
+  });
+  it('leaves "just now" and old dates alone', () => {
+    expect(agoLabel('2026-06-10T11:59:50Z', now, ago)).toBe('just now');
+    expect(agoLabel('2025-01-01T00:00:00Z', now, ago)).not.toMatch(/ago$/);
+  });
+});
+
+describe('progressPercent', () => {
+  it('clamps to 0-100', () => {
+    expect(progressPercent(0.384)).toBe(38);
+    expect(progressPercent(2)).toBe(100);
+    expect(progressPercent(-1)).toBe(0);
+    expect(progressPercent(Number.NaN)).toBe(0);
   });
 });
 

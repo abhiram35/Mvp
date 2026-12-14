@@ -31,6 +31,19 @@ export function parsePlaySection(raw: unknown): PlaySection {
   return ALIASES[v.toLowerCase()] ?? DEFAULT_PLAY_SECTION;
 }
 
+/** What the Play tab is showing: the card hub (bare /play) or one of the sections. */
+export type PlayView = 'hub' | PlaySection;
+
+/**
+ * Reads `section` for the hub: a bare /play (or an unknown word) opens the hub, a known section
+ * or alias opens that section. parsePlaySection keeps its "default to duo" behaviour for old callers.
+ */
+export function parsePlayView(raw: unknown): PlayView {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof v !== 'string') return 'hub';
+  return ALIASES[v.toLowerCase()] ?? 'hub';
+}
+
 export const playHref = (section: PlaySection) => `/play?section=${section}` as const;
 
 /** Old tab route files and where they now go. Each one is a `<Redirect>` in src/app/(tabs). */

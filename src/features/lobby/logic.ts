@@ -125,6 +125,65 @@ export function modeSubtitlesT(t: TFunction, c: ModeCounts | null): { scrims: st
   };
 }
 
+// ── Play hub (card hub) ─────────────────────────────────────────────────────
+export interface HubTile {
+  title: string;
+  subtitle: string;
+}
+
+/**
+ * Copy for the Lobby and Scrims tiles. A number is only shown when the count is a real number;
+ * an unknown (null) count gets number-free copy, never a made-up one.
+ */
+export function hubTilesT(t: TFunction, c: ModeCounts | null): { lobby: HubTile; scrims: HubTile } {
+  const n = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+  const lobbies = n(c?.lobbies);
+  const scrims = n(c?.scrims);
+  return {
+    lobby:
+      lobbies == null
+        ? { title: t('play.hub.lobbyNone'), subtitle: t('play.hub.lobbySub') }
+        : lobbies === 0
+          ? { title: t('play.hub.lobbyZero'), subtitle: t('play.hub.lobbyZeroSub') }
+          : { title: lobbies === 1 ? t('play.hub.lobbyOne') : t('play.hub.lobbyMany', { n: lobbies }), subtitle: t('play.hub.lobbySub') },
+    scrims:
+      scrims == null
+        ? { title: t('play.hub.scrimsNone'), subtitle: t('play.hub.scrimsSub') }
+        : scrims === 0
+          ? { title: t('play.hub.scrimsZero'), subtitle: t('play.hub.scrimsZeroSub') }
+          : { title: scrims === 1 ? t('play.hub.scrimsOne') : t('play.hub.scrimsMany', { n: scrims }), subtitle: t('play.hub.scrimsSub') },
+  };
+}
+
+/** The next cup players can still join: registration open and not started yet, soonest first. */
+export function pickNextCup<T extends Pick<Tournament, 'status' | 'starts_at'>>(list: readonly T[], now: number): T | null {
+  let best: T | null = null;
+  let bestAt = Infinity;
+  for (const c of list) {
+    if (c.status !== 'registration') continue;
+    const at = Date.parse(c.starts_at);
+    if (!Number.isFinite(at) || at <= now || at >= bestAt) continue;
+    best = c;
+    bestAt = at;
+  }
+  return best;
+}
+
+const DAY_MS = 24 * HOUR;
+
+/** "Today 7 PM", "Tomorrow 7:30 PM", "Saturday 7 PM", or "12 Dec, 7 PM" for later dates (device time zone). */
+export function cupWhenT(t: TFunction, iso: string, now: number, locale: string): string {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return '';
+  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diffDays = Math.round((startOfDay(d) - startOfDay(new Date(now))) / DAY_MS);
+  const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', ...(d.getMinutes() ? { minute: '2-digit' as const } : {}) }).format(d);
+  if (diffDays <= 0) return `${t('play.hub.today')} ${time}`;
+  if (diffDays === 1) return `${t('play.hub.tomorrow')} ${time}`;
+  if (diffDays < 7) return `${new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(d)} ${time}`;
+  return `${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(d)}, ${time}`;
+}
+
 /** XP progress into the current level, 0..1. */
 export function levelProgress(stats: Pick<PlayerStats, 'xp_into_level' | 'xp_for_next'> | null | undefined): number {
   if (!stats) return 0;

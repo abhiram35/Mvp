@@ -1,6 +1,6 @@
 import { parseInternalRoute } from '../../../lib/links';
 import { parseNotificationRoute } from '../../notifications/routes';
-import { DEFAULT_PLAY_SECTION, LEGACY_TAB_REDIRECTS, PLAY_SECTIONS, PLAY_STACK_ROUTES, parsePlaySection, playHref, TAB_ORDER, tabTestId } from '../playRoutes';
+import { DEFAULT_PLAY_SECTION, LEGACY_TAB_REDIRECTS, PLAY_SECTIONS, PLAY_STACK_ROUTES, parsePlaySection, parsePlayView, playHref, TAB_ORDER, tabTestId } from '../playRoutes';
 
 jest.mock('../../../lib/supabase', () => ({ supabase: {} }));
 
@@ -33,6 +33,28 @@ describe('parsePlaySection', () => {
       expect(href).toBe(`/play?section=${s}`);
       expect(parsePlaySection(new URL(href, 'https://x.test').searchParams.get('section'))).toBe(s);
     }
+  });
+});
+
+describe('parsePlayView', () => {
+  it('opens the hub for a bare /play and for unknown words', () => {
+    expect(parsePlayView(undefined)).toBe('hub');
+    expect(parsePlayView('')).toBe('hub');
+    expect(parsePlayView('nope')).toBe('hub');
+    expect(parsePlayView(42)).toBe('hub');
+  });
+
+  it('opens the right section for every section and alias', () => {
+    expect(parsePlayView('duo')).toBe('duo');
+    expect(parsePlayView('squad')).toBe('duo');
+    expect(parsePlayView('lobby')).toBe('lobby');
+    expect(parsePlayView('Party')).toBe('lobby');
+    for (const alias of ['compete', 'scrims', 'scrim', 'cups', 'tournaments', 'lfg']) expect(parsePlayView(alias)).toBe('compete');
+    expect(parsePlayView(['lobby', 'duo'])).toBe('lobby');
+  });
+
+  it('round-trips every playHref', () => {
+    for (const s of PLAY_SECTIONS) expect(parsePlayView(new URL(playHref(s), 'https://x.test').searchParams.get('section'))).toBe(s);
   });
 });
 

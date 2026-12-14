@@ -13,10 +13,11 @@ tags:
   - party
 ---
 - runFlow: subflows/login.yaml
-# Play tab → Lobby section.
+# Play tab → party pill (testID party-pill, src/features/lobby/PartyPill.tsx) → Lobby view.
 - tapOn:
     id: "tab-play"
-- tapOn: "Lobby"
+- tapOn:
+    id: "party-pill"
 
 # Start clean: if a previous run left us in a party, leave it.
 - runFlow:

@@ -102,6 +102,7 @@ export default function ClipScreen() {
               actions={actions}
               reduced={reduced}
               now={now}
+              showCaption
             />
           }
         />

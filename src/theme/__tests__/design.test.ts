@@ -1,4 +1,4 @@
-import { contrast, designLanguage, designTokens, ensureContrast, formatIndex, mixHex } from '../design';
+import { CLEAN_LANGUAGE, contrast, designLanguage, designTokens, ensureContrast, formatIndex, mixHex } from '../design';
 import { customThemeId, specToAppTheme, validateSpec } from '../custom';
 import { THEMES, THEME_ORDER, type AppTheme } from '../themes';
 
@@ -50,6 +50,31 @@ describe('designTokens', () => {
     expect(contrast(t.colors.onPanel, d.hero.from)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.colors.onPanel, d.hero.to)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.colors.textMuted, d.track)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(ALL.map((t) => [t.name + (t.dark ? ' dark' : ' light'), t] as const))('%s: tab bars are readable', (_name, t) => {
+    const d = designTokens(t);
+    expect(contrast(d.tabBar.active, d.tabBar.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(d.tabBar.inactive, d.tabBar.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(d.tabBarVideo.active, d.tabBarVideo.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(d.tabBarVideo.inactive, d.tabBarVideo.bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(ALL.map((t) => [t.name + (t.dark ? ' dark' : ' light'), t] as const))('%s: one clean layout for every theme', (_name, t) => {
+    const d = designTokens(t);
+    expect(d.lang).toBe(CLEAN_LANGUAGE);
+    expect(d.lang.heroAngle).toBe(0);
+    expect(d.radius.card).toBeGreaterThanOrEqual(12);
+    expect(d.radius.card).toBeLessThanOrEqual(24);
+    expect(d.radius.button).toBe(14);
+  });
+
+  it('gives built-in themes a 20px card radius', () => {
+    for (const id of THEME_ORDER) expect(designTokens(THEMES[id]).radius.card).toBe(20);
+  });
+
+  it('keeps the theme personality available for fonts only', () => {
+    expect(designTokens(THEMES.protocol).personality.corner).toBe('cut');
   });
 
   it('darkens Protocol red for text but keeps the fill colour', () => {

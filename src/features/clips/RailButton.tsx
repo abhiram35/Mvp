@@ -3,11 +3,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import type { IconName } from '../../components/ui';
-import { useDesign, useTheme } from '../../theme';
-import { MEDIA_CONTROL, ON_MEDIA, TEXT_SHADOW } from './ClipMedia';
+import { useTheme } from '../../theme';
+import { ON_MEDIA, RAIL_FILL, TEXT_SHADOW } from './ClipMedia';
+
+export const RAIL_SIZE = 48;
 
 export function RailButton({
   icon,
+  glyph,
   label,
   count,
   onPress,
@@ -18,7 +21,9 @@ export function RailButton({
   pop,
   reduced,
 }: {
-  icon: IconName;
+  icon?: IconName;
+  /** Bold text inside the circle instead of an icon (the "GG" button), in the theme accent. */
+  glyph?: string;
   /** Text under the icon (a count or a word). */
   label?: string;
   count?: string;
@@ -33,7 +38,6 @@ export function RailButton({
   reduced?: boolean;
 }) {
   const t = useTheme();
-  const d = useDesign();
   const scale = useState(() => new Animated.Value(1))[0];
   const burst = useState(() => new Animated.Value(0))[0];
   const prev = useRef(pop);
@@ -55,7 +59,7 @@ export function RailButton({
     return () => a.stop();
   }, [pop, reduced, scale, burst]);
 
-  const radius = d.lang.corner === 'soft' ? 26 : Math.max(t.radius.md, 4);
+  const radius = RAIL_SIZE / 2;
   const fg = active ? t.colors.onPrimary : ON_MEDIA;
   const text = count ?? label;
 
@@ -91,16 +95,22 @@ export function RailButton({
                 styles.icon,
                 {
                   borderRadius: radius,
-                  backgroundColor: active ? (pressed ? t.colors.primaryPressed : t.colors.primary) : pressed ? 'rgba(0,0,0,0.7)' : MEDIA_CONTROL,
+                  backgroundColor: active ? (pressed ? t.colors.primaryPressed : t.colors.primary) : pressed ? 'rgba(255,255,255,0.22)' : RAIL_FILL,
                   transform: [{ scale }],
                 },
               ]}
             >
-              <Ionicons name={icon} size={26} color={fg} />
+              {glyph ? (
+                <RNText style={[styles.glyph, { color: active ? t.colors.onPrimary : t.colors.primary, fontFamily: t.fonts.bodyBold }]} maxFontSizeMultiplier={1.2}>
+                  {glyph}
+                </RNText>
+              ) : icon ? (
+                <Ionicons name={icon} size={22} color={fg} />
+              ) : null}
             </Animated.View>
           </View>
           {text ? (
-            <RNText style={[styles.label, { fontFamily: t.fonts.bodyBold }]} numberOfLines={1}>
+            <RNText style={[styles.label, { fontFamily: t.fonts.bodyBold }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
               {text}
             </RNText>
           ) : null}
@@ -111,8 +121,9 @@ export function RailButton({
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', minWidth: 56, minHeight: 56 },
-  iconBox: { width: 52, height: 52 },
-  icon: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
-  label: { color: ON_MEDIA, fontSize: 13, marginTop: 4, ...TEXT_SHADOW },
+  wrap: { alignItems: 'center', minWidth: 48, minHeight: 48 },
+  iconBox: { width: RAIL_SIZE, height: RAIL_SIZE },
+  icon: { width: RAIL_SIZE, height: RAIL_SIZE, alignItems: 'center', justifyContent: 'center' },
+  glyph: { fontSize: 15, letterSpacing: 0.2 },
+  label: { color: ON_MEDIA, fontSize: 12, marginTop: 4, ...TEXT_SHADOW },
 });

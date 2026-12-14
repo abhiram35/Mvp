@@ -1,18 +1,17 @@
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { ReactNode } from 'react';
 import { spacing, useDesign, useTheme } from '../../theme';
-import { Notch } from './base';
-import { GradientFill } from './decor';
 
 // ── Card ────────────────────────────────────────────────────────────────────
 /**
- * A content block, separated from the page by TONE, not a border.
- *  - variant 'tonal' (default): surface fill, no border; Protocol cuts the top-right corner.
- *  - variant 'hero' (or tone="panel"): the dark media panel with the theme's hero gradient.
- *  - variant 'outline': the old bordered look, for nested content that needs a frame.
+ * A content block on the one raised surface: ~20px radius, no border, no shadow, 16px padding
+ * (20 with `roomy`).
+ *  - variant 'tonal' (default): the raised surface.
+ *  - variant 'hero' (or tone="panel"): the dark media panel, flat (no gradient, no decoration).
+ *  - variant 'outline': same as tonal, one tone higher (for a card nested in a card).
  *  - variant 'flat': no fill; just padding and press feedback.
- * `media` renders full-bleed at the top (clip thumbnail, game art). `accent` adds a primary
- * stripe along the top edge (featured / live items).
+ * `media` renders full-bleed at the top (clip thumbnail, game art).
+ * `accent`, `cut` and `backdrop` are accepted for old call sites and ignored.
  */
 export function Card({
   children,
@@ -20,11 +19,9 @@ export function Card({
   style,
   tone = 'surface',
   variant,
-  accent,
   media,
-  cut,
-  backdrop,
   padded = true,
+  roomy,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -34,13 +31,16 @@ export function Card({
   style?: StyleProp<ViewStyle>;
   tone?: 'surface' | 'panel';
   variant?: 'tonal' | 'hero' | 'outline' | 'flat';
+  /** Ignored (no accent stripes). */
   accent?: boolean;
   media?: ReactNode;
-  /** Protocol corner cut. Defaults on for cut themes; turn off when the card sits on something other than the screen bg (or pass `backdrop`). */
+  /** Ignored (no cut corners). */
   cut?: boolean;
-  /** Colour behind the card, so the corner cut blends in. Defaults to the screen background. */
+  /** Ignored. */
   backdrop?: string;
   padded?: boolean;
+  /** 20px padding instead of 16 (a featured card). */
+  roomy?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -49,23 +49,18 @@ export function Card({
   const d = useDesign();
   const kind = variant ?? (tone === 'panel' ? 'hero' : 'tonal');
   const hero = kind === 'hero';
-  const pad = padded ? spacing.lg : 0;
+  const pad = padded ? (roomy ? spacing.lg + spacing.xs : spacing.lg) : 0;
+  const fill = hero ? t.colors.panel : kind === 'flat' ? 'transparent' : kind === 'outline' ? d.surface.high : d.surface.raised;
   const base: ViewStyle = {
-    backgroundColor: hero ? t.colors.panel : kind === 'flat' ? 'transparent' : t.colors.surface,
-    borderRadius: d.lang.corner === 'soft' ? Math.max(t.radius.lg, 8) : t.radius.lg,
-    borderWidth: kind === 'outline' ? 1 : 0,
-    borderColor: t.colors.border,
+    backgroundColor: fill,
+    borderRadius: d.radius.card,
     padding: pad,
     overflow: 'hidden',
   };
-  const showCut = (cut ?? d.lang.corner === 'cut') && kind !== 'flat';
   const inner = (
     <>
-      {hero ? <GradientFill from={d.hero.from} to={d.hero.to} /> : null}
       {media ? <View style={{ marginHorizontal: -pad, marginTop: -pad, marginBottom: spacing.md }}>{media}</View> : null}
       {children}
-      {accent ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, backgroundColor: t.colors.primary }} /> : null}
-      {showCut ? <Notch corner="topRight" color={backdrop ?? t.colors.bg} /> : null}
     </>
   );
   if (onPress) {
@@ -78,7 +73,7 @@ export function Card({
         onPress={onPress}
         style={({ pressed }) => [
           base,
-          pressed && (hero ? { opacity: 0.9 } : { backgroundColor: kind === 'flat' ? d.surface.high : t.colors.surfaceRaised }),
+          pressed && (hero ? { opacity: 0.9 } : { backgroundColor: kind === 'flat' ? d.surface.raised : d.surface.high }),
           style,
         ]}
       >
@@ -92,4 +87,3 @@ export function Card({
     </View>
   );
 }
-

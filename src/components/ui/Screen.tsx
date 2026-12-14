@@ -1,11 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { useContext, type ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { spacing, useDesign, useTheme } from '../../theme';
-import { displayLineHeight, Text } from './base';
-import { AccentRule, Kicker } from './decor';
-import { ScreenTexture } from './Texture';
+import { scriptTextStyle, useLanguage } from '../../lib/i18n';
+import { spacing, useTheme } from '../../theme';
+import { Text, type IconName } from './base';
+import { Badge } from './decor';
 
 export function Screen({
   children,
@@ -23,10 +24,9 @@ export function Screen({
   const t = useTheme();
   // undefined outside a navigator screen, 0 when the header is hidden.
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
-  const inner = [padded && { paddingHorizontal: spacing.lg }, style];
+  const inner = [padded && { paddingHorizontal: spacing.gutter }, style];
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.colors.bg }}>
-      <ScreenTexture />
       {scroll ? (
         // Android is edge-to-edge (the window no longer resizes for the keyboard), so pad on
         // both platforms; under a navigator header, offset by its height.
@@ -43,63 +43,96 @@ export function Screen({
 }
 
 /**
- * Editorial screen header: optional kicker (with index number), a big display-font title, an
- * optional right-side action, subtitle, and the theme's accent rule.
- *  - Protocol: red slash bar + "/01" kicker, tight condensed capitals.
- *  - Defuse: "[01]" HUD index in gold, dashed rule with gold end blocks.
- *  - Ronin: red seal + quiet kicker, airy Mincho title, brush-stroke rule.
+ * A 44x44 icon button for the right side of a ScreenHeader (search, settings, bell...).
+ * Transparent, stroke icon in ink; `badge` shows a small count.
+ */
+export function IconButton({
+  icon,
+  onPress,
+  accessibilityLabel,
+  badge,
+  color,
+  testID,
+}: {
+  icon: IconName;
+  onPress: () => void;
+  /** Required: icon-only buttons need a name for screen readers. */
+  accessibilityLabel: string;
+  badge?: number;
+  /** Icon colour. Defaults to the theme ink. */
+  color?: string;
+  testID?: string;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+      style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Ionicons name={icon} size={24} color={color ?? t.colors.text} />
+      {badge ? <Badge count={badge} style={{ position: 'absolute', top: 2, right: 0, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4 }} /> : null}
+    </Pressable>
+  );
+}
+
+/**
+ * Screen header: a big plain sentence-case title (28px bold, left aligned), generous top
+ * padding, optional right-side element (use `IconButton`s, 44x44) and a muted subtitle.
+ * `kicker` adds a small muted label above the title. `index` and `rule` are accepted for old
+ * call sites and ignored.
  */
 export function ScreenHeader({
   title,
   right,
   subtitle,
   kicker,
-  index,
-  rule,
   size = 'lg',
 }: {
   title: string;
   right?: ReactNode;
   subtitle?: string;
-  /** Small tracked label above the title ("Live now", "Your crew"). */
+  /** Small uppercase label above the title ("Live now", "Your crew"). */
   kicker?: string;
-  /** Section number shown with the kicker ("/01", "[01]", "No.01"). */
+  /** Ignored (no section numbers). */
   index?: number | string;
-  /** Show the accent rule under the header. Defaults on for HUD and ink themes. */
+  /** Ignored (no accent rule). */
   rule?: boolean;
-  /** 'md' for stacked / secondary screens. */
+  /** 'md' (24) for stacked / secondary screens. */
   size?: 'md' | 'lg';
 }) {
   const t = useTheme();
-  const d = useDesign();
-  const titleSize = size === 'md' ? 32 : d.lang.header === 'ink' ? 36 : 44;
-  const showRule = rule ?? d.lang.header !== 'tactical';
+  const lang = useLanguage();
+  const titleSize = size === 'md' ? 24 : 28;
   return (
-    <View style={{ paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.xs }}>
-      {kicker || index != null ? <Kicker index={index}>{kicker}</Kicker> : null}
+    <View style={{ paddingTop: spacing.xl, paddingBottom: spacing.md, gap: spacing.xs }}>
+      {kicker ? <Text variant="kicker" numberOfLines={1}>{kicker}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
         <Text
           accessibilityRole="header"
           numberOfLines={2}
           adjustsFontSizeToFit
-          minimumFontScale={0.7}
-          style={{
-            flexShrink: 1,
-            fontFamily: t.fonts.display,
-            fontSize: titleSize,
-            lineHeight: displayLineHeight(t, titleSize),
-            color: t.colors.text,
-            letterSpacing: t.shape.headingUppercase ? Math.min(t.shape.headingLetterSpacing, 1) : t.shape.headingLetterSpacing,
-            textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',
-          }}
+          minimumFontScale={0.8}
+          style={[
+            {
+              flexShrink: 1,
+              fontFamily: t.fonts.heading,
+              fontSize: titleSize,
+              lineHeight: Math.round(titleSize * 1.25),
+              color: t.colors.text,
+              letterSpacing: -0.3,
+              textTransform: 'none',
+            },
+            scriptTextStyle(lang, titleSize),
+          ]}
         >
           {title}
         </Text>
         {right}
       </View>
       {subtitle ? <Text variant="label">{subtitle}</Text> : null}
-      {showRule ? <AccentRule style={{ marginTop: spacing.sm }} /> : null}
     </View>
   );
 }
-

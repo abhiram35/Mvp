@@ -13,7 +13,7 @@ export interface ToastMessage {
 }
 
 /** `show(msg)` + the node to render (absolutely positioned at the top of its parent). */
-export function useToast(top = spacing.md) {
+export function useToast(top: number = spacing.md) {
   const [msg, setMsg] = useState<(ToastMessage & { key: number }) | null>(null);
   const counter = useRef(0);
   const show = useCallback((m: ToastMessage) => {

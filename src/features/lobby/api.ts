@@ -1,9 +1,10 @@
 // Lobby tab reads: cheap live counts for the mode tiles and the live ticker data.
 import { supabase } from '../../lib/supabase';
 import { fetchMyScrims, fetchMyTeams } from '../scrims/api';
+import { fetchEntryCounts, fetchTournaments } from '../tournaments/api';
 import type { Scrim } from '../scrims/types';
 import type { Tournament, TournamentMatch } from '../tournaments/types';
-import type { ModeCounts, TickerInput } from './logic';
+import { pickNextCup, type ModeCounts, type TickerInput } from './logic';
 
 async function headCount(q: PromiseLike<{ count: number | null; error: unknown }>): Promise<number | null> {
   try {
@@ -61,4 +62,23 @@ export async function fetchTickerData(myId: string): Promise<TickerData> {
     readyMatches = rows.map((r) => ({ ...r, tournament_name: names.get(r.tournament_id) ?? null }));
   }
   return { liveTournaments, myScrims, readyMatches, myTeamIds };
+}
+
+export interface NextCup {
+  tournament: Tournament;
+  /** Registered teams; null when the count could not be read. */
+  teams: number | null;
+}
+
+/** The soonest cup that is still open for registration (null when there is none). */
+export async function fetchNextCup(now: number = Date.now()): Promise<NextCup | null> {
+  const cup = pickNextCup(await fetchTournaments(null), now);
+  if (!cup) return null;
+  let teams: number | null = null;
+  try {
+    teams = (await fetchEntryCounts([cup.id])).get(cup.id) ?? 0;
+  } catch {
+    teams = null;
+  }
+  return { tournament: cup, teams };
 }

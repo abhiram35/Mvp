@@ -36,7 +36,17 @@ const openProfile = (id: string) => router.push({ pathname: '/user/[id]', params
  * section of the Play hub. While a search / result overlay covers it, `onImmersiveChange(true)`
  * lets the hub hide its own chrome (player bar, section switch) so the overlay is full screen.
  */
-export function DuoFinder({ onImmersiveChange }: { onImmersiveChange?: (immersive: boolean) => void }) {
+export function DuoFinder({
+  onImmersiveChange,
+  onSearchingChange,
+  cancelRef,
+}: {
+  onImmersiveChange?: (immersive: boolean) => void;
+  /** True while the radar is searching (the Play hub shows a "searching" card + Cancel while it is hidden). */
+  onSearchingChange?: (searching: boolean) => void;
+  /** Filled with a function that cancels the running search (for the hub's Cancel button). */
+  cancelRef?: { current: (() => void) | null };
+}) {
   const T = useT();
   const lang = useLanguage();
   const t = useTheme();
@@ -140,6 +150,17 @@ export function DuoFinder({ onImmersiveChange }: { onImmersiveChange?: (immersiv
     onImmersiveChange?.(overlayOpen);
     return () => onImmersiveChange?.(false);
   }, [overlayOpen, onImmersiveChange]);
+  const searching = queue.phase === 'searching';
+  useEffect(() => {
+    onSearchingChange?.(searching);
+  }, [searching, onSearchingChange]);
+  useEffect(() => {
+    if (!cancelRef) return;
+    cancelRef.current = () => leave('cancel');
+    return () => {
+      cancelRef.current = null;
+    };
+  }, [cancelRef, leave]);
   // Android back closes the overlay (list → reveal → lobby) instead of leaving the tab.
   useFocusEffect(
     useCallback(() => {
@@ -182,7 +203,7 @@ export function DuoFinder({ onImmersiveChange }: { onImmersiveChange?: (immersiv
           importantForAccessibility={overlayOpen ? 'no-hide-descendants' : 'auto'}
           accessibilityElementsHidden={overlayOpen}
         >
-          <ScreenHeader title={T('duo.title')} index={2} kicker={T('duo.kicker')} />
+          <ScreenHeader title={T('duo.title')} rule={false} kicker={T('duo.kicker')} />
           <View style={s.countRow}>
             {playerCount !== null && game ? <LiveDot label={T('duo.playersOnline', { players: playersLabel(playerCount), game: game.name })} /> : <Text variant="label" style={scriptTextStyle(lang, 14)}>{T('duo.pickPrompt')}</Text>}
           </View>
@@ -246,7 +267,7 @@ export function DuoFinder({ onImmersiveChange }: { onImmersiveChange?: (immersiv
               contentContainerStyle={s.list}
               ListHeaderComponent={
                 <View style={{ marginBottom: spacing.md }}>
-                  <ScreenHeader title={T('duo.foundTitle', { n: visible.length })} index={2} kicker={T('duo.foundKicker')} subtitle={summary} />
+                  <ScreenHeader title={T('duo.foundTitle', { n: visible.length })} rule={false} kicker={T('duo.foundKicker')} subtitle={summary} />
                   <Button title={T('duo.backToReveal')} variant="secondary" icon="arrow-back" size="sm" onPress={() => setShowAll(false)} />
                 </View>
               }

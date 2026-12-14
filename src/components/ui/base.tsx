@@ -1,45 +1,50 @@
-// Lowest layer of the Vinq UI kit: themed text and the Protocol notch. Everything else in
-// src/components/ui builds on these. Import from '../../components/ui', not this file.
+// Lowest layer of the Vinq UI kit: themed text. Everything else in src/components/ui builds on
+// it. Import from '../../components/ui', not this file.
+//
+// Clean ("Night") language: titles are plain sentence case, kickers are small muted capitals.
+// A theme only changes the fonts and colours used here, never the structure.
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Text as RNText, View, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'react-native';
+import { scriptTextStyle, useLanguage } from '../../lib/i18n';
 import { fontSize, useTheme, type AppTheme } from '../../theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 // ── Text ────────────────────────────────────────────────────────────────────
 /**
- * display  – huge moment titles (ACE, 1v3 RETAKE, One Blade)
- * title    – screen titles
- * heading  – section titles, card titles
- * body     – normal text
+ * display  – huge moment titles (ACE, 1v3 retake)
+ * title    – screen titles (28 bold)
+ * heading  – section titles, card titles (20 bold)
+ * body     – normal text (16)
  * strong   – emphasised body text
- * label    – form labels, secondary info
- * caption  – timestamps, hints
- * kicker   – small tracked capitals above a title ("LIVE NOW", "SEASON 3")
+ * label    – form labels, secondary info (14, muted)
+ * caption  – timestamps, hints (12)
+ * kicker   – small section label above a title: 12, uppercase, letter-spaced, muted ink
  */
 export type TextVariant = 'display' | 'title' | 'heading' | 'body' | 'strong' | 'label' | 'caption' | 'kicker';
 
-/** Line height that suits the theme's display font (Mincho needs air, condensed fonts sit tight). */
-export function displayLineHeight(t: AppTheme, size: number): number {
-  return Math.round(size * (t.shape.headingUppercase ? 1.0 : 1.22));
+/** Line height for big titles in the theme's display font. */
+export function displayLineHeight(_t: AppTheme, size: number): number {
+  return Math.round(size * 1.25);
 }
 
 export function textStyle(t: AppTheme, variant: TextVariant): TextStyle {
   const heading = (size: number, family: string): TextStyle => ({
     fontFamily: family,
     fontSize: size,
+    lineHeight: Math.round(size * 1.25),
     color: t.colors.text,
-    letterSpacing: t.shape.headingLetterSpacing,
-    textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',
+    letterSpacing: size >= 28 ? -0.3 : 0,
+    textTransform: 'none',
   });
   switch (variant) {
     case 'display':
-      return { ...heading(fontSize.moment, t.fonts.display), lineHeight: fontSize.moment * 0.95 };
+      return { ...heading(fontSize.moment, t.fonts.display), lineHeight: Math.round(fontSize.moment * 1.05), letterSpacing: -0.5 };
     case 'title':
-      return heading(fontSize.xxl + 4, t.fonts.heading);
+      return heading(fontSize.xxl, t.fonts.heading);
     case 'heading':
-      return heading(fontSize.lg + 2, t.fonts.heading);
+      return heading(20, t.fonts.heading);
     case 'body':
       return { fontFamily: t.fonts.body, fontSize: fontSize.md, color: t.colors.text, lineHeight: 22 };
     case 'strong':
@@ -54,7 +59,7 @@ export function textStyle(t: AppTheme, variant: TextVariant): TextStyle {
         fontSize: fontSize.xs,
         lineHeight: 16,
         color: t.colors.textMuted,
-        letterSpacing: 1.6,
+        letterSpacing: 0.8,
         textTransform: 'uppercase',
       };
   }
@@ -67,52 +72,27 @@ export function Text({
   ...rest
 }: TextProps & { variant?: TextVariant; muted?: boolean }) {
   const t = useTheme();
-  return <RNText style={[textStyle(t, variant), muted && { color: t.colors.textMuted }, style]} {...rest} />;
+  const lang = useLanguage();
+  const base = textStyle(t, variant);
+  const flat = StyleSheet.flatten(style) ?? {};
+  // Hindi: no letter-spacing or capitals, and a line height tall enough for the matras
+  // (a caller's own taller line height wins).
+  const size = (typeof flat.fontSize === 'number' ? flat.fontSize : base.fontSize) ?? fontSize.md;
+  const script = scriptTextStyle(lang, size);
+  if (script.lineHeight !== undefined && typeof flat.lineHeight === 'number') script.lineHeight = Math.max(script.lineHeight, flat.lineHeight);
+  return <RNText style={[base, muted && { color: t.colors.textMuted }, style, script]} {...rest} />;
 }
 
-// ── Notch: the diagonal cut used by the Protocol theme ──────────────────────
-/** Paints a triangle in `color` over a corner, making the element look cut. Renders nothing when the theme has no cut. */
-export function Notch({ corner, color, size }: { corner: 'topRight' | 'bottomLeft' | 'topLeft' | 'bottomRight'; color: string; size?: number }) {
-  const t = useTheme();
-  const s = size ?? t.shape.cut;
-  if (!s) return null;
-  // A border triangle (plain View, no SVG): cheap enough for every card in a long list.
-  const top = corner === 'topRight' || corner === 'topLeft';
-  const right = corner === 'topRight' || corner === 'bottomRight';
-  const style: ViewStyle = {
-    position: 'absolute',
-    width: 0,
-    height: 0,
-    [top ? 'top' : 'bottom']: 0,
-    [right ? 'right' : 'left']: 0,
-    [top ? 'borderTopWidth' : 'borderBottomWidth']: s,
-    [top ? 'borderTopColor' : 'borderBottomColor']: color,
-    [right ? 'borderLeftWidth' : 'borderRightWidth']: s,
-    [right ? 'borderLeftColor' : 'borderRightColor']: 'transparent',
-  };
-  return <View pointerEvents="none" style={style} />;
+// ── Retired decoration ──────────────────────────────────────────────────────
+// The clean language has no notches or corner markers. The exports stay so existing imports
+// keep compiling; they render nothing.
+
+/** @deprecated Renders nothing (the clean language has no cut corners). */
+export function Notch(_props: { corner: 'topRight' | 'bottomLeft' | 'topLeft' | 'bottomRight'; color: string; size?: number }) {
+  return null;
 }
 
-/**
- * A small solid corner triangle in `color` (a "marker", the inverse of a Notch). Plain Views,
- * no SVG, so it is cheap enough for list rows and needs no backdrop colour.
- */
-export function CornerMark({ color, size = 8, corner = 'topLeft' }: { color: string; size?: number; corner?: 'topLeft' | 'topRight' }) {
-  const left = corner === 'topLeft';
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        top: 0,
-        [left ? 'left' : 'right']: 0,
-        width: 0,
-        height: 0,
-        borderTopWidth: size,
-        borderTopColor: color,
-        [left ? 'borderRightWidth' : 'borderLeftWidth']: size,
-        [left ? 'borderRightColor' : 'borderLeftColor']: 'transparent',
-      }}
-    />
-  );
+/** @deprecated Renders nothing. */
+export function CornerMark(_props: { color: string; size?: number; corner?: 'topLeft' | 'topRight' }) {
+  return null;
 }

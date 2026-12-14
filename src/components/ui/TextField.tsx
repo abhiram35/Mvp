@@ -4,7 +4,7 @@ import { fontSize, spacing, useDesign, useTheme } from '../../theme';
 import { Text } from './base';
 
 // ── TextField ───────────────────────────────────────────────────────────────
-/** Tonal input with an underline that lights up in primary on focus (no boxed border). */
+/** Tonal rounded input (14px radius, raised surface); a 2px primary edge shows on focus, danger on error. */
 export function TextField({
   label,
   error,
@@ -17,7 +17,8 @@ export function TextField({
   const t = useTheme();
   const d = useDesign();
   const [focused, setFocused] = useState(false);
-  const line = error ? t.colors.danger : focused ? t.colors.primary : t.colors.border;
+  // The focus ring is the one place a 2px edge appears: it marks the active input.
+  const line = error ? t.colors.danger : focused ? t.colors.primary : 'transparent';
   return (
     <View style={{ marginBottom: spacing.lg }}>
       {label ? <Text variant="label" style={{ marginBottom: spacing.xs }}>{label}</Text> : null}
@@ -27,13 +28,10 @@ export function TextField({
         cursorColor={t.colors.primary}
         style={[
           {
-            backgroundColor: t.colors.surface,
-            borderBottomWidth: 2,
-            borderBottomColor: line,
-            borderTopLeftRadius: t.radius.md,
-            borderTopRightRadius: t.radius.md,
-            borderBottomLeftRadius: d.lang.corner === 'soft' ? t.radius.md : 0,
-            borderBottomRightRadius: d.lang.corner === 'soft' ? t.radius.md : 0,
+            backgroundColor: d.surface.raised,
+            borderWidth: 2,
+            borderColor: line,
+            borderRadius: d.radius.control,
             paddingHorizontal: spacing.lg,
             paddingVertical: spacing.md,
             minHeight: 50,

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLatestRef, useOnReconnect } from '../../lib/hooks';
 import { errorMessage, supabase } from '../../lib/supabase';
+import { compareNewestFirst, olderThanFilter, type RowKey } from '../../lib/paging';
 import type { AppNotification, NotificationType } from '../../lib/types';
 import { decrementUnread, refreshUnread, setUnreadCount } from './unread';
 
@@ -55,7 +56,7 @@ function normalise(raw: unknown): AppNotification | null {
 }
 
 function sortNewest(list: AppNotification[]): AppNotification[] {
-  return [...list].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+  return [...list].sort(compareNewestFirst);
 }
 
 function merge(prev: AppNotification[], incoming: AppNotification[]): AppNotification[] {
@@ -64,14 +65,19 @@ function merge(prev: AppNotification[], incoming: AppNotification[]): AppNotific
   return sortNewest(Array.from(byId.values()));
 }
 
-async function fetchPage(userId: string, before: string | null): Promise<AppNotification[]> {
+async function fetchPage(userId: string, before: RowKey | null): Promise<AppNotification[]> {
   let q = supabase
     .from('notifications')
     .select('*')
     .eq('recipient_id', userId)
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .limit(NOTIFICATIONS_PAGE);
-  if (before) q = q.lt('created_at', before);
+  if (before) {
+    const older = olderThanFilter(before);
+    if (!older) return [];
+    q = q.or(older);
+  }
   const { data, error } = await q;
   if (error) throw error;
   return (data ?? []).map(normalise).filter((n): n is AppNotification => n !== null);
@@ -138,7 +144,7 @@ export function useNotifications(userId: string) {
     setLoadingMore(true);
     try {
       const last = itemsRef.current[itemsRef.current.length - 1];
-      const page = await fetchPage(userId, last.created_at);
+      const page = await fetchPage(userId, { created_at: last.created_at, id: last.id });
       setItems((prev) => merge(prev, page));
       setHasMore(page.length === NOTIFICATIONS_PAGE);
     } catch {

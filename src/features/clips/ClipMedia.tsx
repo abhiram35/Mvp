@@ -7,23 +7,27 @@ import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import { GradientFill } from '../../components/ui';
 import type { Game } from '../../lib/types';
 import { useTheme } from '../../theme';
-import { artGradient, mediaBase, PLATFORM_LABELS, thumbnailFor, watchLabel } from './logic';
+import { artGradient, PLATFORM_LABELS, thumbnailFor, watchLabel } from './logic';
 import type { Clip } from './types';
 
 /** Text colours over media (with the scrims below they stay ≥ 4.5:1). */
-export const ON_MEDIA = '#FFFFFF';
-export const ON_MEDIA_MUTED = '#E4E4E7';
-/** Translucent control fill over media. */
+export const ON_MEDIA = '#F2EFE8';
+export const ON_MEDIA_MUTED = 'rgba(242,239,232,0.75)';
+/** The Night clips screen background (near-black), whatever the theme. */
+export const NIGHT_BG = '#0B0C0D';
+/** Translucent control fill over media (play button). */
 export const MEDIA_CONTROL = 'rgba(0,0,0,0.48)';
+/** Translucent round fill of the right-rail buttons. */
+export const RAIL_FILL = 'rgba(255,255,255,0.12)';
 export const MEDIA_CHIP = 'rgba(255,255,255,0.16)';
 /** Shadow behind text over a busy thumbnail (on top of the scrim). */
 export const TEXT_SHADOW = { textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 } as const;
 
-/** The dark base + accent options for game art, derived from the active theme. */
+/** The dark base (always near-black) + accent options for game art, derived from the active theme. */
 export function useMediaPalette() {
   const t = useTheme();
   return useMemo(() => {
-    const base = mediaBase(t.colors.panel);
+    const base = NIGHT_BG;
     return { base, accents: [t.colors.primary, t.colors.info, t.colors.accent, t.colors.warning] as const };
   }, [t]);
 }
@@ -97,8 +101,8 @@ export const ClipMedia = memo(function ClipMedia({
       )}
 
       {/* Scrims: keep the header area and the caption block readable on any thumbnail. */}
-      <GradientFill from="#000000" to="#000000" fromOpacity={0.55} toOpacity={0} direction="vertical" style={styles.topScrim} />
-      <GradientFill from="#000000" to="#000000" fromOpacity={0} toOpacity={0.9} direction="vertical" style={styles.bottomScrim} />
+      <GradientFill from="#000000" to="#000000" fromOpacity={0.6} toOpacity={0} direction="vertical" style={styles.topScrim} />
+      <GradientFill from="#000000" to="#000000" fromOpacity={0} toOpacity={0.88} direction="vertical" style={styles.bottomScrim} />
 
       {onPlay ? (
         <View style={[StyleSheet.absoluteFill, styles.center, { paddingBottom: playOffset }]} pointerEvents="box-none">
@@ -128,15 +132,15 @@ const styles = StyleSheet.create({
   emoji: { position: 'absolute', right: -24, top: '8%', opacity: 0.16 },
   poster: { position: 'absolute', left: 0, right: 0, top: '16%', paddingHorizontal: 24 },
   posterKicker: { color: ON_MEDIA_MUTED, fontSize: 14, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 8, ...TEXT_SHADOW },
-  topScrim: { top: 0, bottom: undefined, height: '22%' },
-  bottomScrim: { top: undefined, bottom: 0, height: '62%' },
+  topScrim: { top: 0, bottom: undefined, height: '24%' },
+  bottomScrim: { top: undefined, bottom: 0, height: '55%' },
   play: {
     width: 84,
     height: 84,
     borderRadius: 42,
     backgroundColor: MEDIA_CONTROL,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.85)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(242,239,232,0.7)',
     alignItems: 'center',
     justifyContent: 'center',
   },

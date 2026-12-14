@@ -1,15 +1,17 @@
-// One full-screen clip: dark media, right action rail (GG, comments, share), caption block
-// bottom-left (author, game tag, title, caption, "Squad up with <name>") and a thin progress line.
+// One full-screen clip ("Night" layout): dark media behind everything, right rail (GG, comments,
+// share, more) bottom-right, caption bottom-left (author + squad-up pill, title, meta) and a
+// 2px accent progress line at the very bottom (right above the tab bar).
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { memo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import { Avatar } from '../../components/ui';
+import { useT } from '../../lib/i18n';
 import type { Game } from '../../lib/types';
-import { spacing, useDesign, useTheme } from '../../theme';
+import { spacing, useTheme } from '../../theme';
 import { useLiveClip } from './api';
-import { ClipMedia, MEDIA_CHIP, ON_MEDIA, ON_MEDIA_MUTED, TEXT_SHADOW, useMediaPalette } from './ClipMedia';
-import { firstName, formatCount, timeAgo } from './logic';
+import { ClipMedia, ON_MEDIA, ON_MEDIA_MUTED, TEXT_SHADOW, useMediaPalette } from './ClipMedia';
+import { agoLabel, formatCount, PLATFORM_LABELS, progressPercent, timeAgo } from './logic';
 import { RailButton } from './RailButton';
 import type { Clip } from './types';
 import type { SquadUpState } from './useClipActions';
@@ -24,7 +26,8 @@ export interface ClipPageActions {
   openAuthor: (clip: Clip) => void;
 }
 
-const CAPTION_BLOCK = 190;
+/** Roughly the caption block's height: the play button sits above it. */
+const CAPTION_BLOCK = 120;
 
 export const ClipPage = memo(function ClipPage({
   clip: baseClip,
@@ -36,35 +39,38 @@ export const ClipPage = memo(function ClipPage({
   actions,
   reduced,
   now,
+  showCaption,
 }: {
   clip: Clip;
   height: number;
   game?: Game;
   mine: boolean;
-  /** 0–1 position of this clip in the loaded feed (thin line at the bottom). Omit to hide. */
+  /** 0–1 position of this clip in the loaded feed (2px line at the bottom). Omit to hide. */
   progress?: number;
   squadState?: SquadUpState;
   actions: ClipPageActions;
   reduced: boolean;
   now: number;
+  /** Shows the clip's caption text under the title (the single-clip page). */
+  showCaption?: boolean;
 }) {
   const t = useTheme();
-  const d = useDesign();
+  const T = useT();
   const { base } = useMediaPalette();
   const clip = useLiveClip(baseClip);
   if (!clip) return <View style={{ height, backgroundColor: base }} />;
 
   const name = clip.author.display_name;
-  const pillRadius = d.lang.corner === 'soft' ? 22 : t.radius.md;
+  const ago = agoLabel(clip.created_at, now, (time) => T('clips.ago', { time }));
 
   return (
     <View style={{ height, backgroundColor: base, overflow: 'hidden' }}>
-      <ClipMedia clip={clip} game={game} onPlay={() => actions.play(clip)} playOffset={CAPTION_BLOCK / 2} />
+      <ClipMedia clip={clip} game={game} onPlay={() => actions.play(clip)} playOffset={CAPTION_BLOCK} />
 
       {/* Right rail */}
       <View style={styles.rail}>
         <RailButton
-          icon={clip.my_gg ? 'ribbon' : 'ribbon-outline'}
+          glyph="GG"
           count={formatCount(clip.gg_count)}
           active={clip.my_gg}
           pop={clip.my_gg}
@@ -74,13 +80,13 @@ export const ClipPage = memo(function ClipPage({
           accessibilityHint={clip.my_gg ? `Takes back your ${t.words.gg}` : `Gives this clip ${t.words.gg}`}
         />
         <RailButton
-          icon="chatbubble-ellipses-outline"
+          icon="chatbubble-outline"
           count={formatCount(clip.comment_count)}
           onPress={() => actions.comments(clip)}
           accessibilityLabel={`${clip.comment_count} comments`}
           accessibilityHint="Opens the comments"
         />
-        <RailButton icon="arrow-redo-outline" label="Share" onPress={() => actions.share(clip)} accessibilityLabel="Share clip" />
+        <RailButton icon="share-outline" label="Share" onPress={() => actions.share(clip)} accessibilityLabel="Share clip" />
         {mine ? (
           <RailButton icon="ellipsis-horizontal" onPress={() => actions.more(clip)} accessibilityLabel="More options" accessibilityHint="Delete your clip" testID="clip-more-options" />
         ) : (
@@ -94,43 +100,45 @@ export const ClipPage = memo(function ClipPage({
 
       {/* Caption block */}
       <View style={styles.caption}>
-        <Pressable
-          onPress={() => actions.openAuthor(clip)}
-          accessibilityRole="button"
-          accessibilityLabel={`${name}, @${clip.author.username}, posted ${timeAgo(clip.created_at, now)}`}
-          accessibilityHint="Opens their profile"
-          style={styles.authorRow}
-          hitSlop={4}
-        >
-          <Avatar uri={clip.author.avatar_url} name={name} size={36} backdrop={base} />
-          <View style={{ marginLeft: spacing.sm, flexShrink: 1 }}>
-            <RNText style={[styles.author, { fontFamily: t.fonts.bodyBold }]} numberOfLines={1}>
-              {name}
-            </RNText>
-            <RNText style={[styles.meta, { fontFamily: t.fonts.body }]} numberOfLines={1}>
-              @{clip.author.username || 'player'} · {timeAgo(clip.created_at, now)}
-            </RNText>
-          </View>
-        </Pressable>
-
-        <View style={styles.tags}>
-          {game ? (
-            <View style={[styles.tag, { borderRadius: pillRadius }]}>
-              <RNText style={[styles.tagText, { fontFamily: t.fonts.bodyMedium }]} numberOfLines={1}>
-                {game.emoji} {game.name}
+        <View style={styles.authorRow}>
+          <Pressable
+            onPress={() => actions.openAuthor(clip)}
+            accessibilityRole="button"
+            accessibilityLabel={`${name}, @${clip.author.username}, posted ${timeAgo(clip.created_at, now)}`}
+            accessibilityHint="Opens their profile"
+            style={styles.author}
+            hitSlop={4}
+          >
+            <Avatar uri={clip.author.avatar_url} name={name} size={36} backdrop={base} />
+            <View style={{ marginLeft: 10, flexShrink: 1 }}>
+              <RNText style={[styles.name, { fontFamily: t.fonts.bodyBold }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                {name}
+              </RNText>
+              <RNText style={[styles.sub, { fontFamily: t.fonts.body }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                @{clip.author.username || 'player'}
+                {game ? ` · ${game.name}` : ''}
               </RNText>
             </View>
-          ) : null}
-          {clip.tournament_id ? (
+          </Pressable>
+
+          {!mine ? (
             <Pressable
-              onPress={() => router.push({ pathname: '/tournaments/[id]', params: { id: clip.tournament_id as string } })}
+              onPress={() => actions.squadUp(clip)}
+              disabled={!!squadState}
               accessibilityRole="button"
-              accessibilityLabel="Cup clip. Opens the tournament"
-              hitSlop={{ top: 8, bottom: 8 }}
-              style={[styles.tag, { borderRadius: pillRadius, flexDirection: 'row', alignItems: 'center' }]}
+              accessibilityLabel={squadState === 'sent' ? `Invite sent to ${name}` : `${t.words.squadUp} with ${name}`}
+              accessibilityHint={squadState ? undefined : 'Invites them to your party'}
+              accessibilityState={{ disabled: !!squadState, busy: squadState === 'sending' }}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+              style={({ pressed }) => [styles.pill, pressed && { backgroundColor: 'rgba(255,255,255,0.14)' }]}
             >
-              <Ionicons name="trophy" size={13} color={ON_MEDIA} style={{ marginRight: 4 }} />
-              <RNText style={[styles.tagText, { fontFamily: t.fonts.bodyMedium }]}>Cup</RNText>
+              {squadState === 'sending' ? (
+                <ActivityIndicator size="small" color={ON_MEDIA} />
+              ) : (
+                <RNText numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.pillText, { fontFamily: t.fonts.bodyBold }]}>
+                  {squadState === 'sent' ? T('clips.invited') : t.words.squadUp}
+                </RNText>
+              )}
             </Pressable>
           ) : null}
         </View>
@@ -138,70 +146,39 @@ export const ClipPage = memo(function ClipPage({
         <RNText
           accessibilityRole="header"
           numberOfLines={2}
-          style={[
-            styles.title,
-            {
-              fontFamily: t.fonts.heading,
-              letterSpacing: t.shape.headingLetterSpacing,
-              textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',
-            },
-          ]}
+          maxFontSizeMultiplier={1.3}
+          style={[styles.title, { fontFamily: t.fonts.bodyBold }]}
         >
           {clip.title}
         </RNText>
-        {clip.caption ? (
+        {showCaption && clip.caption ? (
           <RNText style={[styles.body, { fontFamily: t.fonts.body }]} numberOfLines={3}>
             {clip.caption}
           </RNText>
         ) : null}
 
-        {!mine ? (
-          <Pressable
-            onPress={() => actions.squadUp(clip)}
-            disabled={!!squadState}
-            accessibilityRole="button"
-            accessibilityLabel={squadState === 'sent' ? `Invite sent to ${name}` : `${t.words.squadUp} with ${name}`}
-            accessibilityHint={squadState ? undefined : 'Invites them to your party'}
-            accessibilityState={{ disabled: !!squadState, busy: squadState === 'sending' }}
-            style={({ pressed }) => [
-              styles.squad,
-              { borderRadius: pillRadius },
-              squadState === 'sent'
-                ? { backgroundColor: MEDIA_CHIP }
-                : { backgroundColor: pressed ? t.colors.primaryPressed : t.colors.primary },
-            ]}
-          >
-            {squadState === 'sending' ? (
-              <ActivityIndicator color={t.colors.onPrimary} />
-            ) : (
-              <>
-                <Ionicons
-                  name={squadState === 'sent' ? 'checkmark-circle' : 'people'}
-                  size={18}
-                  color={squadState === 'sent' ? ON_MEDIA : t.colors.onPrimary}
-                  style={{ marginRight: spacing.sm }}
-                />
-                <RNText
-                  numberOfLines={1}
-                  style={{
-                    color: squadState === 'sent' ? ON_MEDIA : t.colors.onPrimary,
-                    fontFamily: t.fonts.heading,
-                    fontSize: 16,
-                    letterSpacing: t.shape.headingLetterSpacing,
-                    textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',
-                  }}
-                >
-                  {squadState === 'sent' ? 'Invite sent' : `${t.words.squadUp} with ${firstName(name)}`}
-                </RNText>
-              </>
-            )}
-          </Pressable>
-        ) : null}
+        <View style={styles.metaRow}>
+          <RNText style={[styles.sub, { fontFamily: t.fonts.body }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+            {PLATFORM_LABELS[clip.platform]} · {ago}
+          </RNText>
+          {clip.tournament_id ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/tournaments/[id]', params: { id: clip.tournament_id as string } })}
+              accessibilityRole="button"
+              accessibilityLabel={T('clips.cupA11y')}
+              hitSlop={{ top: 16, bottom: 16, left: 8, right: 8 }}
+              style={styles.cup}
+            >
+              <Ionicons name="trophy-outline" size={13} color={ON_MEDIA_MUTED} />
+              <RNText style={[styles.sub, { fontFamily: t.fonts.bodyMedium, marginLeft: 4 }]}>{T('clips.cup')}</RNText>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {progress !== undefined ? (
         <View style={styles.progressTrack} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%`, height: '100%', backgroundColor: t.colors.primary }} />
+          <View style={{ width: `${progressPercent(progress)}%`, height: '100%', backgroundColor: t.colors.primary }} />
         </View>
       ) : null}
     </View>
@@ -209,25 +186,26 @@ export const ClipPage = memo(function ClipPage({
 });
 
 const styles = StyleSheet.create({
-  rail: { position: 'absolute', right: spacing.md, bottom: spacing.xl + 8, alignItems: 'center', gap: spacing.lg },
-  caption: { position: 'absolute', left: spacing.lg, right: 84, bottom: spacing.xl },
-  authorRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44 },
-  author: { color: ON_MEDIA, fontSize: 16, ...TEXT_SHADOW },
-  meta: { color: ON_MEDIA_MUTED, fontSize: 13, ...TEXT_SHADOW },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
-  tag: { backgroundColor: MEDIA_CHIP, paddingHorizontal: 10, paddingVertical: 5, minHeight: 28, justifyContent: 'center' },
-  tagText: { color: ON_MEDIA, fontSize: 13 },
-  title: { color: ON_MEDIA, fontSize: 24, lineHeight: 28, marginTop: spacing.sm, ...TEXT_SHADOW },
-  body: { color: ON_MEDIA_MUTED, fontSize: 15, lineHeight: 21, marginTop: spacing.xs, ...TEXT_SHADOW },
-  squad: {
-    flexDirection: 'row',
+  rail: { position: 'absolute', right: 12, bottom: 118, alignItems: 'center', gap: 18 },
+  caption: { position: 'absolute', left: 16, right: 80, bottom: 20, gap: spacing.sm },
+  authorRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  author: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, minHeight: 44 },
+  name: { color: ON_MEDIA, fontSize: 15, ...TEXT_SHADOW },
+  sub: { color: ON_MEDIA_MUTED, fontSize: 12, ...TEXT_SHADOW },
+  pill: {
+    height: 32,
+    minWidth: 56,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(242,239,232,0.5)',
     alignItems: 'center',
     justifyContent: 'center',
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    maxWidth: '100%',
   },
-  progressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.22)' },
+  pillText: { color: ON_MEDIA, fontSize: 13 },
+  title: { color: ON_MEDIA, fontSize: 18, lineHeight: 24, ...TEXT_SHADOW },
+  body: { color: ON_MEDIA_MUTED, fontSize: 14, lineHeight: 20, ...TEXT_SHADOW },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  cup: { flexDirection: 'row', alignItems: 'center' },
+  progressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: 'rgba(242,239,232,0.2)' },
 });

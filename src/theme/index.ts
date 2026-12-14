@@ -19,6 +19,7 @@ export {
 } from './themes';
 export {
   alpha,
+  CLEAN_LANGUAGE,
   contrast,
   designLanguage,
   designTokens,
@@ -31,6 +32,7 @@ export {
   type HeaderStyle,
   type IndexStyle,
   type RuleStyle,
+  type TabBarTokens,
 } from './design';
 export { useDesign } from './ThemeProvider';
 export { customRowId, customThemeId, specToAppTheme, validateSpec, SPEC_LIMITS, type ThemeSpec } from './custom';
@@ -42,7 +44,9 @@ export const spacing = {
   lg: 16,
   xl: 24,
   xxl: 32,
-  /** Gap between major page sections (editorial rhythm). */
+  /** Horizontal screen padding of the clean layout. */
+  gutter: 20,
+  /** Gap between major page sections. */
   section: 40,
 } as const;
 

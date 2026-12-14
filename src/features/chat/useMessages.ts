@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLatestRef } from '../../lib/hooks';
 import { errorMessage, supabase } from '../../lib/supabase';
+import { compareNewestFirst, olderThanFilter, type RowKey } from '../../lib/paging';
 import type { Message, MessageWithSender } from '../../lib/types';
 import { fetchProfiles, PROFILE_FIELDS, unknownProfile, type MemberProfile } from './useConversation';
 
@@ -14,7 +15,7 @@ const SELECT_WITH_SENDER = `*, sender:profiles!sender_id(${PROFILE_FIELDS})`;
 
 /** Newest first (the order an inverted FlatList wants). */
 function sortNewestFirst(list: ChatMessage[]): ChatMessage[] {
-  return list.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+  return list.sort(compareNewestFirst);
 }
 
 function mergeUnique(existing: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
@@ -81,7 +82,7 @@ export function useMessages(conversationId: string | undefined, myId: string, me
 
   /** Fetches a page of messages older than `before` (or the newest page). */
   const fetchPage = useCallback(
-    async (before: string | null): Promise<ChatMessage[]> => {
+    async (before: RowKey | null): Promise<ChatMessage[]> => {
       if (!conversationId) return [];
       const build = (select: string) => {
         let q = supabase
@@ -89,8 +90,13 @@ export function useMessages(conversationId: string | undefined, myId: string, me
           .select(select)
           .eq('conversation_id', conversationId)
           .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
           .limit(PAGE_SIZE);
-        if (before) q = q.lt('created_at', before);
+        if (before) {
+          // Keyset on (created_at, id): a plain created_at < x skips messages sent in the same instant.
+          const older = olderThanFilter(before);
+          q = older ? q.or(older) : q.limit(0);
+        }
         return q;
       };
       const joined = await build(SELECT_WITH_SENDER);
@@ -170,7 +176,7 @@ export function useMessages(conversationId: string | undefined, myId: string, me
     if (!oldest) return;
     setLoadingOlder(true);
     try {
-      const page = await fetchPage(oldest.created_at);
+      const page = await fetchPage({ created_at: oldest.created_at, id: oldest.id });
       if (!mounted.current) return;
       setMessages((prev) => mergeUnique(prev, page));
       setHasMore(page.length === PAGE_SIZE);

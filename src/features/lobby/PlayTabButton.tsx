@@ -1,121 +1,112 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarButtonProps } from 'expo-router/js-tabs';
 import { PlatformPressable } from 'expo-router/react-navigation';
-import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import { createContext, useContext } from 'react';
+import { StyleSheet, Text as RNText, View } from 'react-native';
+import { Badge, type IconName } from '../../components/ui';
 import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
-import { Badge } from '../../components/ui';
-import { useDesign, useTheme } from '../../theme';
+import { useDesign, useTheme, type TabBarTokens } from '../../theme';
 
-/** Hexagon height (pointy top). */
-const SIZE = 64;
-/** How far the hexagon's top rises above the tab bar. Exported: the tab bar reserves this space. */
-export const PLAY_RAISE = 24;
-/** Height of the visible part of the tab bar (above the bottom safe-area inset). */
-export const BAR_HEIGHT = 56;
-/** Ring in the bar colour around the hexagon, so it reads as cut out of the bar. */
-const RING = 4;
+/** Height of the tab bar above the bottom safe-area inset: 24px icon + 12px label + padding (room for Hindi). */
+export const BAR_HEIGHT = 64;
+/** @deprecated The raised hexagon is gone; there is no strip above the bar any more. */
+export const PLAY_RAISE = 0;
 
-/** Pointy-top hexagon in a box of `h` (height) centred at `cx`. */
-function hexPoints(h: number, cx: number, cy: number): string {
-  const r = h / 2;
-  const dx = (Math.sqrt(3) / 2) * r;
-  return [
-    [cx, cy - r],
-    [cx + dx, cy - r / 2],
-    [cx + dx, cy + r / 2],
-    [cx, cy + r],
-    [cx - dx, cy + r / 2],
-    [cx - dx, cy - r / 2],
-  ]
-    .map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`)
-    .join(' ');
-}
+// ── Bar tone ────────────────────────────────────────────────────────────────
+/**
+ * Tab bar tones: 'default' is the theme background with a hairline top border; 'video' is a
+ * solid dark bar (no border) for screens that are full-bleed video.
+ */
+export type BarTone = 'default' | 'video';
 
 /**
- * The raised hexagon PLAY tab (opens the Play hub, on the duo finder by default). Fill is the theme primary; corners
- * follow the theme: hard joins for Protocol / Defuse, softened (round line joins) for ink themes.
+ * Routes whose screen is full-bleed video, so the bar turns solid dark there. To give another
+ * tab the dark bar, add its route name (file name in src/app/(tabs)) here.
  */
-export function PlayTabButton({ onPress, onLongPress, accessibilityState, testID, barBg, badge = 0 }: BottomTabBarButtonProps & { barBg: string; badge?: number }) {
-  const t = useTheme();
+export const VIDEO_BAR_ROUTES: readonly string[] = ['index'];
+
+export const barToneFor = (routeName: string): BarTone => (VIDEO_BAR_ROUTES.includes(routeName) ? 'video' : 'default');
+
+/** Provided by the tab layout around the bar so each tab button knows the bar's tone. */
+export const BarToneContext = createContext<BarTone>('default');
+
+/** Colours of a tone for the active theme. */
+export function useBarTokens(tone: BarTone): TabBarTokens {
   const d = useDesign();
-  const T = useT();
+  return tone === 'video' ? d.tabBarVideo : d.tabBar;
+}
+
+// ── Tab button ──────────────────────────────────────────────────────────────
+/**
+ * One plain tab: 24px stroke icon over a 12px label. Selected = ink + bold, unselected = muted
+ * ink (both ≥ 4.5:1 on the bar). Optional count badge (accent). At least 48pt tall.
+ * The label shrinks a little instead of clipping (Hindi is wider and taller); Devanagari gets
+ * no letter-spacing and a roomy line height.
+ */
+export function BarTab({
+  icon,
+  label,
+  badge = 0,
+  a11yLabel,
+  accessibilityState,
+  style,
+  children,
+  ...rest
+}: BottomTabBarButtonProps & { icon: IconName; label: string; badge?: number; a11yLabel?: string }) {
+  const t = useTheme();
   const lang = useLanguage();
-  const soft = d.lang.corner === 'soft';
+  const tokens = useBarTokens(useContext(BarToneContext));
   const focused = !!accessibilityState?.selected;
-  const box = SIZE + RING * 2;
-  const c = box / 2;
-  const title = T('tab.play');
-  const label = t.shape.headingUppercase ? title.toUpperCase() : title;
+  const color = focused ? tokens.active : tokens.inactive;
   return (
-    <View style={s.slot} pointerEvents="box-none">
-      <Pressable
-        onPress={onPress}
-        onLongPress={onLongPress}
-        testID={testID}
-        accessibilityRole="tab"
-        accessibilityLabel={badge > 0 ? T('tab.playInvitesA11y', { count: badge }) : T('tab.playA11y')}
-        accessibilityState={{ selected: focused }}
-        hitSlop={4}
-        // The tab bar is RAISE taller than it looks (transparent strip on top), so the whole
-        // hexagon sits inside the bar's bounds and is tappable on Android too.
-        style={({ pressed }) => [s.button, { top: -RING + 2, width: box, height: box }, pressed && { transform: [{ scale: 0.95 }] }]}
+    <PlatformPressable
+      {...rest}
+      accessibilityRole="tab"
+      accessibilityLabel={a11yLabel ?? label}
+      accessibilityState={{ selected: focused }}
+      style={[style, s.button]}
+    >
+      <View style={s.iconWrap}>
+        <Ionicons name={icon} size={24} color={color} />
+        {badge > 0 ? (
+          <View style={s.badge} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Badge count={badge} style={s.badgeBox} />
+          </View>
+        ) : null}
+      </View>
+      <RNText
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
+        maxFontSizeMultiplier={1.3}
+        style={[{ color, fontFamily: focused ? t.fonts.bodyBold : t.fonts.bodyMedium, fontSize: 12, lineHeight: 16, marginTop: 4, textAlign: 'center', maxWidth: '100%' }, scriptTextStyle(lang, 12)]}
       >
-        {({ pressed }) => (
-          <>
-            <Svg width={box} height={box} style={StyleSheet.absoluteFill}>
-              {/* ring in the bar colour */}
-              <Polygon points={hexPoints(SIZE + RING * 2 - (soft ? 4 : 0), c, c)} fill={barBg} stroke={barBg} strokeWidth={soft ? 4 : 0} strokeLinejoin="round" />
-              <Polygon
-                points={hexPoints(SIZE - (soft ? 6 : 0), c, c)}
-                fill={pressed ? t.colors.primaryPressed : t.colors.primary}
-                stroke={pressed ? t.colors.primaryPressed : t.colors.primary}
-                strokeWidth={soft ? 6 : 0}
-                strokeLinejoin="round"
-              />
-              {/* focused: a thin inner line in onPrimary */}
-              {focused ? <Polygon points={hexPoints(SIZE - 14, c, c)} fill="none" stroke={t.colors.onPrimary} strokeOpacity={0.45} strokeWidth={1.5} strokeLinejoin={soft ? 'round' : 'miter'} /> : null}
-            </Svg>
-            <Ionicons name="game-controller" size={24} color={t.colors.onPrimary} />
-            <RNText
-              style={[s.label, { color: t.colors.onPrimary, fontFamily: t.fonts.heading, letterSpacing: Math.min(1, t.shape.headingLetterSpacing) }, scriptTextStyle(lang, 11)]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-            >
-              {label}
-            </RNText>
-            {badge > 0 ? (
-              <View style={s.badge} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <Badge count={badge} />
-              </View>
-            ) : null}
-          </>
-        )}
-      </Pressable>
-    </View>
+        {label}
+      </RNText>
+    </PlatformPressable>
   );
 }
 
 /**
- * Button for the normal tabs. The bar is PLAY_RAISE taller than it looks (the hexagon's strip);
- * this wrapper ignores touches in that strip (box-none + top padding), so only the visible
- * 56px part of the tab is pressable.
+ * The Play tab: same plain tab as the others (controller icon), with the pending party-invite
+ * count as a badge. Its accessibility label ("Play: find a duo") is matched by the e2e flows.
  */
-export function BarTabButton({ style, ...props }: BottomTabBarButtonProps) {
-  const { flex } = StyleSheet.flatten(style) ?? {};
+export function PlayTabButton({ badge = 0, ...props }: BottomTabBarButtonProps & { badge?: number }) {
+  const T = useT();
   return (
-    <View style={[s.barSlot, flex !== undefined && { flex }]} pointerEvents="box-none">
-      <PlatformPressable {...props} style={[style, s.barButton]} />
-    </View>
+    <BarTab
+      {...props}
+      icon="game-controller-outline"
+      label={T('tab.play')}
+      badge={badge}
+      a11yLabel={badge > 0 ? T('tab.playInvitesA11y', { count: badge }) : T('tab.playA11y')}
+    />
   );
 }
 
 const s = StyleSheet.create({
-  barSlot: { flex: 1, paddingTop: PLAY_RAISE },
-  barButton: { flex: 1 },
-  slot: { flex: 1, alignItems: 'center', overflow: 'visible' },
-  button: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 11, marginTop: -1, maxWidth: SIZE - 8 },
-  badge: { position: 'absolute', top: 2, right: -2 },
+  button: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 4 },
+  iconWrap: { alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -6, left: 14 },
+  badgeBox: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4 },
 });

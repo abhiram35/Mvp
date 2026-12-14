@@ -9,8 +9,11 @@ tags:
 ---
 - runFlow: subflows/login.yaml
 
-# PlayTabButton has accessibilityLabel "Play: find a duo" (src/features/lobby/PlayTabButton.tsx).
-- tapOn: "Play: find a duo"
+# Play tab (testID tab-play) → the hub's Duo card → "Start looking" opens the duo finder
+# (src/features/lobby/PlayHub.tsx).
+- tapOn:
+    id: "tab-play"
+- tapOn: "Start looking"
 - extendedWaitUntil:
     visible: "Find a duo"
     timeout: 15000

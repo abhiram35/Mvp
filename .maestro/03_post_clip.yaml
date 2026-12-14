@@ -13,7 +13,7 @@ env:
 - runFlow: subflows/login.yaml
 - evalScript: ${output.clipTitle = 'E2E clip ' + String(Date.now()).slice(-8)}
 
-# HeaderButton "Post a clip" (src/app/(tabs)/index.tsx) → /clips/new modal.
+# Top-left "+" button (label "Post a clip", src/app/(tabs)/index.tsx) → /clips/new modal.
 - tapOn: "Post a clip"
 - extendedWaitUntil:
     visible: "Share clip"
@@ -66,7 +66,7 @@ env:
     visibilityPercentage: 50
 - assertVisible: ${output.clipTitle}
 
-# ── Clean up: delete it (own clips show "More options" instead of "Report clip") ─
+# ── Clean up: delete it (own clips show the rail "More options" button instead of "Report clip") ─
 - tapOn:
     text: "More options"
     above:

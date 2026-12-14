@@ -11,10 +11,9 @@ tags:
 ---
 - runFlow: subflows/login.yaml
 
-# Play tab → Compete section → Scrims card (testID mode-scrims, src/features/lobby/CompeteSection.tsx).
+# Play tab hub → Scrims tile (testID mode-scrims, src/features/lobby/PlayHub.tsx).
 - tapOn:
     id: "tab-play"
-- tapOn: "Compete"
 - scrollUntilVisible:
     element:
       id: "mode-scrims"

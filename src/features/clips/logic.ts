@@ -106,6 +106,20 @@ export function timeAgo(iso: string, now: number = Date.now()): string {
   return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+/**
+ * "2h ago" style label for the meta line. `ago` wraps a relative time ("2h") in the
+ * localised "{time} ago"; "just now" and dates (older than five weeks) are used as they are.
+ */
+export function agoLabel(iso: string, now: number, ago: (time: string) => string): string {
+  const rel = timeAgo(iso, now);
+  return /^\d+[mhdw]$/.test(rel) ? ago(rel) : rel;
+}
+
+/** Width (whole percent, 0-100) of the feed progress line for a 0-1 position. */
+export function progressPercent(progress: number): number {
+  return Math.round(Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0)) * 100);
+}
+
 /** First word of a display name, for "Squad up with Riya". Never empty. */
 export function firstName(displayName: string | null | undefined, max = 14): string {
   const word = (displayName ?? '').trim().split(/\s+/)[0] ?? '';

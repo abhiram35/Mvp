@@ -93,3 +93,28 @@ export async function loadPage<T>(src: PagedSource<T>, token: PageToken | null):
     throw e;
   }
 }
+
+/** A row's position in a newest-first list ordered by (created_at desc, id desc). */
+export interface RowKey {
+  created_at: string;
+  id: string;
+}
+
+const KEY_VALUE_RE = /^[0-9A-Za-z:.+\-_]{1,64}$/;
+
+/**
+ * PostgREST `or` filter for "strictly older than `key`" in (created_at desc, id desc) order.
+ * A plain `created_at < x` skips rows that share x's timestamp when x is the last row of a page.
+ * Returns null for a malformed key (never splice unexpected characters into a filter).
+ */
+export function olderThanFilter(key: RowKey): string | null {
+  if (!KEY_VALUE_RE.test(key.created_at) || !KEY_VALUE_RE.test(key.id)) return null;
+  const ts = `"${key.created_at}"`;
+  return `created_at.lt.${ts},and(created_at.eq.${ts},id.lt.${key.id})`;
+}
+
+/** Newest first by created_at, then id (the same order the keyset queries use). */
+export function compareNewestFirst(a: RowKey, b: RowKey): number {
+  if (a.created_at !== b.created_at) return a.created_at < b.created_at ? 1 : -1;
+  return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+}

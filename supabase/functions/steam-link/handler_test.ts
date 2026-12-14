@@ -8,6 +8,7 @@
 
 // deno-lint-ignore no-import-prefix -- Supabase's documented style for Edge Functions
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
+import { isAllowedRedirect } from '../_shared/steam.ts';
 import { handle } from './handler.ts';
 
 type Row = Record<string, unknown>;
@@ -237,7 +238,7 @@ const USERS: Record<string, string> = {
 const A = USERS['jwt-attacker'];
 const V = USERS['jwt-victim'];
 
-function setup(steam: SteamOpts = {}) {
+function setup(steam: SteamOpts = {}, allowExpoRedirects = false) {
   const clock = { now: Date.parse('2026-11-08T12:00:00Z') };
   const db = new FakeDb(clock);
   for (const id of Object.values(USERS)) db.tables.profiles.push({ id });
@@ -251,6 +252,7 @@ function setup(steam: SteamOpts = {}) {
     callbackBase: BASE,
     realm: 'https://ref.supabase.co',
     getUserId: (t: string) => Promise.resolve(USERS[t] ?? null),
+    allowExpoRedirects,
     now: () => clock.now,
   };
   const post = async (jwt: string | null, body: unknown) => {
@@ -596,5 +598,60 @@ Deno.test('methods, auth and bodies', async () => {
     eq((await t.get(`${BASE}?nonce=${nonce}&nonce=${nonce}`)).status, 400, 'duplicated nonce');
   } finally {
     t.done();
+  }
+});
+
+Deno.test('redirect allow-list: vinq:// only by default; exp:// and exps:// only with allowExpo', () => {
+  ok(isAllowedRedirect('vinq://steam-linked'), 'vinq allowed');
+  ok(isAllowedRedirect('vinq://steam-linked', true), 'vinq allowed with allowExpo');
+  for (const u of ['exp://10.0.0.2:8081/--/steam-linked', 'exps://10.0.0.2:8081/--/steam-linked']) {
+    ok(!isAllowedRedirect(u), `${u} refused by default`);
+    ok(!isAllowedRedirect(u, false), `${u} refused with allowExpo=false`);
+    ok(isAllowedRedirect(u, true), `${u} allowed with allowExpo=true`);
+  }
+  for (const u of ['gg://x', 'https://evil.example/', 'javascript:alert(1)', 'vinq://a b', 'vinq://' + 'a'.repeat(500), 42, null, undefined]) {
+    ok(!isAllowedRedirect(u, true), `${String(u).slice(0, 30)} refused even with allowExpo`);
+  }
+});
+
+Deno.test('production default: start refuses exp:// / exps://; dev flag accepts them (start and callback)', async () => {
+  const prod = setup();
+  try {
+    eq((await prod.post('jwt-victim', { action: 'start', redirect_to: 'exp://10.0.0.2:8081/--/steam-linked' })).body.error, 'invalid_request');
+    eq((await prod.post('jwt-victim', { action: 'start', redirect_to: 'exps://10.0.0.2:8081/--/steam-linked' })).body.error, 'invalid_request');
+    eq((await prod.post('jwt-victim', { action: 'start', redirect_to: 'vinq://steam-linked' })).status, 200);
+  } finally {
+    prod.done();
+  }
+  const dev = setup({}, true);
+  try {
+    eq((await dev.post('jwt-victim', { action: 'start', redirect_to: 'exp://10.0.0.2:8081/--/steam-linked' })).status, 200);
+    eq((await dev.post('jwt-victim', { action: 'start', redirect_to: 'https://evil.example' })).body.error, 'invalid_request');
+  } finally {
+    dev.done();
+  }
+});
+
+Deno.test('production default: a stored exp:// attempt (made while the dev flag was on) is not honoured at callback', async () => {
+  const dev = setup({}, true);
+  let nonce = '';
+  try {
+    const returnTo = await (async () => {
+      const r = await dev.post('jwt-victim', { action: 'start', redirect_to: 'exp://10.0.0.2:8081/--/steam-linked' });
+      eq(r.status, 200, 'start');
+      return new URL(String(r.body.url)).searchParams.get('openid.return_to')!;
+    })();
+    nonce = new URL(returnTo).searchParams.get('nonce')!;
+  } finally {
+    dev.done();
+  }
+  const prod = setup();
+  try {
+    prod.db.tables.steam_link_requests = dev.db.tables.steam_link_requests;
+    const r = await prod.get(`${BASE}?nonce=${nonce}`);
+    eq(r.status, 400, 'callback refuses a non-vinq redirect in production');
+    eq(r.location, null);
+  } finally {
+    prod.done();
   }
 });

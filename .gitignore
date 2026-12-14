@@ -29,6 +29,10 @@ yarn-error.*
 # macOS
 .DS_Store
 *.pem
+# OTA code signing: the PRIVATE key never goes into git. The certificate is public and MUST be committed
+# (it is embedded in the app), so it is un-ignored explicitly. See docs/GO_LIVE.md "EAS setup".
+keys/
+!certs/certificate.pem
 
 # local env files
 .env*.local

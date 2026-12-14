@@ -23,6 +23,7 @@ Everything the app needs lives in `migrations/`. Run the files **in order**:
 | `0017_clips_party.sql` | **Clips + Party**: share YouTube/Twitch/Medal clip links (GGs, comments, Squad / For you / Cups feeds) and the Lobby's party (up to 5 players, invites expire after 1 hour, ready checks). See `docs/CLIPS_AND_PARTY.md` |
 | `0018_now_playing.sql` | **Currently playing**: marking a game "Playing now" clears it on your other games, so the live status badge shows one game. (If you already ran this as `0014_now_playing.sql`, running it again is harmless.) |
 | `0019_hardening.sql` | **Hardening**: rate limits on every write path (`rate_limited`), a database toxicity filter that rejects severe slurs (`blocked_content`, moderator-editable term list), clip availability (`check-clips`), missing indexes, a security sweep (see `docs/SECURITY.md`), party voice link, wider product-event names, and a public `ping()` for the keep-alive |
+| `0020_round2.sql` | **Round 2**: cursor pagination (`get_clip_feed_page`, `list_community_posts_page`), profile privacy (column-level SELECT on `profiles` + `get_my_profile()`), notification preferences (`notification_prefs`, quiet hours, muted types, push only), moderator tools for content flags (`list_content_flags`, `resolve_content_flag`). See `docs/SECURITY.md` |
 
 All files are safe to run again. Re-running them will not create duplicates, and it will not undo your own edits
 to the game list.
@@ -41,8 +42,8 @@ to the game list.
 **Option A: SQL Editor (easiest)**
 1. In the dashboard open **SQL Editor → New query**.
 2. Open `migrations/0001_schema.sql`, copy the whole file, paste it, and click **Run**.
-3. Do the same for `0002`, `0003`, `0004`, `0005`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, `0014`, `0015`, `0016`, `0017`, `0018` and `0019`, in that order
-   (so the full run order is **0001 → 0019**). Already ran some of them earlier? Just run the newer ones, in order.
+3. Do the same for `0002`, `0003`, `0004`, `0005`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, `0014`, `0015`, `0016`, `0017`, `0018`, `0019` and `0020`, in that order
+   (so the full run order is **0001 → 0020**). Already ran some of them earlier? Just run the newer ones, in order.
 
 **Option B: Supabase CLI**
 ```bash
@@ -58,7 +59,7 @@ To check it worked, open **Table Editor**. You should see tables like `profiles`
 1. **Authentication → Sign In / Providers → Email**: make sure it is **enabled**. Keep **Confirm email** on for real users. You can turn it off while testing.
 2. **Authentication → URL Configuration**:
    - **Site URL**: your app's URL. During development `exp://localhost:8081` is fine.
-   - **Redirect URLs**: add `vinq://**` and `exp://**`. Password-reset and confirmation links will open the app.
+   - **Redirect URLs**: add exactly `vinq://auth/callback` (production). Never add wildcards like `vinq://**` or `exp://**` to the production project: with Discord/Google sign-in, a wildcard lets an attacker send a victim's sign-in code to their own Expo Go app and take over the account. Use `exp://…` redirects only on a separate development project. Email confirmation and password reset use 6-digit codes (`{{ .Token }}`), so they need no redirect URL.
 
 ## 4. Connect the app
 1. **Project Settings → API** (or **Data API / API Keys**): copy the **Project URL** and the **anon / publishable** key.
@@ -391,5 +392,24 @@ Notes:
   clips, so Twitch removals can be missed.
 - **Keep-alive**: `select ping();` (or `POST /rest/v1/rpc/ping` with the anon key) does a harmless read; a scheduled GitHub
   Action can call it every few days so the free project does not pause.
-- **Tests**: `supabase/tests/run.sh` builds a scratch PostgreSQL with Supabase stand-ins, applies `0001` → `0019` (and `0019`
-  again), and runs `hardening_test.sql`. Edge function tests: `cd supabase/functions && deno test check-clips/`.
+- **Tests**: `supabase/tests/run.sh` builds a scratch PostgreSQL with Supabase stand-ins, applies `0001` → `0020` (and `0020`
+  again), and runs `hardening_test.sql` and `round2_test.sql`. Edge function tests: `cd supabase/functions && deno test`.
+
+## Round 2 (`0020`)
+- Run `migrations/0020_round2.sql` (after `0019`). Safe to run again, deletes nothing. **Order matters for one change:** it makes
+  `profiles.banned_until` unreadable for other players (column-level SELECT), so an app build that still does
+  `from('profiles').select('*')` gets `permission denied`. Publish the build that names its profile columns and calls
+  `get_my_profile()` first, then run 0020 (the other parts of 0020 are additive and old builds ignore them).
+- App RPCs (all `authenticated` only):
+  - `get_clip_feed_page(p_feed, p_game_id, p_limit, p_cursor jsonb)` and
+    `list_community_posts_page(p_sort, p_kind, p_game_id, p_search, p_limit, p_cursor jsonb)` return
+    `{ "items": [...], "next_cursor": {...} | null }`. Pass `next_cursor` back unchanged; `null` means no more pages.
+  - `get_my_profile()` returns your full profile row as `jsonb`.
+  - `get_notification_prefs()` / `set_notification_prefs(p_muted_types, p_quiet_start, p_quiet_end, p_timezone, p_push_enabled)`
+    return `{ muted_types, quiet_start "HH:MM"|null, quiet_end, timezone, push_enabled, updated_at }`.
+  - Moderators: `list_content_flags(p_status 'open'|'reviewed', p_limit, p_offset)` and
+    `resolve_content_flag(p_flag_id, p_action 'dismiss'|'warn'|'ban_1d'|'ban_7d')`. Blocked terms: use the `gg_blocked_terms` table
+    directly (moderator RLS from 0019).
+- **steam-link**: only `vinq://` redirects are accepted. For Expo Go development on a *non-production* project set
+  `supabase secrets set STEAM_ALLOW_EXPO_REDIRECTS=true`; leave it unset in production.
+- **Backups**: `.github/workflows/backup.yml` (weekly, encrypted). Setup and restore drill: `docs/BACKUPS.md`.

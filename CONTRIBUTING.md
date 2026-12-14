@@ -15,7 +15,7 @@ request.
    ```
 2. Create a Supabase project and run every file in `supabase/migrations/` **in order** (`0001` first). Follow
    [supabase/README.md](supabase/README.md) steps 1–4, including the email code templates and the redirect URLs
-   `vinq://**` and `exp://**`.
+   `exp://…` (your local Expo URL) and `vinq://auth/callback` — on a development project only. Production allows exactly `vinq://auth/callback` (see docs/GO_LIVE.md step 5).
 3. `cp .env.example .env` and fill in **your** project URL and anon key.
 4. `npx expo start`, then scan the QR code with **Expo Go** on your phone.
 

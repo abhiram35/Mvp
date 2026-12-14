@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { EmptyState, LoadingState, Screen } from '../components/ui';
+import { initI18n, useI18nReady } from '../lib/i18n';
 import { initSentry, wrapRoot } from '../lib/sentry';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { NotificationsBridge } from '../features/notifications/NotificationsBridge';
@@ -19,6 +20,8 @@ export const unstable_settings = { anchor: '(tabs)' };
 initSentry();
 // Capture crashes and unhandled errors into Supabase (app_errors) from the very start.
 installGlobalErrorHandlers();
+// Read the saved app language (docs/I18N.md); RootNavigator waits for it so there is no English flash.
+void initI18n();
 
 /** Logs app_open for beta metrics (at most every 30 minutes, only when signed in). */
 function AppOpenTracker() {
@@ -30,6 +33,7 @@ function RootNavigator() {
   const { initializing, session, profile } = useAuth();
   const t = useTheme();
   const { ready: themeReady } = useThemeSwitcher();
+  const i18nReady = useI18nReady();
 
   if (!isSupabaseConfigured) {
     return (
@@ -43,7 +47,7 @@ function RootNavigator() {
     );
   }
 
-  if (initializing || !themeReady) {
+  if (initializing || !themeReady || !i18nReady) {
     return (
       <Screen>
         <LoadingState />
@@ -67,6 +71,10 @@ function RootNavigator() {
         contentStyle: { backgroundColor: t.colors.bg },
       }}
     >
+      {/* Auth callback (email confirmation / OAuth return): deliberately OUTSIDE every Stack.Protected
+          guard, so it opens while signed out (or mid sign-in) without being redirected away. */}
+      <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
+
       {/* Signed out: sign in / sign up (owned by the Auth & Profile agent) */}
       <Stack.Protected guard={!signedIn} redirectTo={home}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -80,10 +88,10 @@ function RootNavigator() {
       {/* Fully set up: the main app */}
       <Stack.Protected guard={onboarded} redirectTo={home}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        {/* LFG board ("Lobbies"), moved out of the tab bar — opened from the Lobby tab */}
+        {/* LFG board ("Lobbies"), moved out of the tab bar, opened from the Play hub (Compete) */}
         {/* The board has its own editorial header (with a back link), so no stack header: avoids a doubled title. */}
         <Stack.Screen name="lfg/index" options={{ title: t.words.lobbies, headerShown: false }} />
-        {/* Chats, moved out of the tab bar — opened from the Lobby / Clips headers */}
+        {/* Chats, moved out of the tab bar — opened from the Play hub / Clips headers */}
         {/* Own header with a "‹ Lobby" back link (like the LFG board), so no stack header. */}
         <Stack.Screen name="chats" options={{ title: 'Chats', headerShown: false }} />
         {/* Clips (owned by the Clips engineer; screens may override these options) */}

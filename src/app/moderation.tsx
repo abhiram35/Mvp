@@ -4,23 +4,25 @@ import { ActivityIndicator, Alert, FlatList, RefreshControl, ScrollView, StyleSh
 import { Avatar, Button, Card, EmptyState, ErrorState, LoadingState, Screen, Text, TextField } from '../components/ui';
 import { HorizontalChips } from '../features/lfg/HorizontalChips';
 import { BetaStats } from '../features/moderation/BetaStats';
+import { FlagCard } from '../features/moderation/FlagCard';
 import { ReportCard, type ReportCardAction } from '../features/moderation/ReportCard';
-import { REPORTS_PAGE_SIZE, getBetaMetrics, listReports, resolveReport, unbanUser } from '../features/moderation/api';
+import { FLAGS_PAGE_SIZE, REPORTS_PAGE_SIZE, getBetaMetrics, listContentFlags, listReports, resolveContentFlag, resolveReport, unbanUser } from '../features/moderation/api';
 import { useMyStatus } from '../features/moderation/useMyStatus';
 import { fetchDisputedScrims, useLoader } from '../features/scrims/api';
 import { ScrimCard } from '../features/scrims/components';
 import { fetchPendingApplications, reviewApplication } from '../features/tournaments/api';
 import type { OrganiserApplication } from '../features/tournaments/types';
 import { useNow } from '../lib/hooks';
-import type { BetaMetrics, Report, ReportQueueItem } from '../lib/types';
+import type { BetaMetrics, ContentFlag, ContentFlagAction, Report, ReportQueueItem } from '../lib/types';
 import { makeStyles, spacing, useTheme } from '../theme';
 
-type Tab = Report['status'] | 'scrims' | 'organisers' | 'stats';
+type Tab = Report['status'] | 'flags' | 'scrims' | 'organisers' | 'stats';
 
 const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'open', label: 'Open' },
   { value: 'reviewed', label: 'Reviewed' },
   { value: 'actioned', label: 'Actioned' },
+  { value: 'flags', label: 'Flagged text' },
   { value: 'scrims', label: 'Scrims' },
   { value: 'organisers', label: 'Organisers' },
   { value: 'stats', label: 'Beta stats' },
@@ -154,6 +156,114 @@ function ReportList({ status }: { status: Report['status'] }) {
       renderItem={({ item }) => <ReportCard item={item} busy={busyId === item.report.id} onAction={onAction} />}
       contentContainerStyle={[s.list, !items.length && { flexGrow: 1 }]}
       ListEmptyComponent={<EmptyState icon="shield-checkmark-outline" title={EMPTY_COPY[status].title} message={EMPTY_COPY[status].message} />}
+      ListFooterComponent={loadingMore ? <ActivityIndicator color={t.colors.primary} style={{ marginVertical: spacing.lg }} /> : undefined}
+      onEndReached={() => void loadMore()}
+      onEndReachedThreshold={0.5}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          tintColor={t.colors.primary}
+          colors={[t.colors.primary]}
+          onRefresh={async () => {
+            setRefreshing(true);
+            await load();
+            setRefreshing(false);
+          }}
+        />
+      }
+    />
+  );
+}
+
+/** Texts the automatic filter flagged, newest first. Bans are confirmed first. */
+function FlagsTab() {
+  const t = useTheme();
+  const s = useStyles();
+  const [items, setItems] = useState<ContentFlag[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const requestId = useRef(0);
+
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+    try {
+      const rows = await listContentFlags('open', 0, FLAGS_PAGE_SIZE);
+      if (id !== requestId.current) return;
+      setItems(rows);
+      setHasMore(rows.length === FLAGS_PAGE_SIZE);
+      setError(null);
+    } catch (err) {
+      if (id === requestId.current) setError(errText(err));
+    } finally {
+      if (id === requestId.current) setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const loadMore = async () => {
+    if (loading || loadingMore || !hasMore || error) return;
+    const id = requestId.current;
+    setLoadingMore(true);
+    try {
+      const rows = await listContentFlags('open', items.length, FLAGS_PAGE_SIZE);
+      if (id !== requestId.current) return;
+      setItems((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        return [...prev, ...rows.filter((r) => !seen.has(r.id))];
+      });
+      setHasMore(rows.length === FLAGS_PAGE_SIZE);
+    } catch (err) {
+      Alert.alert("Couldn't load more flags", errText(err));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const run = async (flag: ContentFlag, action: ContentFlagAction) => {
+    setBusyId(flag.id);
+    try {
+      await resolveContentFlag(flag.id, action);
+      setItems((prev) => prev.filter((f) => f.id !== flag.id));
+      void load();
+    } catch (err) {
+      Alert.alert("Couldn't resolve flag", errText(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const onAction = (flag: ContentFlag, action: ContentFlagAction) => {
+    const who = flag.display_name || `@${flag.username}`;
+    if (action === 'ban_1d' || action === 'ban_7d') {
+      const label = action === 'ban_1d' ? '1 day' : '7 days';
+      Alert.alert(`Ban ${who} for ${label}?`, "They can still read and browse, but can't post, message, host or reply. They'll be notified.", [
+        { text: 'Cancel', style: 'cancel' },
+        { text: `Ban ${label}`, style: 'destructive', onPress: () => void run(flag, action) },
+      ]);
+      return;
+    }
+    void run(flag, action);
+  };
+
+  if (loading) return <LoadingState />;
+  if (error && !items.length) return <ErrorState message={error} onRetry={() => void load()} />;
+
+  return (
+    <FlatList
+      data={items}
+      keyExtractor={(f) => f.id}
+      renderItem={({ item }) => <FlagCard flag={item} busy={busyId === item.id} onAction={onAction} />}
+      contentContainerStyle={[s.list, !items.length && { flexGrow: 1 }]}
+      ListEmptyComponent={<EmptyState icon="chatbubble-ellipses-outline" title="No flagged text" message="Messages and posts the filter flags for review show up here." />}
       ListFooterComponent={loadingMore ? <ActivityIndicator color={t.colors.primary} style={{ marginVertical: spacing.lg }} /> : undefined}
       onEndReached={() => void loadMore()}
       onEndReachedThreshold={0.5}
@@ -327,10 +437,10 @@ export default function ModerationScreen() {
   return (
     <Screen edges={['bottom']} padded={false}>
       <View style={s.tabs}>
-        {/* Six queues don't fit as equal tabs on a phone: a scrollable chip row instead. */}
+        {/* Seven queues don't fit as equal tabs on a phone: a scrollable chip row instead. */}
         <HorizontalChips options={TABS} value={tab} onChange={(v) => v && setTab(v)} />
       </View>
-      {tab === 'stats' ? <StatsTab /> : tab === 'scrims' ? <DisputesTab /> : tab === 'organisers' ? <OrganisersTab /> : <ReportList key={tab} status={tab} />}
+      {tab === 'stats' ? <StatsTab /> : tab === 'flags' ? <FlagsTab /> : tab === 'scrims' ? <DisputesTab /> : tab === 'organisers' ? <OrganisersTab /> : <ReportList key={tab} status={tab} />}
     </Screen>
   );
 }

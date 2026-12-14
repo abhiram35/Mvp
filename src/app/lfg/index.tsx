@@ -99,7 +99,7 @@ export default function LfgBoardScreen() {
     <Screen padded={false} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/lobby'))}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/play?section=lobby'))}
           accessibilityRole="button"
           accessibilityLabel="Back"
           hitSlop={8}

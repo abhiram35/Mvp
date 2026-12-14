@@ -28,15 +28,18 @@ You can skip Firebase at first. The app works without it, except that phones won
 Follow **[supabase/README.md](../supabase/README.md)**. In short:
 
 1. Create a project (region: **Mumbai** if your players are in India).
-2. Run **every** file in `supabase/migrations/` **in order**: `0001` → `0002` → … → the last one (`0019` at the
+2. Run **every** file in `supabase/migrations/` **in order**: `0001` → `0002` → … → the last one (`0020` at the
    time of writing). Skipping or re-ordering breaks things. Running a file twice is safe.
    **Whenever the repo gets a new migration, run it before you publish a new build or update** — new app
    versions expect the new tables and columns and will fail (sign-up, Edit profile, game lists) without them.
+   **Exception: `0020_round2.sql`.** It hides `profiles.banned_until` from other players, which breaks older app builds that
+   read `profiles` with `select('*')`. Publish the build / update that uses `get_my_profile()` first, then run `0020`
+   (the new app falls back to the old RPCs until `0020` is in).
 3. **Authentication → Sign In / Providers → Email**: enabled, **Confirm email** on.
 4. **Authentication → Email Templates**: in **Confirm signup** and **Reset password**, make sure the email
    contains the 6-digit code `{{ .Token }}` (the README has the exact text). The app asks players to type this
    code, so links in emails are not needed.
-5. **Authentication → URL Configuration → Redirect URLs**: add `vinq://**` and `exp://**`.
+5. **Authentication → URL Configuration → Redirect URLs**: add exactly `vinq://auth/callback` (production). Never add wildcards like `vinq://**` or `exp://**` to the production project: with Discord/Google sign-in, a wildcard lets an attacker send a victim's sign-in code to their own Expo Go app and take over the account. Use `exp://…` redirects only on a separate development project. Email confirmation and password reset use 6-digit codes (`{{ .Token }}`), so they need no redirect URL. Set **Site URL** to `vinq://auth/callback` too.
 6. Optional: deploy the Edge Functions and set their secrets, as described in the README:
    - `generate-theme` for AI themes (`ANTHROPIC_API_KEY`),
    - `send-push` for push notifications,
@@ -132,6 +135,66 @@ npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_SUPABASE_
 
 Each build profile in `eas.json` names the environment it reads (`"environment": "preview"` for the
 `preview` profile, and so on), so variables created for `preview` end up in preview builds.
+
+## EAS setup (builds, over-the-air updates, code signing)
+
+Commands below were checked against the installed tools (`eas-cli` `--help` and the `expo-updates` 58 CLI source);
+`docs.expo.dev` was not reachable when this was written, so if a flag is rejected, run the command with `--help`.
+
+### Accounts, project, updates
+```bash
+npx eas-cli@latest login            # Expo account
+npx eas-cli@latest init             # creates the project, writes expo.extra.eas.projectId (+ owner) into app.json
+npx eas-cli@latest update:configure # writes expo.updates.url (+ runtimeVersion) into app.json
+git add app.json && git commit -m "Link Expo project and updates"
+```
+`app.json` already has `runtimeVersion: { "policy": "appVersion" }`. An over-the-air update only reaches builds with the
+same app `version`, so bump `version` whenever native code or a plugin changes and make a new build.
+
+### Build profiles (`eas.json`)
+| Profile | For | Distribution | Channel / environment |
+|---|---|---|---|
+| `development` | a development client (`developmentClient: true`) on your phone | internal (APK) | `development` |
+| `preview` | friends / beta testers | internal (APK) | `preview` |
+| `production` | the store (AAB), `autoIncrement` bumps the build number (version source is remote) | store | `production` |
+
+Each profile names an EAS **environment** (`"environment": "<profile>"`). Put the public values there, not in `eas.json`:
+```bash
+npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value "https://xxxx.supabase.co" --visibility plaintext
+npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "eyJ..." --visibility plaintext
+```
+Repeat for `preview` and `development`. Do not add literal `EXPO_PUBLIC_*` placeholder values to an `env` block in `eas.json`: they
+would be baked into the build as if they were real. Only `EXPO_PUBLIC_*` values (public by design: Supabase URL and anon key, Sentry DSN)
+belong here; service keys and secrets never do. Publish an update with `npx eas-cli@latest update --channel production --environment production -m "message"`.
+
+### OTA code signing (recommended before the production build)
+Code signing makes the app accept only updates signed with your private key, so nobody who gets into the Expo account
+(or a man in the middle) can push code to your players. It is baked into the build, so turn it on **before** the first production build.
+
+```bash
+npx expo-updates codesigning:generate \
+  --key-output-directory keys \
+  --certificate-output-directory certs \
+  --certificate-validity-duration-years 10 \
+  --certificate-common-name "Vinq"
+
+npx expo-updates codesigning:configure \
+  --certificate-input-directory certs \
+  --key-input-directory keys
+```
+- `generate` writes `keys/private-key.pem`, `keys/public-key.pem` and `certs/certificate.pem`.
+- `configure` (it needs both input directories) adds `updates.codeSigningCertificate` (`./certs/certificate.pem`) and
+  `updates.codeSigningMetadata` (`keyid: main`, `alg: rsa-v1_5-sha256`) to `app.json`. Commit `app.json` and
+  `certs/certificate.pem` (the certificate is public; `.gitignore` allows exactly that file).
+- **`keys/` is git-ignored. Never commit it, never paste it in a chat or an issue, and the repository is public.** Store a copy of
+  `keys/private-key.pem` in a password manager. Lose it and you cannot publish updates to builds that contain the certificate until
+  you ship a new build; the certificate expires after 10 years (plan a new build before then).
+- Publish signed updates by passing the key:
+  ```bash
+  npx eas-cli@latest update --channel production --environment production --private-key-path keys/private-key.pem -m "message"
+  ```
+  Updates published without `--private-key-path` are rejected by builds that have code signing, so use the same command every time.
+- Builds made before you enabled signing do not check signatures; make a fresh build to get the protection.
 
 ## 8. Android push notifications (optional, needs Firebase)
 
@@ -293,13 +356,15 @@ month by the server.
 
 ## Beta checklist
 
-- [ ] All migrations run in order `0001` → `0019` (including `0014_scrims.sql`, `0015_scrim_streams.sql`, `0016_tournaments.sql`, `0017_clips_party.sql`, `0018_now_playing.sql` and `0019_hardening.sql`),
+- [ ] All migrations run in order `0001` → `0020` (including `0014_scrims.sql`, `0015_scrim_streams.sql`, `0016_tournaments.sql`, `0017_clips_party.sql`, `0018_now_playing.sql`, `0019_hardening.sql` and `0020_round2.sql`),
       `games` table has rows
-- [ ] Email confirm + reset templates contain `{{ .Token }}`; redirect URLs `vinq://**`, `exp://**` added
+- [ ] Email confirm + reset templates contain `{{ .Token }}`; redirect URL is exactly `vinq://auth/callback` (no wildcards, no `exp://` on production)
 - [ ] `.env` filled; app works in Expo Go (sign up, lobby, chat, community post)
 - [ ] `npm run typecheck`, `npm run lint`, `npm test` all pass (CI is green on GitHub)
 - [ ] `eas init` and `eas update:configure` done, `app.json` committed
 - [ ] Supabase keys added as Expo environment variables (`preview`)
+- [ ] `0020_round2.sql` run **after** the app build that uses `get_my_profile()` is published (docs/SECURITY.md: it hides `banned_until`)
+- [ ] Repository secrets `SUPABASE_DB_URL` and `BACKUP_PASSPHRASE` set, one backup run downloaded and a restore drill done (docs/BACKUPS.md)
 - [ ] `0019_hardening.sql` run; Auth → Attack Protection → **Leaked password protection** switched on (dashboard setting, docs/SECURITY.md);
       a scheduled job calls `ping()` every few days (keeps the free project awake)
 - [ ] (Optional) Firebase + FCM V1 key uploaded, `send-push` deployed; a test push arrives
@@ -319,5 +384,5 @@ month by the server.
 ## Crash reporting (Sentry) and the `vinq://` scheme
 
 - **Sentry** is optional and off unless `EXPO_PUBLIC_SENTRY_DSN` is set (EAS environment variable for `preview` / `production`). The DSN is public by design. Events are scrubbed on-device (no emails, tokens, auth headers, request bodies or typed text; `sendDefaultPii` is off) and tagged `vinq@<app version>`. To upload source maps, set `SENTRY_AUTH_TOKEN` (secret) plus `organization` / `project` in the `@sentry/react-native/expo` plugin entry in `app.json`. Needs a new native build (the plugin adds native code), not just an OTA update.
-- **Deep link scheme** is now `vinq://` (was `gg://`). Supabase Auth redirect URLs must list `vinq://**` and `exp://**`; the `steam-link` Edge Function only accepts `vinq`, `exp` and `exps` redirects, so redeploy it together with the app build: `supabase functions deploy steam-link`.
+- **Deep link scheme** is now `vinq://` (was `gg://`). Supabase Auth redirect URLs must list exactly `vinq://auth/callback` (no wildcards); the `steam-link` Edge Function only accepts `vinq://` redirects (`exp://` only when the secret `STEAM_ALLOW_EXPO_REDIRECTS=true`, never on production), so redeploy it together with the app build: `supabase functions deploy steam-link`.
 - The Supabase session is stored in the Keychain / Keystore (`expo-secure-store`); an older AsyncStorage session is migrated on first launch, so nobody is signed out.

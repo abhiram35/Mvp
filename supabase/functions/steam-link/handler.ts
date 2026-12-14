@@ -40,6 +40,8 @@ export interface Deps {
   realm: string;
   /** Resolves the caller's user id from the JWT, or null. */
   getUserId: (token: string) => Promise<string | null>;
+  /** Accept exp:// and exps:// redirects (Expo Go / dev server). Off in production (env STEAM_ALLOW_EXPO_REDIRECTS). */
+  allowExpoRedirects?: boolean;
   now?: () => number;
 }
 
@@ -209,7 +211,7 @@ async function handleCallback(req: Request, deps: Deps): Promise<Response> {
     console.error('steam-link: claim failed', describe(claimErr));
     return new Response('Something went wrong. Try again in Vinq.', { status: 500 });
   }
-  if (!reqRow || !isAllowedRedirect(reqRow.redirect_to)) {
+  if (!reqRow || !isAllowedRedirect(reqRow.redirect_to, deps.allowExpoRedirects === true)) {
     return new Response('Link expired. Try again in Vinq.', { status: 400 });
   }
 
@@ -256,7 +258,7 @@ async function handleCallback(req: Request, deps: Deps): Promise<Response> {
 
 // ── POST actions (JWT) ───────────────────────────────────────────────────────
 async function handleStart(deps: Deps, userId: string, body: Record<string, unknown>): Promise<Response> {
-  if (!isAllowedRedirect(body.redirect_to)) return json(400, { error: 'invalid_request' });
+  if (!isAllowedRedirect(body.redirect_to, deps.allowExpoRedirects === true)) return json(400, { error: 'invalid_request' });
   const now = deps.now?.() ?? Date.now();
   const { data: profile, error: pErr } = await deps.admin.from('profiles').select('id').eq('id', userId).maybeSingle();
   if (pErr) throw pErr;

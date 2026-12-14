@@ -2,6 +2,7 @@ import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Screen, Text, TextField } from '../../components/ui';
+import { SocialButtons } from '../../features/auth/SocialButtons';
 import { AuthHero } from '../../features/profile/AuthHero';
 import { errorMessage, supabase } from '../../lib/supabase';
 import { makeStyles, spacing, useTheme } from '../../theme';
@@ -82,6 +83,9 @@ export default function SignInScreen() {
         ) : null}
 
         <Button title="Sign in" icon="log-in-outline" onPress={signIn} loading={loading} />
+
+        {/* Discord / Google / Apple: only the providers listed in EXPO_PUBLIC_AUTH_PROVIDERS. */}
+        <SocialButtons disabled={loading} onError={(message) => setErrors((prev) => ({ ...prev, form: message ?? undefined }))} />
 
         <View style={styles.footer}>
           <Text muted>New to Vinq? </Text>

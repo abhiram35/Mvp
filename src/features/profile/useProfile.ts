@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PUBLIC_PROFILE_COLUMNS } from '../../lib/profileColumns';
 import { errorMessage, supabase } from '../../lib/supabase';
 import type { Profile, ProfileGame, ProfileGameId, SteamAccount } from '../../lib/types';
 
@@ -16,7 +17,7 @@ type ProfileData = {
 
 async function fetchProfileData(id: string): Promise<ProfileData> {
   const [p, g, ids, steam] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', id).maybeSingle(),
+    supabase.from('profiles').select(PUBLIC_PROFILE_COLUMNS).eq('id', id).maybeSingle(),
     supabase.from('profile_games').select('*').eq('profile_id', id),
     supabase.from('profile_game_ids').select('game_id, in_game_id').eq('profile_id', id),
     supabase.from('steam_accounts').select('*').eq('profile_id', id).maybeSingle(),

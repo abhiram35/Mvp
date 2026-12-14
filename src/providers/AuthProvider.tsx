@@ -1,5 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { isMissingFunction } from '../lib/paging';
+import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Profile } from '../lib/types';
 
@@ -21,8 +23,33 @@ interface Snapshot {
   profile: Profile | null;
 }
 
+/** get_my_profile() returns the caller's whole row as jsonb (object, JSON string or one-element array). */
+export function parseMyProfile(data: unknown): Profile | null {
+  let v: unknown = Array.isArray(data) ? data[0] : data;
+  if (typeof v === 'string') {
+    try {
+      v = JSON.parse(v) as unknown;
+    } catch {
+      return null;
+    }
+  }
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+  const row = v as Partial<Profile>;
+  return typeof row.id === 'string' && row.id ? (row as Profile) : null;
+}
+
 async function fetchProfile(userId: string): Promise<Profile | null> {
-  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+  // My own profile (all own columns) comes from an RPC, so the table itself never has to be
+  // readable with select('*'). Before migration 0020 is deployed the RPC is missing: read the row directly.
+  // A network blip must not look like "no profile yet" (that would send an existing player to
+  // onboarding): retry a few times, then fall back to reading the public columns of the own row.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const rpc = await supabase.rpc('get_my_profile');
+    if (!rpc.error) return parseMyProfile(rpc.data);
+    if (isMissingFunction(rpc.error)) break;
+    await new Promise((resolve) => setTimeout(resolve, 400 * 3 ** attempt));
+  }
+  const { data, error } = await supabase.from('profiles').select(PUBLIC_PROFILE_COLUMNS).eq('id', userId).maybeSingle();
   // On error treat as "no profile" so the app never hangs on a spinner; onboarding's
   // createProfile falls back to an update if the row actually exists.
   if (error) return null;

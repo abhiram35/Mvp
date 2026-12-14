@@ -16,6 +16,7 @@ import {
 import { AboutFields, GamesFields, IdentityFields, PrefsFields } from '../features/profile/ProfileFormFields';
 import { ThemePickerList } from '../features/profile/ThemeOptionCard';
 import { useUsernameAvailability } from '../features/profile/useUsernameAvailability';
+import { oauthDisplayName, suggestUsername } from '../lib/authLinks';
 import { errorMessage } from '../lib/supabase';
 import { useAuth, useUserId } from '../providers/AuthProvider';
 import { makeStyles, spacing, useTheme, useThemeSwitcher } from '../theme';
@@ -38,9 +39,13 @@ export default function OnboardingScreen() {
   const { themeId, setThemeId } = useThemeSwitcher();
   const STEPS = stepsFor(t.words.squad);
   const userId = useUserId();
-  const { refreshProfile, signOut } = useAuth();
+  const { refreshProfile, signOut, session } = useAuth();
   const [step, setStep] = useState(0);
-  const [values, setValues] = useState<ProfileFormValues>(emptyForm);
+  // Players who came in with Discord / Google / Apple start with their name filled in (editable).
+  const [values, setValues] = useState<ProfileFormValues>(() => {
+    const meta = session?.user.user_metadata;
+    return { ...emptyForm, username: suggestUsername(meta), display_name: oauthDisplayName(meta) };
+  });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);

@@ -1,6 +1,7 @@
 // Community feed + single post reads.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOnReconnect } from '../../lib/hooks';
+import { loadPage, type Page, type PagedSource, type PageToken } from '../../lib/paging';
 import { supabase } from '../../lib/supabase';
 import type { CommunityPostKind, CommunityPostSummary, CommunitySort, UUID } from '../../lib/types';
 import { useBlockedIds } from '../safety/blocks';
@@ -17,23 +18,41 @@ export interface CommunityFeedParams {
   search: string | null;
 }
 
-export async function fetchCommunityPosts(params: CommunityFeedParams, offset = 0, limit = FEED_PAGE_SIZE): Promise<CommunityPostSummary[]> {
+function feedArgs(params: CommunityFeedParams, limit: number) {
   const search = params.search?.trim() ? params.search.trim() : null;
-  const { data, error } = await supabase.rpc('list_community_posts', {
-    p_sort: params.sort,
-    p_kind: params.kind,
-    p_game_id: params.gameId,
-    p_search: search,
-    p_limit: limit,
-    p_offset: offset,
-  });
-  if (error) throw error;
-  const rows = normalisePostSummaries(data);
+  return { p_sort: params.sort, p_kind: params.kind, p_game_id: params.gameId, p_search: search, p_limit: limit };
+}
+
+/**
+ * Pages come from `list_community_posts_page` (cursor, migration 0020), with the old offset RPC
+ * `list_community_posts` as a fallback while 0020 is not deployed.
+ */
+export function communityFeedSource(params: CommunityFeedParams, limit = FEED_PAGE_SIZE): PagedSource<CommunityPostSummary> {
+  return {
+    name: 'list_community_posts_page',
+    pageSize: limit,
+    cursor: async (cursor) => {
+      const { data, error } = await supabase.rpc('list_community_posts_page', { ...feedArgs(params, limit), p_cursor: cursor });
+      if (error) throw error;
+      return data;
+    },
+    offset: async (offset) => {
+      const { data, error } = await supabase.rpc('list_community_posts', { ...feedArgs(params, limit), p_offset: offset });
+      if (error) throw error;
+      return normalisePostSummaries(data);
+    },
+    mapItems: normalisePostSummaries,
+  };
+}
+
+/** One page of the feed; `token` null = first page. */
+export async function fetchCommunityPostsPage(params: CommunityFeedParams, token: PageToken | null, limit = FEED_PAGE_SIZE): Promise<Page<CommunityPostSummary>> {
+  const page = await loadPage(communityFeedSource(params, limit), token);
   clearSettledGg(
     'post',
-    rows.map((r) => r.post.id),
+    page.items.map((r) => r.post.id),
   );
-  return rows;
+  return page;
 }
 
 /** Paged community feed. Hides posts by players I blocked (the server also hides both directions). */
@@ -47,7 +66,7 @@ export function useCommunityFeed({ sort, kind, gameId, search }: CommunityFeedPa
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const generation = useRef(0);
-  const offset = useRef(0);
+  const nextToken = useRef<PageToken | null>(null);
   const loadingMoreRef = useRef(false);
   const searchKey = search?.trim() || null;
 
@@ -63,11 +82,11 @@ export function useCommunityFeed({ sort, kind, gameId, search }: CommunityFeedPa
     setLoadingMore(false);
   }
 
-  const commitFirstPage = useCallback((gen: number, rows: CommunityPostSummary[]) => {
+  const commitFirstPage = useCallback((gen: number, page: Page<CommunityPostSummary>) => {
     if (gen !== generation.current) return;
-    setItems(rows);
-    offset.current = rows.length;
-    setHasMore(rows.length >= FEED_PAGE_SIZE);
+    setItems(page.items);
+    nextToken.current = page.next;
+    setHasMore(page.next !== null);
     setError(null);
     setLoadMoreError(null);
     setLoading(false);
@@ -95,7 +114,7 @@ export function useCommunityFeed({ sort, kind, gameId, search }: CommunityFeedPa
       }
       if (mode === 'refresh') setRefreshing(true);
       try {
-        commitFirstPage(gen, await fetchCommunityPosts({ sort, kind, gameId, search: searchKey }, 0));
+        commitFirstPage(gen, await fetchCommunityPostsPage({ sort, kind, gameId, search: searchKey }, null));
       } catch (e) {
         failFirstPage(gen, mode, e);
       }
@@ -107,27 +126,28 @@ export function useCommunityFeed({ sort, kind, gameId, search }: CommunityFeedPa
   useEffect(() => {
     const gen = ++generation.current;
     loadingMoreRef.current = false;
-    fetchCommunityPosts({ sort, kind, gameId, search: searchKey }, 0).then(
-      (rows) => commitFirstPage(gen, rows),
+    fetchCommunityPostsPage({ sort, kind, gameId, search: searchKey }, null).then(
+      (page) => commitFirstPage(gen, page),
       (e: unknown) => failFirstPage(gen, 'initial', e),
     );
   }, [sort, kind, gameId, searchKey, commitFirstPage, failFirstPage]);
 
   const loadMore = useCallback(async () => {
-    if (loadingMoreRef.current || !hasMore || loading || refreshing) return;
+    const token = nextToken.current;
+    if (loadingMoreRef.current || !hasMore || !token || loading || refreshing) return;
     const gen = generation.current;
     loadingMoreRef.current = true;
     setLoadingMore(true);
     try {
-      const rows = await fetchCommunityPosts({ sort, kind, gameId, search: searchKey }, offset.current);
+      const page = await fetchCommunityPostsPage({ sort, kind, gameId, search: searchKey }, token);
       if (gen !== generation.current) return;
-      offset.current += rows.length;
-      setHasMore(rows.length >= FEED_PAGE_SIZE);
+      nextToken.current = page.next;
+      setHasMore(page.next !== null);
       setLoadMoreError(null);
-      // Hot ordering can shift between pages: skip anything already shown.
+      // Ordering can shift between pages: skip anything already shown.
       setItems((prev) => {
         const seen = new Set(prev.map((p) => p.post.id));
-        return [...prev, ...rows.filter((r) => !seen.has(r.post.id))];
+        return [...prev, ...page.items.filter((r) => !seen.has(r.post.id))];
       });
     } catch (e) {
       if (gen === generation.current) setLoadMoreError(messageOf(e));

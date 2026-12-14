@@ -1,0 +1,101 @@
+# Weekly encrypted database backup (free: GitHub Actions artifacts, 90 days).
+#
+# THE REPOSITORY IS PUBLIC: the dump contains player data (emails, profiles, chats), so it is encrypted with
+# GPG (AES256) BEFORE it is uploaded. Nothing unencrypted is ever uploaded; the plain files only exist on the
+# runner's disk during the job and are deleted afterwards.
+#
+# Secrets (Settings -> Secrets and variables -> Actions): SUPABASE_DB_URL, BACKUP_PASSPHRASE.
+# How to set them, download, decrypt and restore: docs/BACKUPS.md
+name: Database backup
+
+on:
+  schedule:
+    # Sundays 03:23 UTC (an off-peak, non-round minute to avoid the top-of-the-hour GitHub queue).
+    - cron: "23 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: pg_dump, encrypt, upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check secrets
+        id: secrets
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::SUPABASE_DB_URL / BACKUP_PASSPHRASE secrets are not set; skipping the backup (see docs/BACKUPS.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # pg_dump must be at least as new as the server (Supabase runs PostgreSQL 17), and the Ubuntu image
+      # ships an older one, so use the official PostgreSQL apt repository.
+      - name: Install postgresql-client-17
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Dump and encrypt
+        if: steps.secrets.outputs.ok == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x   # never echo the connection string
+          export PATH="/usr/lib/postgresql/17/bin:$PATH"
+          # Refuse an unencrypted connection (libpq's default "prefer" would allow a TLS downgrade).
+          export PGSSLMODE=require
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          out="$RUNNER_TEMP/backup"
+          mkdir -p "$out"
+          # Plain files are removed even when a step fails.
+          trap 'rm -f "$out"/*.dump "$out"/*.sql' EXIT
+
+          # 1. Full dump (custom format: compressed, restorable with pg_restore, can restore single tables).
+          pg_dump --no-owner --no-privileges -Fc --file "$out/vinq-$stamp.dump" "$SUPABASE_DB_URL"
+          # 2. Schema only, plain SQL (readable; handy to diff against supabase/migrations).
+          pg_dump --no-owner --no-privileges --schema-only -Fp --file "$out/vinq-schema-$stamp.sql" "$SUPABASE_DB_URL"
+
+          # Sanity: the dump must be readable and contain our tables before we trust it.
+          toc="$(pg_restore --list "$out/vinq-$stamp.dump")"
+          grep -q ' TABLE public profiles ' <<< "$toc" \
+            || { echo "::error::the dump does not look right (no public.profiles table)"; exit 1; }
+
+          # 3. Encrypt (AES256, symmetric). Only the .gpg files are uploaded.
+          for f in "$out/vinq-$stamp.dump" "$out/vinq-schema-$stamp.sql"; do
+            printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+                --passphrase-fd 0 --output "$f.gpg" "$f"
+          done
+
+          # Prove the encrypted copy can be decrypted with the secret before it is uploaded.
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 \
+              --decrypt "$out/vinq-$stamp.dump.gpg" | pg_restore --list > /dev/null
+
+          rm -f "$out"/*.dump "$out"/*.sql
+          ls -l "$out"
+          echo "BACKUP_DIR=$out" >> "$GITHUB_ENV"
+
+      - name: Upload encrypted backup
+        if: steps.secrets.outputs.ok == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vinq-db-backup-${{ github.run_id }}
+          # Encrypted files only (the plain ones were deleted above).
+          path: ${{ env.BACKUP_DIR }}/*.gpg
+          if-no-files-found: error
+          retention-days: 90

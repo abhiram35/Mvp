@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { memo } from 'react';
 import { StyleSheet, Text as RNText, View } from 'react-native';
 import { Card, Text } from '../../components/ui';
+import { t as translate, useLanguage, useT } from '../../lib/i18n';
 import { regionLabel } from '../lfg/format';
 import { ensureContrast, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { displayStatus, FORMAT_LABELS, formatScrimTime, isStreamingNow, startsIn, STATUS_LABELS, streamPlatform, type DisplayStatus } from './logic';
@@ -38,10 +39,11 @@ export function TeamTag({ team, size = 44, highlight }: { team: Pick<Team, 'tag'
 /** "LIVE · YouTube" pill for scrims being streamed right now. */
 export function LivePill({ url }: { url: string }) {
   const t = useTheme();
+  const T = useT();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: ensureContrast(t.colors.danger, ['#FFFFFF'], 4.5), borderRadius: t.radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 2 }}>
       <Ionicons name="radio" size={12} color="#FFFFFF" />
-      <RNText style={{ fontFamily: t.fonts.bodyBold, fontSize: fontSize.xs, color: '#FFFFFF', letterSpacing: 0.5 }}>{`LIVE · ${streamPlatform(url)}`}</RNText>
+      <RNText style={{ fontFamily: t.fonts.bodyBold, fontSize: fontSize.xs, color: '#FFFFFF', letterSpacing: 0.5 }}>{T('scrims.liveStream', { platform: streamPlatform(url) })}</RNText>
     </View>
   );
 }
@@ -61,7 +63,7 @@ export function StatusPill({ status }: { status: DisplayStatus }) {
 }
 
 export function teamLabel(team: Pick<Team, 'name' | 'tag'> | null): string {
-  return team ? `${team.name} [${team.tag}]` : 'Open slot';
+  return team ? `${team.name} [${team.tag}]` : translate('scrims.openSlot');
 }
 
 /** A scrim in a list: time, the two teams, format, region, rank range, status. */
@@ -81,8 +83,10 @@ export const ScrimCard = memo(function ScrimCard({
 }) {
   const t = useTheme();
   const s = useStyles();
+  const T = useT();
+  useLanguage(); // re-render this memoised card when the language changes
   const status = displayStatus(scrim, now);
-  const ranks = scrim.rank_min || scrim.rank_max ? `${scrim.rank_min ?? 'Any'} – ${scrim.rank_max ?? 'Any'}` : 'Any rank';
+  const ranks = scrim.rank_min || scrim.rank_max ? `${scrim.rank_min ?? 'Any'} – ${scrim.rank_max ?? 'Any'}` : T('scrims.anyRank');
   const when = formatScrimTime(scrim.scheduled_at, now);
   const live = isStreamingNow(scrim, now);
   return (
@@ -90,7 +94,7 @@ export const ScrimCard = memo(function ScrimCard({
       onPress={onPress}
       testID="scrim-card"
       style={s.card}
-      accessibilityLabel={`${teamLabel(scrim.host)} versus ${scrim.opponent ? teamLabel(scrim.opponent) : 'open slot'}, ${when}, ${FORMAT_LABELS[scrim.format]}, ${regionLabel(scrim.region)}, ${ranks}, ${live ? 'live on stream' : STATUS_LABELS[status]}${scrim.stream_allowed && !live ? ', will be streamed' : ''}`}
+      accessibilityLabel={`${teamLabel(scrim.host)} versus ${scrim.opponent ? teamLabel(scrim.opponent) : T('scrims.openSlot')}, ${when}, ${FORMAT_LABELS[scrim.format]}, ${regionLabel(scrim.region)}, ${ranks}, ${live ? 'live on stream' : STATUS_LABELS[status]}${scrim.stream_allowed && !live ? ', will be streamed' : ''}`}
     >
       <View style={s.top}>
         <Text variant="label" style={s.when}>
@@ -106,13 +110,13 @@ export const ScrimCard = memo(function ScrimCard({
         <View style={s.team}>
           <TeamTag team={scrim.host} highlight={mine} />
           <Text variant="strong" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {scrim.host?.name ?? 'Team'}
+            {scrim.host?.name ?? T('scrims.team')}
           </Text>
         </View>
         <Text style={s.vs}>{scrim.host_score !== null && scrim.opp_score !== null ? `${scrim.host_score} – ${scrim.opp_score}` : 'VS'}</Text>
         <View style={[s.team, s.teamRight]}>
           <Text variant="strong" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }} muted={!scrim.opponent}>
-            {scrim.opponent?.name ?? 'Open slot'}
+            {scrim.opponent?.name ?? T('scrims.openSlot')}
           </Text>
           <TeamTag team={scrim.opponent} />
         </View>

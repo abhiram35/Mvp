@@ -144,6 +144,7 @@ export default function MyProfileScreen() {
       <SectionHeader index={2} kicker="Account" title="Settings" />
       <View>
         <ActionRow icon="notifications-outline" label="Notifications" onPress={() => router.push('/notifications')} />
+        <ActionRow icon="options-outline" label="Notification settings" onPress={() => router.push('/settings/notifications')} />
         <ActionRow icon="color-palette-outline" label="Theme" value={t.name} onPress={() => router.push('/settings/theme')} />
         <ActionRow icon="people-outline" label="Friends" onPress={() => router.push('/friends')} />
         <ActionRow icon="shield-half-outline" label="My teams" value="Scrims" onPress={() => router.push('/teams')} />

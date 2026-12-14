@@ -13,6 +13,9 @@ tags:
   - party
 ---
 - runFlow: subflows/login.yaml
+# Play tab → Lobby section.
+- tapOn:
+    id: "tab-play"
 - tapOn: "Lobby"
 
 # Start clean: if a previous run left us in a party, leave it.

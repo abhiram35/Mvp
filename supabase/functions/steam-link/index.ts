@@ -22,6 +22,8 @@
 //
 // Secrets: STEAM_API_KEY (https://steamcommunity.com/dev/apikey). Never logged, and
 // no URL containing it is ever logged.
+// Optional: STEAM_ALLOW_EXPO_REDIRECTS=true also accepts exp:// / exps:// redirects (Expo Go dev only).
+// Leave it unset in production: only vinq:// may receive the result.
 // SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY are injected by Supabase.
 
 // deno-lint-ignore no-import-prefix -- Supabase's documented style for Edge Functions
@@ -46,6 +48,7 @@ Deno.serve((req: Request) => {
     steamKey,
     callbackBase: `${supabaseUrl}/functions/v1/steam-link`,
     realm: new URL(supabaseUrl).origin,
+    allowExpoRedirects: Deno.env.get('STEAM_ALLOW_EXPO_REDIRECTS') === 'true',
     getUserId: async (token) => {
       const userClient = createClient(supabaseUrl, anonKey, {
         global: { headers: { Authorization: `Bearer ${token}` } },

@@ -25,14 +25,25 @@ jest.mock('expo-linking', () => ({
 }));
 
 describe('Steam OpenID helpers', () => {
-  it('only allows our own app schemes as redirect targets', () => {
+  it('only allows our own app scheme as a redirect target by default', () => {
     expect(isAllowedRedirect('vinq://steam-linked')).toBe(true);
     expect(isAllowedRedirect('gg://steam-linked')).toBe(false);
-    expect(isAllowedRedirect('exps://10.0.0.2:8081/--/steam-linked')).toBe(true);
-    expect(isAllowedRedirect('exp://10.0.0.2:8081/--/steam-linked')).toBe(true);
+    // Expo Go / dev-server schemes are refused unless explicitly allowed (production never allows them).
+    expect(isAllowedRedirect('exps://10.0.0.2:8081/--/steam-linked')).toBe(false);
+    expect(isAllowedRedirect('exp://10.0.0.2:8081/--/steam-linked')).toBe(false);
     expect(isAllowedRedirect('https://evil.example/steal')).toBe(false);
     expect(isAllowedRedirect('javascript:alert(1)')).toBe(false);
     expect(isAllowedRedirect(42)).toBe(false);
+  });
+
+  it('accepts exp:// and exps:// only with allowExpo = true', () => {
+    expect(isAllowedRedirect('exps://10.0.0.2:8081/--/steam-linked', true)).toBe(true);
+    expect(isAllowedRedirect('exp://10.0.0.2:8081/--/steam-linked', true)).toBe(true);
+    expect(isAllowedRedirect('vinq://steam-linked', true)).toBe(true);
+    expect(isAllowedRedirect('https://evil.example/steal', true)).toBe(false);
+    expect(isAllowedRedirect('javascript:alert(1)', true)).toBe(false);
+    expect(isAllowedRedirect('exp://host/x y', true)).toBe(false);
+    expect(isAllowedRedirect('exp://host/x', false)).toBe(false);
   });
 
   it('builds a Steam login URL with identifier_select and our return_to', () => {

@@ -63,6 +63,10 @@ describe('isSafeExternalUrl / safeOpenUrl', () => {
     expect(parseInternalRoute('vinq://lfg/abc?tab=open')).toBe('/lfg/abc?tab=open');
     expect(parseInternalRoute('/friends/')).toBe('/friends');
     expect(parseInternalRoute('vinq://')).toBe('/');
+    expect(parseInternalRoute('/settings/notifications')).toBe('/settings/notifications');
+    // The OAuth callback is not a navigable deep link: it is only handled by features/auth/oauth.
+    expect(parseInternalRoute('vinq://auth/callback?code=abcdefgh1234')).toBeNull();
+    expect(parseInternalRoute('/auth/callback')).toBeNull();
     for (const bad of [
       'https://evil.com',
       'javascript:alert(1)',

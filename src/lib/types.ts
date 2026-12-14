@@ -491,6 +491,28 @@ export interface ReportQueueItem {
   toxic_flags_30d: number;
 }
 
+/** What a moderator can do with a flagged text (resolve_content_flag). */
+export type ContentFlagAction = 'dismiss' | 'warn' | 'ban_1d' | 'ban_7d';
+
+/** Row returned by list_content_flags (moderators only): text the automatic filter flagged. */
+export interface ContentFlag {
+  id: UUID;
+  profile_id: UUID;
+  username: string;
+  display_name: string;
+  /** Where the text was written (e.g. a chat message, a post, a bio). */
+  source: string;
+  /** Why it was flagged (e.g. slur, harassment). */
+  category: string;
+  /** The flagged text, shortened by the server. */
+  excerpt: string;
+  status: string;
+  created_at: ISODate;
+  /** All flags ever raised against this player / in the last 30 days. */
+  flags_total: number;
+  flags_30d: number;
+}
+
 /** Ban status for the signed-in player (get_my_status). */
 export interface MyStatus {
   banned_until: ISODate | null; // non-null and in the future = cannot post, message, host or reply

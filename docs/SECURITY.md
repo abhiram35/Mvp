@@ -1,4 +1,4 @@
-# Security review and hardening (migration 0019)
+# Security review and hardening (migrations 0019 and 0020)
 
 Scope: every table, policy, grant and function created by migrations `0001`–`0018`, checked in a scratch PostgreSQL
 with Supabase-style roles (`supabase/tests/run.sh`, 180 checks). Everything below marked **fixed** is in
@@ -67,15 +67,63 @@ Error shape: message exactly `rate_limited`, SQLSTATE `P0001`, `hint` `rate_limi
 ## Open items (not fixed by SQL)
 1. **Leaked password protection is off** (Dashboard → Authentication → Attack Protection). Switch it on; it is a dashboard-only setting.
 2. **`pg_net` is installed in schema `public`.** Left as is (moving it breaks the push trigger and the advisor only warns).
-3. **`profiles.banned_until` is readable by every signed-in player** (profiles are public and the app reads `select('*')`). It
-   reveals who is currently paused. Fixing it needs the app to select explicit columns first; then revoke
-   `select (banned_until)` and keep `get_my_status` for the player's own status.
+3. ~~`profiles.banned_until` is readable by every signed-in player~~ **fixed in 0020** (see "Round 2" below). Old app builds that
+   still call `select('*')` on `profiles` get `permission denied` until they are updated.
 4. Twitch clip pages can answer 200 for removed clips, so `check-clips` can miss Twitch removals (YouTube and Medal are reliable).
 5. A device that knows another player's exact push token can re-register it under its own account (the token is a secret
    the other player never shares; accepted risk, same as 0008's design).
 6. 0019 replaces `gg_clean_text`. If you re-run `0009` later, run `0019` again afterwards.
 
+## Round 2 (migration 0020)
+
+### Profile privacy: column-level SELECT
+Before 0020 any signed-in player could `select *` any profile, including `banned_until` (who is paused, and until when).
+`0020_round2.sql` now does `revoke select on public.profiles from authenticated` and grants SELECT on these columns only:
+
+**Safe (readable for every player):**
+`id, username, display_name, avatar_url, bio, region, languages, play_style, has_mic, play_times, created_at`
+
+**Not readable directly:** `banned_until` (the only sensitive column today; email lives in `auth.users`, which the API never exposes).
+The grant is an allow-list: a column added later stays private until it is added to the grant on purpose.
+
+- The player's own full row (including `banned_until`) comes from the RPC `get_my_profile()` → `jsonb` (or `null` before onboarding
+  has created the profile). `get_my_status()` still reports only the active ban and the moderator flag.
+- Consequence for clients: `select('*')` on `profiles` now fails with `42501 permission denied for table profiles` (PostgREST expands `*`
+  to every column). Name the columns, in direct selects and in embedded selects (`author:profiles!author_id(id, username, ...)`).
+  Insert and update keep their own column lists (0002 / 0009); `banned_until` can never be written by a player.
+- Checked: no SECURITY INVOKER function, view or RLS policy reads `profiles`, so nothing else relies on the old table-wide grant.
+  Definer functions (feeds, squad finder, party, moderation) run as the owner and are unaffected. Moderators see a player's active
+  ban through `list_content_flags` / `list_reports`.
+- Release order: ship the app build that names its columns and uses `get_my_profile()` **before** running 0020 (or accept that
+  older builds cannot load their profile until updated).
+
+### Notification preferences
+`notification_prefs` (owner-only RLS, writes only through `set_notification_prefs`, which validates types and the IANA time zone).
+The inbox row is always created; `gg_dispatch_push` asks `gg_should_push(recipient, type)` and skips only the push when push is off,
+the type is muted, or the recipient's local time is inside quiet hours (windows may cross midnight). Both internal functions are
+closed to `anon` / `authenticated`.
+
+### Moderator tools
+`list_content_flags` and `resolve_content_flag` (`dismiss`, `warn`, `ban_1d`, `ban_7d`) call `gg_require_moderator()` first, refuse
+a second resolution of the same flag, never shorten an existing longer ban, and cannot ban the moderator themselves.
+Blocked terms need no RPC: from 0019 moderators already have select / insert / update / delete on `gg_blocked_terms` through RLS
+(non-moderators see no rows and cannot write; covered by tests).
+
+### Pagination
+`get_clip_feed_page` and `list_community_posts_page` apply the same block / availability / spoiler filters as the offset RPCs
+(which stay for older builds). The cursor is opaque `jsonb`; the "hot" score is computed at a fixed `as_of` carried in the cursor.
+
+### Steam link redirects
+`steam-link` accepts only `vinq://` redirects. `exp://` and `exps://` (Expo Go) are accepted only when the function secret
+`STEAM_ALLOW_EXPO_REDIRECTS=true` is set (development projects only; leave it unset in production). The check runs at `start` and
+again at the callback, so a request stored while the flag was on is not honoured after it is switched off.
+
+### Backups
+Weekly encrypted `pg_dump` (GitHub Actions artifact, 90 days). The repository is public, so the dump is GPG-encrypted before upload:
+`docs/BACKUPS.md`.
+
 ## How to check it yourself
-`supabase/tests/run.sh` (needs a local PostgreSQL 16) applies `0001` → `0019`, applies `0019` a second time, then runs
-`hardening_test.sql`: rate limits, slurs (including leetspeak, spaced, accented and zero-width variants), clean words that must
+`supabase/tests/run.sh` (needs a local PostgreSQL 16) applies `0001` → `0020`, applies `0020` a second time, runs
+`hardening_test.sql` (regression on the final schema) and `round2_test.sql` (pagination, profile privacy, notification preferences,
+moderator tools). `hardening_test.sql` covers: rate limits, slurs (including leetspeak, spaced, accented and zero-width variants), clean words that must
 pass, clip availability, anonymous access, RLS / grants / `search_path` / view audits, and the app requests (voice link, event names).

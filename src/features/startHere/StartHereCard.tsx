@@ -3,19 +3,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Card, Kicker, Text } from '../../components/ui';
+import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
 import { spacing, useDesign, useTheme } from '../../theme';
 import { logStartHereActionTapped } from '../telemetry';
-import { startHereA11y, type StartHereAction, type StartHereState } from './logic';
+import { startHereCopy, type StartHereAction, type StartHereState } from './logic';
 
 function ActionRow({ action, onPress }: { action: StartHereAction; onPress: () => void }) {
   const t = useTheme();
   const d = useDesign();
+  const T = useT();
+  const lang = useLanguage();
+  const copy = startHereCopy(T, action);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${action.title}${action.done ? ', done' : ''}`}
-      accessibilityHint={action.hint}
+      accessibilityLabel={action.done ? T('startHere.doneA11y', { title: copy.title }) : copy.title}
+      accessibilityHint={copy.hint}
       testID={`start-here-${action.id}`}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -39,11 +43,11 @@ function ActionRow({ action, onPress }: { action: StartHereAction; onPress: () =
         <Ionicons name={action.done ? 'checkmark' : action.icon} size={20} color={action.done ? d.selected.fg : d.primaryText} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text variant="strong" numberOfLines={2} style={action.done ? { textDecorationLine: 'line-through', color: t.colors.textMuted } : undefined}>
-          {action.title}
+        <Text variant="strong" numberOfLines={2} style={[scriptTextStyle(lang, 16), action.done && { textDecorationLine: 'line-through', color: t.colors.textMuted }]}>
+          {copy.title}
         </Text>
-        <Text variant="caption" numberOfLines={2}>
-          {action.hint}
+        <Text variant="caption" numberOfLines={3} style={scriptTextStyle(lang, 12)}>
+          {copy.hint}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={t.colors.textFaint} />
@@ -53,21 +57,24 @@ function ActionRow({ action, onPress }: { action: StartHereAction; onPress: () =
 
 export function StartHereCard({ state, onDismiss }: { state: StartHereState; onDismiss: () => void }) {
   const t = useTheme();
+  const T = useT();
+  const lang = useLanguage();
   if (!state.visible) return null;
+  const counts = { done: state.doneCount, total: state.actions.length };
   return (
     <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
-      <Card accessibilityLabel={startHereA11y(state)}>
+      <Card accessibilityLabel={T('startHere.progressA11y', counts)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>
-            <Kicker>{`Start here · ${state.doneCount}/${state.actions.length}`}</Kicker>
-            <Text variant="heading" accessibilityRole="header">
-              Get your first squad going
+            <Kicker>{T('startHere.kicker', counts)}</Kicker>
+            <Text variant="heading" accessibilityRole="header" style={scriptTextStyle(lang, 20)}>
+              {T('startHere.title')}
             </Text>
           </View>
           <Pressable
             onPress={onDismiss}
             accessibilityRole="button"
-            accessibilityLabel="Hide the start here card"
+            accessibilityLabel={T('startHere.dismissA11y')}
             hitSlop={4}
             testID="start-here-dismiss"
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}

@@ -65,6 +65,8 @@ const SEGMENT = '[A-Za-z0-9_-]{1,64}';
 /** Every route a deep link / notification may navigate to. Anything else is rejected. */
 const INTERNAL_ROUTES: readonly RegExp[] = [
   '/',
+  '/play',
+  '/duo',
   '/lobby',
   '/squad',
   '/community',
@@ -80,6 +82,7 @@ const INTERNAL_ROUTES: readonly RegExp[] = [
   '/steam-linked',
   '/settings/theme',
   '/settings/blocked',
+  '/settings/notifications',
   '/settings/edit-profile',
   `/clips/${SEGMENT}`,
   `/lfg/${SEGMENT}`,
@@ -93,7 +96,7 @@ const INTERNAL_ROUTES: readonly RegExp[] = [
 ].map((p) => new RegExp(`^${p}$`));
 
 /** Query params that internal routes read; all values must be short and plain. */
-const ALLOWED_QUERY_KEYS = new Set(['tab', 'kind', 'type', 'id', 'edit', 'steam', 'code', 'reason', 'email']);
+const ALLOWED_QUERY_KEYS = new Set(['tab', 'kind', 'type', 'id', 'edit', 'steam', 'code', 'reason', 'email', 'section']);
 const QUERY_VALUE_RE = /^[A-Za-z0-9_.@+-]{1,200}$/;
 
 /**

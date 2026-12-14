@@ -1,6 +1,6 @@
-// Moderator-only RPCs (list_reports, resolve_report, unban_user, get_beta_metrics) with friendly errors.
+// Moderator-only RPCs (list_reports, resolve_report, list_content_flags, resolve_content_flag, unban_user, get_beta_metrics) with friendly errors.
 import { errorMessage, supabase } from '../../lib/supabase';
-import type { BetaMetrics, ModerationAction, Report, ReportQueueItem, ReportTarget } from '../../lib/types';
+import type { BetaMetrics, ContentFlag, ContentFlagAction, ModerationAction, Report, ReportQueueItem, ReportTarget } from '../../lib/types';
 
 export const REPORTS_PAGE_SIZE = 20;
 
@@ -60,4 +60,63 @@ export async function getBetaMetrics(days = 14): Promise<BetaMetrics> {
   const row = (Array.isArray(data) ? data[0] : data) as BetaMetrics | null | undefined;
   if (!row) throw new Error('No stats yet.');
   return { ...row, daily_active: Array.isArray(row.daily_active) ? row.daily_active : [] };
+}
+
+// ── Flagged text (automatic filter) ─────────────────────────────────────────
+
+export const FLAGS_PAGE_SIZE = 20;
+
+export const FLAG_ACTION_LABELS: Record<ContentFlagAction, string> = {
+  dismiss: 'Dismiss',
+  warn: 'Warn',
+  ban_1d: 'Ban 1 day',
+  ban_7d: 'Ban 7 days',
+};
+
+const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
+const count = (v: unknown) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+};
+
+/** One list_content_flags row (`setof jsonb`: an object or a JSON string), or null when unusable. */
+export function normaliseContentFlag(raw: unknown): ContentFlag | null {
+  let v: unknown = raw;
+  if (typeof v === 'string') {
+    try {
+      v = JSON.parse(v) as unknown;
+    } catch {
+      return null;
+    }
+  }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const r = v as Record<string, unknown>;
+  if (typeof r.id !== 'string' || typeof r.profile_id !== 'string') return null;
+  const username = str(r.username);
+  return {
+    id: r.id,
+    profile_id: r.profile_id,
+    username,
+    display_name: str(r.display_name) || username || 'Player',
+    source: str(r.source, 'text'),
+    category: str(r.category, 'flagged'),
+    excerpt: str(r.excerpt),
+    status: str(r.status, 'open'),
+    created_at: str(r.created_at, new Date().toISOString()),
+    flags_total: count(r.flags_total),
+    flags_30d: count(r.flags_30d),
+  };
+}
+
+/** Newest first. */
+export async function listContentFlags(status = 'open', offset = 0, limit = FLAGS_PAGE_SIZE): Promise<ContentFlag[]> {
+  const { data, error } = await supabase.rpc('list_content_flags', { p_status: status, p_limit: limit, p_offset: offset });
+  if (error) fail(error);
+  const rows: unknown[] = Array.isArray(data) ? data : data == null ? [] : [data];
+  return rows.map(normaliseContentFlag).filter((f): f is ContentFlag => f !== null);
+}
+
+export async function resolveContentFlag(flagId: string, action: ContentFlagAction): Promise<void> {
+  const { error } = await supabase.rpc('resolve_content_flag', { p_flag_id: flagId, p_action: action });
+  if (error) fail(error);
 }

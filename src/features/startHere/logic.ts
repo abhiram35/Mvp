@@ -1,6 +1,8 @@
 // "Start here" card for new players: three first actions, derived from data the app already has.
 // Pure (no React / Supabase), tested in __tests__/logic.test.ts.
 import type { IconName } from '../../components/ui';
+import type { TFunction } from '../../lib/i18n/core';
+import { playHref } from '../lobby/playRoutes';
 
 export type StartHereActionId = 'duo' | 'join' | 'clip';
 
@@ -30,11 +32,14 @@ export const DONE_TO_HIDE = 2;
 
 export interface StartHereAction {
   id: StartHereActionId;
+  /** English copy (also what tests and logs see). The card shows `startHereCopy` in the player's language. */
   title: string;
   hint: string;
+  /** The player's main game name, when known (fills {game} in translated copy). */
+  game: string | null;
   icon: IconName;
   done: boolean;
-  route: '/squad' | '/lfg' | '/clips/new';
+  route: ReturnType<typeof playHref> | '/lfg' | '/clips/new';
 }
 
 export interface StartHereState {
@@ -65,14 +70,16 @@ export function computeStartHere(input: {
       id: 'duo',
       title: game ? `Find a duo for ${game}` : 'Find a duo',
       hint: 'Get matched with a teammate who plays like you.',
+      game,
       icon: 'people-outline',
       done: done.duo,
-      route: '/squad',
+      route: playHref('duo'),
     },
     {
       id: 'join',
       title: 'Join an open scrim or lobby',
       hint: 'Hop into a group that is looking for players right now.',
+      game,
       icon: 'flash-outline',
       done: done.join,
       route: '/lfg',
@@ -81,6 +88,7 @@ export function computeStartHere(input: {
       id: 'clip',
       title: game ? `Post your first ${game} clip` : 'Post your first clip',
       hint: 'Paste a YouTube, Twitch or Medal link to your best play.',
+      game,
       icon: 'film-outline',
       done: done.clip,
       route: '/clips/new',
@@ -88,6 +96,19 @@ export function computeStartHere(input: {
   ];
   const doneCount = actions.filter((a) => a.done).length;
   return { visible: !local.dismissed && doneCount < DONE_TO_HIDE, doneCount, actions };
+}
+
+/** Title and hint for an action in the player's language. */
+export function startHereCopy(t: TFunction, action: Pick<StartHereAction, 'id' | 'game'>): { title: string; hint: string } {
+  const game = action.game;
+  switch (action.id) {
+    case 'duo':
+      return { title: game ? t('startHere.duoGame', { game }) : t('startHere.duo'), hint: t('startHere.duoHint') };
+    case 'join':
+      return { title: t('startHere.join'), hint: t('startHere.joinHint') };
+    case 'clip':
+      return { title: game ? t('startHere.clipGame', { game }) : t('startHere.clip'), hint: t('startHere.clipHint') };
+  }
 }
 
 /** Screen-reader summary: "Start here. 1 of 3 done." */

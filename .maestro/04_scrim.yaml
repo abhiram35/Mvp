@@ -11,14 +11,16 @@ tags:
 ---
 - runFlow: subflows/login.yaml
 
-# Lobby tab (tab text is "Lobby"/"LOBBY" depending on theme).
-- tapOn: "Lobby"
-# ModeTile accessibilityLabel is "Scrims. <subtitle>" (src/features/lobby/components.tsx).
+# Play tab → Compete section → Scrims card (testID mode-scrims, src/features/lobby/CompeteSection.tsx).
+- tapOn:
+    id: "tab-play"
+- tapOn: "Compete"
 - scrollUntilVisible:
     element:
-      text: "Scrims\\. .*"
+      id: "mode-scrims"
     direction: DOWN
-- tapOn: "Scrims\\. .*"
+- tapOn:
+    id: "mode-scrims"
 
 # ── Board (src/app/scrims/index.tsx) ────────────────────────────────────────
 - extendedWaitUntil:

@@ -3,6 +3,8 @@ import type { BottomTabBarButtonProps } from 'expo-router/js-tabs';
 import { PlatformPressable } from 'expo-router/react-navigation';
 import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
+import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
+import { Badge } from '../../components/ui';
 import { useDesign, useTheme } from '../../theme';
 
 /** Hexagon height (pointy top). */
@@ -31,17 +33,20 @@ function hexPoints(h: number, cx: number, cy: number): string {
 }
 
 /**
- * The raised hexagon PLAY tab (opens the duo finder). Fill is the theme primary; corners
+ * The raised hexagon PLAY tab (opens the Play hub, on the duo finder by default). Fill is the theme primary; corners
  * follow the theme: hard joins for Protocol / Defuse, softened (round line joins) for ink themes.
  */
-export function PlayTabButton({ onPress, onLongPress, accessibilityState, testID, barBg }: BottomTabBarButtonProps & { barBg: string }) {
+export function PlayTabButton({ onPress, onLongPress, accessibilityState, testID, barBg, badge = 0 }: BottomTabBarButtonProps & { barBg: string; badge?: number }) {
   const t = useTheme();
   const d = useDesign();
+  const T = useT();
+  const lang = useLanguage();
   const soft = d.lang.corner === 'soft';
   const focused = !!accessibilityState?.selected;
   const box = SIZE + RING * 2;
   const c = box / 2;
-  const label = t.shape.headingUppercase ? 'PLAY' : 'Play';
+  const title = T('tab.play');
+  const label = t.shape.headingUppercase ? title.toUpperCase() : title;
   return (
     <View style={s.slot} pointerEvents="box-none">
       <Pressable
@@ -49,7 +54,7 @@ export function PlayTabButton({ onPress, onLongPress, accessibilityState, testID
         onLongPress={onLongPress}
         testID={testID}
         accessibilityRole="tab"
-        accessibilityLabel="Play: find a duo"
+        accessibilityLabel={badge > 0 ? T('tab.playInvitesA11y', { count: badge }) : T('tab.playA11y')}
         accessibilityState={{ selected: focused }}
         hitSlop={4}
         // The tab bar is RAISE taller than it looks (transparent strip on top), so the whole
@@ -72,9 +77,19 @@ export function PlayTabButton({ onPress, onLongPress, accessibilityState, testID
               {focused ? <Polygon points={hexPoints(SIZE - 14, c, c)} fill="none" stroke={t.colors.onPrimary} strokeOpacity={0.45} strokeWidth={1.5} strokeLinejoin={soft ? 'round' : 'miter'} /> : null}
             </Svg>
             <Ionicons name="game-controller" size={24} color={t.colors.onPrimary} />
-            <RNText style={[s.label, { color: t.colors.onPrimary, fontFamily: t.fonts.heading, letterSpacing: Math.min(1, t.shape.headingLetterSpacing) }]} numberOfLines={1}>
+            <RNText
+              style={[s.label, { color: t.colors.onPrimary, fontFamily: t.fonts.heading, letterSpacing: Math.min(1, t.shape.headingLetterSpacing) }, scriptTextStyle(lang, 11)]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
               {label}
             </RNText>
+            {badge > 0 ? (
+              <View style={s.badge} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Badge count={badge} />
+              </View>
+            ) : null}
           </>
         )}
       </Pressable>
@@ -101,5 +116,6 @@ const s = StyleSheet.create({
   barButton: { flex: 1 },
   slot: { flex: 1, alignItems: 'center', overflow: 'visible' },
   button: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 11, marginTop: -1 },
+  label: { fontSize: 11, marginTop: -1, maxWidth: SIZE - 8 },
+  badge: { position: 'absolute', top: 2, right: -2 },
 });

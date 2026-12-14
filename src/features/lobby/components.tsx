@@ -7,10 +7,11 @@ import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
 import { Avatar, Badge, Button, Card, GlyphTile, ListRow, Text, type IconName } from '../../components/ui';
+import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
 import { designTokens, ensureContrast, fontSize, makeStyles, spacing, useDesign, useTheme } from '../../theme';
 import type { MemberProfile } from '../chat/useConversation';
 import { useLoop, usePausableLoop, useScreenReaderEnabled } from '../duo/motion';
-import { expiresInLabel, inviteExpiresAt, slotA11yLabel, slotLabel } from '../party/logic';
+import { expiresInLabelT, inviteExpiresAt, slotA11yLabelT, slotLabelT } from '../party/logic';
 import type { IncomingPartyInvite, PartySlot } from '../party/types';
 import { sheetSlotsLeft, tickerA11yLabel, type TickerItem } from './logic';
 
@@ -57,12 +58,13 @@ export function AvatarRing({ uri, name, progress, size = 56 }: { uri: string | n
 export function IconBadgeButton({ icon, count, label, onPress }: { icon: IconName; count: number; label: string; onPress: () => void }) {
   const t = useTheme();
   const s = useStyles();
+  const T = useT();
   const active = count > 0;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={active ? `${label}, ${count} unread` : label}
+      accessibilityLabel={active ? T('common.unreadA11y', { label, count }) : label}
       hitSlop={6}
       style={({ pressed }) => [s.iconButton, pressed && { backgroundColor: t.colors.surfaceRaised }]}
     >
@@ -113,21 +115,23 @@ export function PartySlots({
   const t = useTheme();
   const d = useDesign();
   const s = useStyles();
+  const T = useT();
+  const lang = useLanguage();
   const ready = ensureContrast(t.colors.accent, [t.colors.bg], 4.5);
   return (
     <View style={s.slots}>
       {slots.map((slot, i) => {
-        const label = slotLabel(slot);
+        const label = slotLabelT(T, slot);
         const color =
           slot.kind === 'member' && slot.leader ? d.primaryText : slot.kind === 'member' && slot.member.ready ? ready : t.colors.textMuted;
-        const name = slot.kind === 'member' ? (slot.me ? 'You' : slot.member.display_name) : slot.kind === 'invited' ? slot.invite.display_name : 'Invite';
+        const name = slot.kind === 'member' ? (slot.me ? T('common.you') : slot.member.display_name) : slot.kind === 'invited' ? slot.invite.display_name : T('party.invite');
         return (
           <Pressable
             key={slot.kind === 'member' ? slot.member.profile_id : slot.kind === 'invited' ? slot.invite.id : `empty-${i}`}
             onPress={() => onPressSlot(slot, i)}
             testID={`party-slot-${i}`}
             accessibilityRole="button"
-            accessibilityLabel={slotA11yLabel(slot)}
+            accessibilityLabel={slotA11yLabelT(T, slot)}
             accessibilityState={{ disabled: slot.kind === 'empty' && !canInvite }}
             style={({ pressed }) => [s.slot, pressed && { opacity: 0.7 }]}
           >
@@ -152,7 +156,7 @@ export function PartySlots({
             <Text numberOfLines={1} style={s.slotName}>
               {name}
             </Text>
-            <RNText numberOfLines={1} style={[s.slotStatus, { color }]}>
+            <RNText numberOfLines={1} style={[s.slotStatus, { color }, scriptTextStyle(lang, 10)]}>
               {label || ' '}
             </RNText>
           </Pressable>
@@ -178,21 +182,22 @@ export function InviteBanner({
 }) {
   const t = useTheme();
   const s = useStyles();
-  const name = invite.from.display_name || 'A player';
+  const T = useT();
+  const name = invite.from.display_name || T('party.aPlayer');
   return (
-    <Card accent style={s.banner} accessibilityLabel={`${name} invited you to their party`}>
+    <Card accent style={s.banner} accessibilityLabel={T('party.invitedYou', { name })}>
       <View style={s.bannerTop}>
         <Avatar uri={invite.from.avatar_url} name={name} size={40} backdrop={t.colors.surface} />
         <View style={{ flex: 1 }}>
           <Text variant="strong" numberOfLines={2}>
-            {name} invited you to their party
+            {T('party.invitedYou', { name })}
           </Text>
-          <Text variant="caption">{expiresInLabel(inviteExpiresAt(invite), now)}</Text>
+          <Text variant="caption">{expiresInLabelT(T, inviteExpiresAt(invite), now)}</Text>
         </View>
       </View>
       <View style={s.bannerActions}>
-        <Button title="Decline" size="sm" variant="secondary" onPress={onDecline} loading={busy === 'decline'} disabled={!!busy} backdrop={t.colors.surface} style={{ flex: 1 }} />
-        <Button title="Join" size="sm" icon="enter-outline" onPress={onJoin} loading={busy === 'join'} disabled={!!busy} backdrop={t.colors.surface} style={{ flex: 1 }} />
+        <Button title={T('party.decline')} size="sm" variant="secondary" onPress={onDecline} loading={busy === 'decline'} disabled={!!busy} backdrop={t.colors.surface} style={{ flex: 1 }} />
+        <Button title={T('party.join')} size="sm" icon="enter-outline" onPress={onJoin} loading={busy === 'join'} disabled={!!busy} backdrop={t.colors.surface} style={{ flex: 1 }} />
       </View>
     </Card>
   );
@@ -231,6 +236,7 @@ export function InviteSheet({
   const t = useTheme();
   const s = useStyles();
   const insets = useSafeAreaInsets();
+  const T = useT();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [sent, setSent] = useState<ReadonlySet<string>>(() => new Set());
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
@@ -258,15 +264,15 @@ export function InviteSheet({
   return (
     <Modal visible={visible} transparent animationType={reduced ? 'fade' : 'slide'} onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
       <View style={s.sheetRoot}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={T('common.close')} />
         <View style={[s.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]} accessibilityViewIsModal>
           <View style={s.sheetHeader}>
             <View style={{ flex: 1 }}>
               <Text variant="heading" accessibilityRole="header">
-                Invite to your {t.words.squad}
+                {T('party.sheetTitle', { squad: t.words.squad })}
               </Text>
               <Text variant="caption" style={{ marginTop: 2 }}>
-                {left === 0 ? 'Your party is full.' : `${left} ${left === 1 ? 'slot' : 'slots'} left · invites expire after 1 hour`}
+                {left === 0 ? T('party.sheetFull') : left === 1 ? T('party.sheetSlotOne') : T('party.sheetSlotMany', { n: left })}
               </Text>
             </View>
             <Pressable
@@ -274,7 +280,7 @@ export function InviteSheet({
               testID="invite-sheet-close"
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={T('common.close')}
               style={({ pressed }) => [s.close, pressed && { backgroundColor: t.colors.surfaceRaised }]}
             >
               <Ionicons name="close" size={22} color={t.colors.textMuted} />
@@ -288,10 +294,10 @@ export function InviteSheet({
             ) : friends.length === 0 ? (
               <View style={s.sheetState}>
                 <Text muted style={{ textAlign: 'center' }}>
-                  No friends to invite yet. Add players you&apos;ve played with to invite them here.
+                  {T('party.sheetNoFriends')}
                 </Text>
                 <Button
-                  title="Find friends"
+                  title={T('party.findFriends')}
                   size="sm"
                   variant="secondary"
                   icon="people-outline"
@@ -314,14 +320,14 @@ export function InviteSheet({
                       leading={<Avatar uri={f.avatar_url} name={f.display_name} size={40} backdrop={t.colors.surface} />}
                       trailing={
                         <Button
-                          title={done ? 'Invited' : 'Invite'}
+                          title={done ? T('party.invited') : T('party.invite')}
                           size="sm"
                           variant={done ? 'ghost' : 'primary'}
                           icon={done ? 'checkmark' : 'add'}
                           loading={busyId === f.id}
                           disabled={done || !!busyId || left === 0}
                           backdrop={t.colors.surface}
-                          accessibilityLabel={done ? `${f.display_name} invited` : `Invite ${f.display_name}`}
+                          accessibilityLabel={done ? T('party.invitedNameA11y', { name: f.display_name }) : T('party.inviteNameA11y', { name: f.display_name })}
                           onPress={() => void invite(f)}
                         />
                       }
@@ -343,18 +349,28 @@ export function InviteSheet({
   );
 }
 
-// ── Mode tile ───────────────────────────────────────────────────────────────
-export function ModeTile({ icon, title, subtitle, live, onPress }: { icon: IconName; title: string; subtitle: string; live?: boolean; onPress: () => void }) {
+// ── Mode card ───────────────────────────────────────────────────────────────
+/**
+ * A big full-width card in the Compete section: icon tile, title, one or two lines of subtitle
+ * (Hindi wraps rather than clipping), a chevron. The whole card is one 44pt+ target.
+ */
+export function ModeCard({ icon, title, subtitle, live, onPress, testID }: { icon: IconName; title: string; subtitle: string; live?: boolean; onPress: () => void; testID?: string }) {
+  const t = useTheme();
   const s = useStyles();
+  const T = useT();
+  const lang = useLanguage();
   return (
-    <Card onPress={onPress} style={s.tile} accessibilityLabel={`${title}. ${subtitle}`}>
-      <GlyphTile icon={icon} size={36} tone={live ? 'primary' : 'muted'} />
-      <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit style={s.tileTitle}>
-        {title}
-      </Text>
-      <Text variant="caption" numberOfLines={1} style={s.tileSub}>
-        {subtitle}
-      </Text>
+    <Card onPress={onPress} testID={testID} style={s.modeCard} accessibilityLabel={T('compete.tileA11y', { title, subtitle })}>
+      <GlyphTile icon={icon} size={44} tone={live ? 'primary' : 'muted'} />
+      <View style={{ flex: 1 }}>
+        <Text variant="heading" numberOfLines={2} style={scriptTextStyle(lang, 20)}>
+          {title}
+        </Text>
+        <Text variant="caption" numberOfLines={2} style={[s.tileSub, scriptTextStyle(lang, 12)]}>
+          {subtitle}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={t.colors.textFaint} />
     </Card>
   );
 }
@@ -514,8 +530,7 @@ const useStyles = makeStyles((t) => {
     sheetState: { alignItems: 'center', paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
     rowError: { color: t.colors.danger, paddingHorizontal: spacing.lg, marginTop: -spacing.xs, marginBottom: spacing.sm },
 
-    tile: { flex: 1, padding: spacing.md, minHeight: 112, gap: 2 },
-    tileTitle: { fontSize: fontSize.lg, marginTop: spacing.sm },
+    modeCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 72 },
     tileSub: { color: t.colors.textMuted },
 
     ticker: {

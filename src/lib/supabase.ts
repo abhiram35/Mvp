@@ -22,6 +22,8 @@ export const supabase = createClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
+      // Social sign-in (OAuth) uses PKCE: the redirect carries a one-time code, never a token.
+      flowType: 'pkce',
     },
   },
 );

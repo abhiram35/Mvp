@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds a scratch PostgreSQL DB with Supabase stubs, applies migrations 0001..0019, applies 0019
-# a second time (idempotency), then runs hardening_test.sql. Exits non-zero on any failure.
+# Builds a scratch PostgreSQL DB with Supabase stubs, applies every migration in order (0001..latest), applies the
+# newest one a second time (idempotency), then runs hardening_test.sql (0019, regression on top of the latest schema)
+# and round2_test.sql (0020). Exits non-zero on any failure.
 #   usage: supabase/tests/run.sh            (needs a running local PostgreSQL 16; see below)
 # If PostgreSQL is stopped and you are root:  pg_ctlcluster 16 main start
 set -euo pipefail
@@ -24,8 +25,13 @@ for f in "$MIG"/*.sql; do
   "${PSQL[@]}" -f "$f" 2>&1 | grep -v '^NOTICE\|^psql:.*NOTICE' || true
   [ "${PIPESTATUS[0]}" = "0" ] || { echo "FAILED: $f"; exit 1; }
 done
-echo "== 0019_hardening.sql (second run, idempotency)"
-"${PSQL[@]}" -f "$MIG/0019_hardening.sql"
+NEWEST="$(ls "$MIG"/*.sql | sort | tail -n 1)"
+echo "== $(basename "$NEWEST") (second run, idempotency)"
+"${PSQL[@]}" -f "$NEWEST" 2>&1 | grep -v '^NOTICE\|^psql:.*NOTICE' || true
+[ "${PIPESTATUS[0]}" = "0" ] || { echo "FAILED (second run): $NEWEST"; exit 1; }
 
+# (helpers.sql is pulled in with \ir, relative to the test file.)
 echo "== hardening_test.sql"
 "${PSQL[@]}" -f "$HERE/hardening_test.sql"
+echo "== round2_test.sql"
+"${PSQL[@]}" -f "$HERE/round2_test.sql"

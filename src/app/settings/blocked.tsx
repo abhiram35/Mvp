@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, EmptyState, ErrorState, LoadingState, Screen, Text } from '../../components/ui';
 import { unblockUser } from '../../features/safety/blocks';
+import { PROFILE_CARD_COLUMNS } from '../../lib/profileColumns';
 import { errorMessage, supabase } from '../../lib/supabase';
 import type { Profile } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
@@ -32,7 +33,7 @@ export default function BlockedPlayersScreen() {
       if (ids.length) {
         const { data: p, error: pErr } = await supabase
           .from('profiles')
-          .select('id, username, display_name, avatar_url')
+          .select(PROFILE_CARD_COLUMNS)
           .in('id', ids);
         if (pErr) throw pErr;
         profiles = (p ?? []) as NonNullable<BlockedRow['profile']>[];

@@ -183,7 +183,7 @@ export default function NotificationsScreen() {
             kicker="Inbox zero"
             title="You're all caught up."
             message="Join requests, messages and replies will show up here. Post a clip or a lobby to get things moving."
-            action={<Button title="Find a duo" icon="people" onPress={() => router.push('/squad')} />}
+            action={<Button title="Find a duo" icon="people" onPress={() => router.push('/play?section=duo')} />}
           />
         }
       />

@@ -1,5 +1,6 @@
 // Pure helpers for the Lobby tab: the live ticker, mode tile subtitles, the player bar line and
 // the reputation ring. Tested in __tests__/logic.test.ts.
+import type { TFunction } from '../../lib/i18n/core';
 import type { PlayerStats } from '../../lib/types';
 import { startsIn } from '../scrims/logic';
 import type { Scrim } from '../scrims/types';
@@ -108,6 +109,19 @@ export function modeSubtitles(c: ModeCounts | null): { scrims: string; cups: str
     scrims: scrims == null ? 'Team practice' : scrims === 0 ? 'Post the first' : `${scrims} open`,
     cups: cups == null ? 'Tournaments' : cups === 0 ? 'Upcoming cups' : `${cups} live`,
     lobbies: lobbies == null ? 'Join a group' : lobbies === 0 ? 'Host one' : `${lobbies} open`,
+  };
+}
+
+/** Same as modeSubtitles, in the player's language (counts stay numbers; static copy comes from the dictionary). */
+export function modeSubtitlesT(t: TFunction, c: ModeCounts | null): { scrims: string; cups: string; lobbies: string } {
+  const n = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const scrims = n(c?.scrims);
+  const cups = n(c?.cups);
+  const lobbies = n(c?.lobbies);
+  return {
+    scrims: scrims == null ? t('compete.scrimsNone') : scrims === 0 ? t('compete.scrimsZero') : t('compete.scrimsCount', { n: scrims }),
+    cups: cups == null ? t('compete.cupsNone') : cups === 0 ? t('compete.cupsZero') : t('compete.cupsCount', { n: cups }),
+    lobbies: lobbies == null ? t('compete.lobbiesNone') : lobbies === 0 ? t('compete.lobbiesZero') : t('compete.lobbiesCount', { n: lobbies }),
   };
 }
 

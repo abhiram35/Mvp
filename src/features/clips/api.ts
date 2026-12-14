@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, Share } from 'react-native';
 import { useLatestRef, useOnReconnect } from '../../lib/hooks';
+import { loadPage, type Page, type PageToken, type PagedSource } from '../../lib/paging';
+import { PROFILE_CARD_COLUMNS } from '../../lib/profileColumns';
 import { errorMessage, supabase } from '../../lib/supabase';
 import { useUserId } from '../../providers/AuthProvider';
 import { useBlockedIds } from '../safety/blocks';
@@ -11,7 +13,7 @@ import type { Clip, ClipAuthor, ClipComment, ClipFeed, ClipGgResult, ClipPlatfor
 
 export const CLIP_PAGE_SIZE = 10;
 const COMMENTS_LIMIT = 200;
-const AUTHOR_SELECT = 'author:profiles!author_id(id, username, display_name, avatar_url)';
+const AUTHOR_SELECT = `author:profiles!author_id(${PROFILE_CARD_COLUMNS})`;
 
 /** Readable copy for any clip / comment / party error. */
 export function clipErrorMessage(err: unknown): string {
@@ -212,24 +214,39 @@ export async function toggleClipGg(clip: Pick<Clip, 'id' | 'my_gg' | 'gg_count'>
 
 // ── Feed ────────────────────────────────────────────────────────────────────
 
-/**
- * One page of a feed. `asOf` is the feed's snapshot (ISO time of the last refresh): the server
- * only returns clips created by then and ranks For you relative to it, so offset pages stay
- * consistent while the feed is scrolled.
- */
-export async function fetchClipFeed(
-  feed: ClipFeed,
-  offset: number,
-  gameId: string | null = null,
-  limit = CLIP_PAGE_SIZE,
-  asOf?: string,
-): Promise<Clip[]> {
-  const args: Record<string, unknown> = { p_feed: feed, p_game_id: gameId, p_limit: limit, p_offset: offset };
-  if (asOf) args.p_as_of = asOf;
-  const { data, error } = await supabase.rpc('get_clip_feed', args);
-  if (error) throw error;
-  const rows = Array.isArray(data) ? data : data == null ? [] : [data];
+function normaliseClipRows(rows: unknown[]): Clip[] {
   return rows.map((r) => normaliseClip(r)).filter((c): c is Clip => !!c);
+}
+
+/**
+ * Where a feed's pages come from: `get_clip_feed_page` (cursor, migration 0020) with the old
+ * `get_clip_feed` (offset) as a fallback while 0020 is not deployed. `asOf` only applies to the
+ * offset fallback: it is the feed's snapshot (ISO time of the last refresh), so offset pages stay
+ * consistent while the feed is scrolled. Cursor pages are consistent by construction.
+ */
+export function clipFeedSource(feed: ClipFeed, gameId: string | null = null, limit = CLIP_PAGE_SIZE, asOf?: string): PagedSource<Clip> {
+  return {
+    name: 'get_clip_feed_page',
+    pageSize: limit,
+    cursor: async (cursor) => {
+      const { data, error } = await supabase.rpc('get_clip_feed_page', { p_feed: feed, p_game_id: gameId, p_limit: limit, p_cursor: cursor });
+      if (error) throw error;
+      return data;
+    },
+    offset: async (offset) => {
+      const args: Record<string, unknown> = { p_feed: feed, p_game_id: gameId, p_limit: limit, p_offset: offset };
+      if (asOf) args.p_as_of = asOf;
+      const { data, error } = await supabase.rpc('get_clip_feed', args);
+      if (error) throw error;
+      return normaliseClipRows(Array.isArray(data) ? data : data == null ? [] : [data]);
+    },
+    mapItems: normaliseClipRows,
+  };
+}
+
+/** One page of a feed; `token` null = first page. */
+export function fetchClipFeedPage(feed: ClipFeed, token: PageToken | null, gameId: string | null = null, limit = CLIP_PAGE_SIZE, asOf?: string): Promise<Page<Clip>> {
+  return loadPage(clipFeedSource(feed, gameId, limit, asOf), token);
 }
 
 interface FeedState {
@@ -241,17 +258,18 @@ interface FeedState {
   error: string | null;
   /** A load-more failure (the list stays; shown as a small notice). */
   moreError: string | null;
-  /** Snapshot time sent as p_as_of (taken at the last initial load / refresh). */
+  /** Snapshot time for the offset fallback (taken at the last initial load / refresh). */
   asOf: string;
-  /** Server rows consumed so far (the next p_offset; not clips.length, which is deduped). */
-  offset: number;
+  /** Where the next page starts (server cursor, or offset in fallback mode); null = end of feed. */
+  next: PageToken | null;
 }
 
-const INITIAL: FeedState = { clips: [], loading: true, refreshing: false, loadingMore: false, hasMore: true, error: null, moreError: null, asOf: '', offset: 0 };
+const INITIAL: FeedState = { clips: [], loading: true, refreshing: false, loadingMore: false, hasMore: true, error: null, moreError: null, asOf: '', next: null };
 
 /**
- * One feed tab, paged by offset against a fixed snapshot (see fetchClipFeed). Blocked authors
- * and clips deleted here are filtered out; pages that add nothing visible are skipped over.
+ * One feed tab, paged by the server's cursor (offset against a snapshot as a fallback, see
+ * clipFeedSource). Blocked authors and clips deleted here are filtered out; pages that add nothing
+ * visible are skipped over. Pull-to-refresh starts again from the first page.
  */
 export function useClipFeed(feed: ClipFeed, gameId: string | null = null) {
   const [state, setState] = useState<FeedState>(INITIAL);
@@ -268,10 +286,10 @@ export function useClipFeed(feed: ClipFeed, gameId: string | null = null) {
       // A load-more in flight is superseded (its result is dropped), so clear its spinner.
       setState((s) => (mode === 'refresh' ? { ...s, refreshing: true, loadingMore: false, moreError: null } : { ...INITIAL }));
       try {
-        const page = await fetchClipFeed(feed, 0, gameId, CLIP_PAGE_SIZE, asOf);
+        const page = await fetchClipFeedPage(feed, null, gameId, CLIP_PAGE_SIZE, asOf);
         if (id !== requestId.current) return;
-        clearOverrides(page.map((c) => c.id));
-        setState({ ...INITIAL, loading: false, clips: page, hasMore: page.length >= CLIP_PAGE_SIZE, asOf, offset: page.length });
+        clearOverrides(page.items.map((c) => c.id));
+        setState({ ...INITIAL, loading: false, clips: page.items, hasMore: page.next !== null, asOf, next: page.next });
       } catch (e) {
         if (id !== requestId.current) return;
         setState((s) => ({
@@ -293,28 +311,29 @@ export function useClipFeed(feed: ClipFeed, gameId: string | null = null) {
 
   const loadMore = useCallback(async () => {
     const s = stateRef.current;
-    if (s.loading || s.refreshing || s.loadingMore || !s.hasMore || s.error) return;
+    if (s.loading || s.refreshing || s.loadingMore || !s.hasMore || s.error || !s.next) return;
     const id = requestId.current;
     setState((p) => ({ ...p, loadingMore: true, moreError: null }));
     let items = s.clips;
-    let offset = s.offset;
+    let next: PageToken | null = s.next;
     try {
-      for (let empty = 0; ; empty++) {
-        const page = await fetchClipFeed(feed, offset, gameId, CLIP_PAGE_SIZE, s.asOf || undefined);
+      for (let empty = 0; next; empty++) {
+        const page = await fetchClipFeedPage(feed, next, gameId, CLIP_PAGE_SIZE, s.asOf || undefined);
         if (id !== requestId.current) return;
-        const merged = mergeFeedPage(items, page, CLIP_PAGE_SIZE, hiddenRef.current);
+        const merged = mergeFeedPage(items, page.items, CLIP_PAGE_SIZE, hiddenRef.current);
         items = merged.items;
-        offset += page.length;
-        const outcome = feedPageOutcome(merged, empty);
+        next = page.next;
+        const outcome = feedPageOutcome({ added: merged.added, serverEnd: page.next === null }, empty);
         if (outcome !== 'continue') {
-          setState((p) => ({ ...p, loadingMore: false, clips: items, offset, hasMore: outcome === 'done' }));
+          setState((p) => ({ ...p, loadingMore: false, clips: items, next, hasMore: outcome === 'done' && next !== null }));
           return;
         }
       }
+      setState((p) => ({ ...p, loadingMore: false, clips: items, next: null, hasMore: false }));
     } catch (e) {
       if (id !== requestId.current) return;
       // Keep what the skipped-over pages brought, so a retry continues from there.
-      setState((p) => ({ ...p, loadingMore: false, clips: items, offset, moreError: clipErrorMessage(e) }));
+      setState((p) => ({ ...p, loadingMore: false, clips: items, next, moreError: clipErrorMessage(e) }));
     }
   }, [feed, gameId, stateRef, hiddenRef]);
 

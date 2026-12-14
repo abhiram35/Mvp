@@ -12,7 +12,7 @@ describe('computeStartHere', () => {
     expect(s.doneCount).toBe(0);
     expect(s.actions.map((a) => a.id)).toEqual(['duo', 'join', 'clip']);
     expect(s.actions[0].title).toBe('Find a duo for VALORANT');
-    expect(s.actions[0].route).toBe('/squad');
+    expect(s.actions[0].route).toBe('/play?section=duo');
     expect(s.actions[1].title).toBe('Join an open scrim or lobby');
     expect(s.actions[1].route).toBe('/lfg');
     expect(s.actions[2].title).toBe('Post your first VALORANT clip');

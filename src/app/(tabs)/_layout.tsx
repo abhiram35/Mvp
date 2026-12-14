@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router/js-tabs';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text as RNText, View } from 'react-native';
 import type { IconName } from '../../components/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BAR_HEIGHT, BarTabButton, PLAY_RAISE, PlayTabButton } from '../../features/lobby/PlayTabButton';
+import { tabTestId } from '../../features/lobby/playRoutes';
+import { usePendingPartyInvites } from '../../features/lobby/usePlayBadge';
 import { BannedBanner, BannedBannerHost } from '../../features/moderation/BannedBanner';
+import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
 import { ensureContrast, mixHex, useDesign, useTheme } from '../../theme';
 
 /**
@@ -29,16 +32,45 @@ function TabIcon({ name, focused, color }: { name: string; focused: boolean; col
   );
 }
 
+/**
+ * Tab label: one line that shrinks a little instead of clipping (Hindi labels are wider and
+ * taller, and system font scaling can enlarge them). Devanagari gets no letter-spacing.
+ */
+function TabLabel({ text, color }: { text: string; color: string }) {
+  const t = useTheme();
+  const lang = useLanguage();
+  return (
+    <RNText
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.75}
+      maxFontSizeMultiplier={1.3}
+      style={[
+        { color, fontFamily: t.fonts.heading, fontSize: 12, letterSpacing: t.shape.headingLetterSpacing, marginTop: 2, textAlign: 'center', maxWidth: '100%' },
+        scriptTextStyle(lang, 12),
+      ]}
+    >
+      {text}
+    </RNText>
+  );
+}
+
 export default function TabsLayout() {
   const t = useTheme();
   const d = useDesign();
+  const T = useT();
   const insets = useSafeAreaInsets();
+  const partyInvites = usePendingPartyInvites();
   // Protocol keeps its navy command bar; other themes sit the bar one tone below the page.
   const onPanelBar = t.id === 'protocol';
   const barBg = onPanelBar ? t.colors.panel : t.dark ? d.surface.sunken : d.surface.raised;
   const active = onPanelBar ? t.colors.onPanel : t.colors.text;
   const inactive = onPanelBar ? ensureContrast(mixHex(t.colors.onPanel, t.colors.panel, 0.4), [t.colors.panel], 4.5) : ensureContrast(t.colors.textMuted, [barBg], 4.5);
   const label = (text: string) => (t.shape.headingUppercase ? text.toUpperCase() : text);
+  const tabLabel = (text: string) =>
+    function TabLabelRenderer({ color }: { color: unknown }) {
+      return <TabLabel text={label(text)} color={String(color)} />;
+    };
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
       {/* Banned players see this above every tab (renders nothing otherwise). It pads the top
@@ -81,39 +113,42 @@ export default function TabsLayout() {
             tabBarButton: (props) => <BarTabButton {...props} />,
             tabBarActiveTintColor: active,
             tabBarInactiveTintColor: inactive,
-            tabBarLabelStyle: { fontFamily: t.fonts.heading, fontSize: 12, letterSpacing: t.shape.headingLetterSpacing, marginTop: 2 },
             tabBarIconStyle: { marginTop: 2 },
           }}
         >
-          {/* Clips feed (opens first) — owned by the Clips engineer */}
+          {/* Clips feed (opens first) */}
           <Tabs.Screen
             name="index"
-            options={{ tabBarButtonTestID: 'tab-index', title: label('Clips'), tabBarIcon: ({ color, focused }) => <TabIcon name="film" focused={focused} color={String(color)} /> }}
+            options={{ tabBarButtonTestID: tabTestId('index'), title: label(T('tab.clips')), tabBarLabel: tabLabel(T('tab.clips')), tabBarIcon: ({ color, focused }) => <TabIcon name="film" focused={focused} color={String(color)} /> }}
           />
-          {/* Game Lobby: player bar, party slots, find a duo, modes, live ticker */}
+          {/* PLAY hub: Lobby (party) · Duo finder · Compete (scrims, cups, lobbies, teams), behind a raised hexagon button */}
           <Tabs.Screen
-            name="lobby"
-            options={{ tabBarButtonTestID: 'tab-lobby', title: label('Lobby'), tabBarIcon: ({ color, focused }) => <TabIcon name="game-controller" focused={focused} color={String(color)} /> }}
-          />
-          {/* PLAY: the duo finder, behind a raised hexagon button */}
-          <Tabs.Screen
-            name="squad"
+            name="play"
             options={{
-              title: label('Play'),
-              tabBarButtonTestID: 'tab-squad',
-              tabBarAccessibilityLabel: 'Play: find a duo',
-              tabBarButton: (props) => <PlayTabButton {...props} barBg={barBg} />,
+              title: label(T('tab.play')),
+              tabBarButtonTestID: tabTestId('play'),
+              tabBarAccessibilityLabel: partyInvites > 0 ? T('tab.playInvitesA11y', { count: partyInvites }) : T('tab.playA11y'),
+              tabBarButton: (props) => <PlayTabButton {...props} barBg={barBg} badge={partyInvites} />,
             }}
           />
-          {/* Community: takes (opinions) and questions — "Hub" in the bar */}
+          {/* Community: takes (opinions) and questions; the theme can rename it (Scrolls) */}
           <Tabs.Screen
             name="community"
-            options={{ tabBarButtonTestID: 'tab-community', title: label('Hub'), tabBarIcon: ({ color, focused }) => <TabIcon name="newspaper" focused={focused} color={String(color)} /> }}
+            options={{
+              tabBarButtonTestID: tabTestId('community'),
+              title: label(T('tab.community', { community: t.words.community })),
+              tabBarLabel: tabLabel(T('tab.community', { community: t.words.community })),
+              tabBarIcon: ({ color, focused }) => <TabIcon name="newspaper" focused={focused} color={String(color)} />,
+            }}
           />
           <Tabs.Screen
             name="profile"
-            options={{ tabBarButtonTestID: 'tab-profile', title: label('Me'), tabBarIcon: ({ color, focused }) => <TabIcon name="person-circle" focused={focused} color={String(color)} /> }}
+            options={{ tabBarButtonTestID: tabTestId('profile'), title: label(T('tab.me')), tabBarLabel: tabLabel(T('tab.me')), tabBarIcon: ({ color, focused }) => <TabIcon name="person-circle" focused={focused} color={String(color)} /> }}
           />
+          {/* Old tab routes, kept as hidden redirects into the Play hub (deep links, notifications, e2e). */}
+          <Tabs.Screen name="lobby" options={{ href: null }} />
+          <Tabs.Screen name="squad" options={{ href: null }} />
+          <Tabs.Screen name="duo" options={{ href: null }} />
         </Tabs>
       </BannedBannerHost>
     </View>

@@ -34,7 +34,7 @@ export default function ChatsScreen() {
     <Screen padded={false} edges={['top', 'bottom']}>
       <View style={s.header}>
         <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/lobby'))}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/play?section=lobby'))}
           accessibilityRole="button"
           accessibilityLabel="Back"
           hitSlop={8}
@@ -90,7 +90,7 @@ export default function ChatsScreen() {
               title="No chats yet"
               message={`No chats yet — find a ${t.words.squad} or message a player`}
               action={
-                <Button title={`Find a ${t.words.squad}`} icon="people" onPress={() => router.push('/squad')} />
+                <Button title={`Find a ${t.words.squad}`} icon="people" onPress={() => router.push('/play?section=duo')} />
               }
             />
           }

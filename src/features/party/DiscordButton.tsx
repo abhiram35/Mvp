@@ -3,24 +3,25 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Button, Text, TextField } from '../../components/ui';
+import { t as translate, useT } from '../../lib/i18n';
 import { safeOpenUrl } from '../../lib/links';
-import { spacing } from '../../theme';
+import { spacing, useTheme } from '../../theme';
 import { DISCORD_LINK_MAX, isOpenableDiscordUrl, validateDiscordInvite } from './discord';
 
 /** Opens a Discord invite; tells the player when it can't be opened. */
 export async function openDiscordInvite(url: string | null | undefined): Promise<void> {
   if (!isOpenableDiscordUrl(url)) {
-    Alert.alert("Can't open that link", 'Only Discord invite links (https://discord.gg/…) can be opened.');
+    Alert.alert(translate('party.discord.cantOpenTitle'), translate('party.discord.cantOpenBody'));
     return;
   }
   if (!(await safeOpenUrl(url, { hosts: ['discord.gg', 'discord.com'] }))) {
-    Alert.alert("Couldn't open Discord", 'Check that you have Discord or a browser installed and try again.');
+    Alert.alert(translate('party.discord.failTitle'), translate('party.discord.failBody'));
   }
 }
 
 export function OpenInDiscordButton({
   url,
-  label = 'Open in Discord',
+  label,
   size = 'md',
   variant = 'secondary',
   subject,
@@ -32,15 +33,17 @@ export function OpenInDiscordButton({
   /** Who / what the link is for, for the screen-reader label ("Open Ava's Discord"). */
   subject?: string;
 }) {
+  const T = useT();
   if (!isOpenableDiscordUrl(url)) return null;
+  const text = label ?? T('party.discord.openAs');
   return (
     <Button
-      title={label}
+      title={text}
       icon="logo-discord"
       variant={variant}
       size={size}
       onPress={() => void openDiscordInvite(url)}
-      accessibilityLabel={subject ? `${label}: ${subject}. Opens Discord.` : `${label}. Opens Discord.`}
+      accessibilityLabel={subject ? T('party.discord.opensSubjectA11y', { label: text, subject }) : T('party.discord.opensA11y', { label: text })}
     />
   );
 }
@@ -52,12 +55,14 @@ export function OpenInDiscordButton({
 export function DiscordLinkEditor({
   current,
   onSave,
-  helper = 'Your squad gets an Open in Discord button.',
+  helper,
 }: {
   current: string | null | undefined;
   onSave: (url: string | null) => Promise<void>;
   helper?: string;
 }) {
+  const T = useT();
+  const th = useTheme();
   const [value, setValue] = useState(current ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -81,7 +86,7 @@ export function DiscordLinkEditor({
       setValue(next ?? '');
       setSaved(true);
     } catch (e) {
-      setError((e as { message?: string })?.message || "Couldn't save the link. Try again.");
+      setError((e as { message?: string })?.message || T('party.discord.saveFail'));
     } finally {
       setBusy(false);
     }
@@ -90,7 +95,7 @@ export function DiscordLinkEditor({
   return (
     <View>
       <TextField
-        label="Discord invite link"
+        label={T('party.discord.fieldLabel')}
         value={value}
         onChangeText={(v) => {
           setValue(v);
@@ -103,14 +108,14 @@ export function DiscordLinkEditor({
         keyboardType="url"
         maxLength={DISCORD_LINK_MAX}
         error={error}
-        hint={helper}
-        accessibilityLabel="Discord invite link"
-        accessibilityHint="Paste a discord.gg or discord.com/invite link"
+        hint={helper ?? T('party.discord.helper', { squad: th.words.squad })}
+        accessibilityLabel={T('party.discord.fieldLabel')}
+        accessibilityHint={T('party.discord.fieldHint')}
       />
-      <Button title={busy ? 'Saving…' : value.trim() ? 'Save link' : 'Clear link'} variant="secondary" size="sm" onPress={() => void save()} loading={busy} />
+      <Button title={busy ? T('party.discord.saving') : value.trim() ? T('party.discord.save') : T('party.discord.clear')} variant="secondary" size="sm" onPress={() => void save()} loading={busy} />
       {saved ? (
         <Text variant="caption" accessibilityLiveRegion="polite" style={{ marginTop: spacing.xs }}>
-          Saved.
+          {T('party.discord.saved')}
         </Text>
       ) : null}
     </View>

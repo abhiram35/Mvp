@@ -36,9 +36,14 @@ export function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID_RE.test(value);
 }
 
-/** Only our own app schemes may receive the result. */
-export function isAllowedRedirect(url: unknown): url is string {
-  return typeof url === 'string' && url.length <= 500 && /^(vinq|exp|exps):\/\/[^\s]*$/.test(url);
+/**
+ * Only our own app scheme (vinq://) may receive the result in production.
+ * exp:// and exps:// (Expo Go / dev server) are accepted ONLY when `allowExpo` is true; steam-link sets it
+ * from the STEAM_ALLOW_EXPO_REDIRECTS === 'true' secret, which stays unset in production.
+ */
+export function isAllowedRedirect(url: unknown, allowExpo = false): url is string {
+  if (typeof url !== 'string' || url.length > 500) return false;
+  return (allowExpo ? /^(vinq|exp|exps):\/\/[^\s]*$/ : /^vinq:\/\/[^\s]*$/).test(url);
 }
 
 /** The exact return_to we send to Steam and expect back. */

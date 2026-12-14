@@ -1,5 +1,6 @@
 // Pure party logic (no Supabase / React): parsing get_my_party, building the five squad slots,
 // who may do what, and friendly error text. Tested in __tests__/logic.test.ts.
+import type { TFunction } from '../../lib/i18n/core';
 import { friendlyServerCode } from '../../lib/serverErrors';
 import { validateDiscordInvite } from './discord';
 import type { MemberProfile } from '../chat/useConversation';
@@ -151,6 +152,45 @@ export function slotA11yLabel(slot: PartySlot): string {
     default:
       return 'Empty slot. Invite a friend';
   }
+}
+
+/** slotLabel in the player's language. */
+export function slotLabelT(t: TFunction, slot: PartySlot): string {
+  switch (slot.kind) {
+    case 'member':
+      if (slot.leader) return t('party.slot.leader');
+      if (slot.member.ready) return t('party.slot.ready');
+      return slot.me && !slot.leader && !slot.member.joined_at ? t('party.slot.you') : t('party.slot.inParty');
+    case 'invited':
+      return t('party.slot.invited');
+    default:
+      return '';
+  }
+}
+
+/** slotA11yLabel in the player's language. */
+export function slotA11yLabelT(t: TFunction, slot: PartySlot): string {
+  switch (slot.kind) {
+    case 'member': {
+      const who = slot.me ? t('party.slotA11y.you', { name: slot.member.display_name }) : slot.member.display_name;
+      const parts = [who];
+      if (slot.leader) parts.push(t('party.slotA11y.leader'));
+      parts.push(slot.member.ready ? t('party.slotA11y.ready') : slot.leader ? t('party.slotA11y.notReady') : t('party.slotA11y.inPartyNotReady'));
+      return parts.join(', ');
+    }
+    case 'invited':
+      return t('party.slotA11y.invited', { name: slot.invite.display_name });
+    default:
+      return t('party.slotA11y.empty');
+  }
+}
+
+/** expiresInLabel in the player's language. */
+export function expiresInLabelT(t: TFunction, expiresAt: number, now: number): string {
+  const mins = Math.ceil((expiresAt - now) / 60_000);
+  if (mins <= 1) return t('party.expiresMin', { n: 1 });
+  if (mins >= 60) return t('party.expiresHour');
+  return t('party.expiresMin', { n: mins });
 }
 
 /** Friends who can still be invited (not already a member or invited), in the given order. */

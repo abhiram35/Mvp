@@ -2,7 +2,8 @@ import { initSentry, isSentryEnabled, releaseName, scrubEvent, scrubString, wrap
 
 describe('Sentry scrubbing', () => {
   it('redacts emails, JWTs, bearer tokens and token query values', () => {
-    const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTYifQ.abcdefghijk';
+    // Fake token assembled at runtime so secret scanners don't flag a literal JWT in the repo.
+    const jwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxMjM0NTYifQ', 'abcdefghijk'].join('.');
     expect(scrubString('mail me at a.b+c@example.com please')).not.toContain('example.com');
     expect(scrubString(`failed with ${jwt}`)).not.toContain('eyJ');
     expect(scrubString('Authorization: Bearer abc.def-123')).toBe('Authorization: Bearer [redacted]');

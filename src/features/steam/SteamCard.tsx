@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, Text } from '../../components/ui';
 import { useLatestRef } from '../../lib/hooks';
+import { safeOpenUrl } from '../../lib/links';
 import type { SteamAccount } from '../../lib/types';
 import { errorMessage } from '../../lib/supabase';
 import { makeStyles, spacing, useTheme } from '../../theme';
@@ -121,7 +122,9 @@ export function SteamCard({
     });
 
   const openProfile = (url: string) => {
-    Linking.openURL(url).catch(() => Alert.alert('Steam', "Couldn't open the Steam profile."));
+    void safeOpenUrl(url, { hosts: ['steamcommunity.com'] }).then((ok) => {
+      if (!ok) Alert.alert('Steam', "Couldn't open the Steam profile.");
+    });
   };
 
   if (!account && loadError) {

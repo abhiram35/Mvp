@@ -144,7 +144,18 @@ export function TournamentsTab({ gameId, header }: { gameId: string | null; head
           <ErrorState message={list.error} onRetry={() => void list.reload()} />
         ) : (
           <View style={{ minHeight: 240 }}>
-            <EmptyState icon="trophy-outline" title="No tournaments yet" message={isOrganiser ? 'Host the first one.' : 'Verified organisers host free, streamed tournaments here.'} />
+            <EmptyState
+              icon="trophy-outline"
+              title="No tournaments yet"
+              message={isOrganiser ? 'Host the first one.' : 'Verified organisers host free, streamed tournaments here.'}
+              action={
+                isOrganiser ? (
+                  <Button title="Host a tournament" icon="add" onPress={() => router.push('/tournaments/new')} />
+                ) : (
+                  <Button title="Apply to host" icon="ribbon-outline" variant="secondary" onPress={() => router.push('/organisers/apply')} />
+                )
+              }
+            />
           </View>
         )
       }

@@ -2,7 +2,7 @@
 // counters (gg_count, comment_count) are maintained by the server.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, Share } from 'react-native';
-import { useLatestRef } from '../../lib/hooks';
+import { useLatestRef, useOnReconnect } from '../../lib/hooks';
 import { errorMessage, supabase } from '../../lib/supabase';
 import { useUserId } from '../../providers/AuthProvider';
 import { useBlockedIds } from '../safety/blocks';
@@ -322,6 +322,11 @@ export function useClipFeed(feed: ClipFeed, gameId: string | null = null) {
     () => state.clips.filter((c) => !blockedIds.has(c.author_id) && !deleted.has(c.id)),
     [state.clips, blockedIds, deleted],
   );
+
+  // Back online after a failed first load: try again without a tap.
+  useOnReconnect(() => {
+    if (stateRef.current.error && stateRef.current.clips.length === 0) void loadFirst('initial');
+  });
 
   return {
     ...state,

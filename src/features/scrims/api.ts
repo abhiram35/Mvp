@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage, supabase } from '../../lib/supabase';
 import type { Region } from '../../lib/types';
 import type { Scrim, ScrimFormat, ScrimReport, ScrimRequest, ScrimStatus, Team, TeamInvite, TeamMember, TeamRole, TeamStats } from './types';
+import { useOnReconnect } from '../../lib/hooks';
 
 const TEAM_FIELDS = 'id, game_id, name, tag, region, captain_id, created_at';
 const PROFILE_FIELDS = 'id, username, display_name, avatar_url';
@@ -240,6 +241,11 @@ export function useLoader<T>(load: () => Promise<T>, key: string) {
       },
     );
   }, [key]);
+
+  // Back online after a failed load: try again without a tap.
+  useOnReconnect(() => {
+    if (error) void run('silent');
+  });
 
   const first = useRef(true);
   useFocusEffect(

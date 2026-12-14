@@ -1,11 +1,12 @@
 // Shared actions for clip pages (feed + single clip): play, GG, share, squad up, delete.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Alert } from 'react-native';
 import { useLatestRef } from '../../lib/hooks';
 import { PAUSED_MESSAGE } from '../../lib/supabase';
 import { useMyStatus } from '../moderation/useMyStatus';
 import { fetchMyParty } from '../party/api';
+import { logPartyCreated } from '../telemetry';
 import { nextSentExpiry, reconcileSentInvites } from '../party/logic';
 import { INVITE_TTL_MS } from '../party/types';
 import { useTheme } from '../../theme';
@@ -13,6 +14,9 @@ import { clipErrorMessage, deleteClip, inviteToParty, shareClip, toggleClipGg } 
 import { firstName, PLATFORM_LABELS } from './logic';
 import type { ToastMessage } from './Toast';
 import type { Clip } from './types';
+import { safeOpenUrl } from '../../lib/links';
+
+const CLIP_HOSTS = ['youtube.com', 'youtu.be', 'twitch.tv', 'medal.tv'];
 
 export type SquadUpState = 'sending' | 'sent';
 
@@ -63,9 +67,8 @@ export function useClipActions(toast: (m: ToastMessage) => void, opts: { onDelet
 
   const play = useCallback(
     async (clip: Clip) => {
-      try {
-        await Linking.openURL(clip.url);
-      } catch {
+      const opened = await safeOpenUrl(clip.url, { hosts: CLIP_HOSTS });
+      if (!opened) {
         toast({ text: `Couldn't open ${PLATFORM_LABELS[clip.platform]}. Check that the link still works.`, tone: 'error' });
       }
     },
@@ -115,7 +118,13 @@ export function useClipActions(toast: (m: ToastMessage) => void, opts: { onDelet
         });
       setSendingFor(true);
       try {
+        // Inviting while solo creates my party: that is the funnel's party_created moment.
+        const creating = await fetchMyParty().then(
+          (party) => party === null,
+          () => false,
+        );
         await inviteToParty(authorId);
+        if (creating) logPartyCreated();
         setSent((s) => ({ ...s, [authorId]: Date.now() + INVITE_TTL_MS }));
         setSendingFor(false);
         toast({ text: `Invite sent to ${firstName(clip.author.display_name, 24)}. They'll find it in their Lobby.`, icon: 'people' });

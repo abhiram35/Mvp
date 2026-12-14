@@ -100,6 +100,7 @@ export default function BlockedPlayersScreen() {
               </View>
               <Button
                 title="Unblock"
+                testID={`unblock-${item.blocked_id}`}
                 size="sm"
                 variant="secondary"
                 loading={busyId === item.blocked_id}

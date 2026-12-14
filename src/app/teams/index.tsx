@@ -92,7 +92,9 @@ export default function MyTeamsScreen() {
           </Text>
           {teams.length === 0 ? (
             <View style={{ minHeight: 220 }}>
-              <EmptyState icon="shield-half-outline" title="No team yet" message="Create a team for VALORANT or CS2 and invite your friends. You can be on one team per game." />
+              <EmptyState icon="shield-half-outline" title="No team yet" message="Create a team for VALORANT or CS2 and invite your friends. You can be on one team per game."
+                action={<Button title="Create a team" icon="add" onPress={() => router.push('/teams/new')} />}
+              />
             </View>
           ) : (
             teams.map((m) => (

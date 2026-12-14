@@ -19,7 +19,11 @@ import {
 import { expiresIn, isExpired, LFG_LIMITS, regionLabel, timeAgo } from '../../features/lfg/format';
 import { BannedBanner } from '../../features/moderation/BannedBanner';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
+import { OpenInDiscordButton } from '../../features/party/DiscordButton';
+import { extractDiscordInvite, stripDiscordInvite } from '../../features/party/discord';
+import { usePlayerStats } from '../../features/reputation/api';
 import { RateSquadButton } from '../../features/reputation/RateSquadButton';
+import { TrustStrip } from '../../features/reputation/TrustStrip';
 import { useBlockedIds } from '../../features/safety/blocks';
 import { openDm, openReport } from '../../lib/actions';
 import { errorMessage } from '../../lib/supabase';
@@ -52,6 +56,12 @@ function Fact({ icon, label, value, highlight }: { icon: IconName; label: string
       </View>
     </View>
   );
+}
+
+/** The host's good-teammate score + level (stats load on their own; nothing shows until they do). */
+function HostTrust({ authorId }: { authorId: string }) {
+  const { stats } = usePlayerStats(authorId);
+  return <TrustStrip stats={stats} />;
 }
 
 function statusStyle(t: AppTheme, status: RequestStatus): { label: string; color: string; icon: IconName } {
@@ -472,6 +482,8 @@ export default function LfgPostScreen() {
     const expired = isExpired(post);
     const joinable = post.status === 'open' && !expired;
     const authorName = post.author?.display_name || post.author?.username || 'Player';
+    const discordInvite = extractDiscordInvite(post.description);
+    const description = stripDiscordInvite(post.description);
 
     let banner: { text: string; icon: IconName } | null = null;
     if (post.status === 'closed') banner = { text: 'This post is closed.', icon: 'lock-closed-outline' };
@@ -516,12 +528,17 @@ export default function LfgPostScreen() {
           <PanelFrame />
         </Card>
 
-        {post.description ? (
+        {post.description || discordInvite ? (
           <View style={styles.section}>
             <Text variant="heading" accessibilityRole="header">
               Details
             </Text>
-            <Text style={styles.description}>{post.description}</Text>
+            {description ? <Text style={styles.description}>{description}</Text> : null}
+            {discordInvite ? (
+              <View style={{ marginTop: spacing.md }}>
+                <OpenInDiscordButton url={discordInvite} subject={`${authorName}'s lobby`} />
+              </View>
+            ) : null}
           </View>
         ) : null}
 
@@ -542,6 +559,7 @@ export default function LfgPostScreen() {
                 {isAuthor ? ' (you)' : ''}
               </Text>
               <Text variant="caption">@{post.author?.username ?? 'unknown'}</Text>
+              <HostTrust authorId={post.author_id} />
             </View>
             <Ionicons name="chevron-forward" size={18} color={t.colors.textFaint} />
           </Pressable>

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { fontSize, spacing, useTheme, type AppTheme } from '../../theme';
+import { captureException } from '../../lib/sentry';
 import { reportError } from './reportError';
 
 /**
@@ -101,6 +102,7 @@ export class GGErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    captureException(error);
     reportError(error, {
       isFatal: false,
       context: { source: 'error_boundary', boundary: this.props.name ?? 'root', componentStack: (info.componentStack ?? '').slice(0, 1500) },

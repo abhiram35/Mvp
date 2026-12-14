@@ -15,7 +15,7 @@ request.
    ```
 2. Create a Supabase project and run every file in `supabase/migrations/` **in order** (`0001` first). Follow
    [supabase/README.md](supabase/README.md) steps 1–4, including the email code templates and the redirect URLs
-   `gg://**` and `exp://**`.
+   `vinq://**` and `exp://**`.
 3. `cp .env.example .env` and fill in **your** project URL and anon key.
 4. `npx expo start`, then scan the QR code with **Expo Go** on your phone.
 

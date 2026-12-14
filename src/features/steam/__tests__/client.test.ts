@@ -24,7 +24,7 @@ jest.mock('../../../lib/supabase', () => ({
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
 jest.mock('expo-linking', () => ({
   parse: (url: string) => ({ queryParams: Object.fromEntries(new URL(url.replace(/^[a-z]+:\/\//, 'https://x/')).searchParams) }),
-  createURL: (p: string) => `gg://${p}`,
+  createURL: (p: string) => `vinq://${p}`,
 }));
 // SteamCard (imported only for its pure URL helper) pulls in UI modules we don't need here.
 jest.mock('../../../components/ui', () => ({}));
@@ -116,16 +116,16 @@ describe('linkSteam', () => {
   it('completes a verified sign-in with its code', async () => {
     started();
     mockInvoke.mockResolvedValueOnce({ data: { account: {} }, error: null });
-    openAuth.mockResolvedValue({ type: 'success', url: `gg://steam-linked?steam=verified&code=${CODE_A}` });
+    openAuth.mockResolvedValue({ type: 'success', url: `vinq://steam-linked?steam=verified&code=${CODE_A}` });
     await expect(linkSteam()).resolves.toEqual({ status: 'linked' });
-    expect(mockInvoke).toHaveBeenNthCalledWith(1, 'steam-link', { body: { action: 'start', redirect_to: 'gg://steam-linked' } });
+    expect(mockInvoke).toHaveBeenNthCalledWith(1, 'steam-link', { body: { action: 'start', redirect_to: 'vinq://steam-linked' } });
     expect(mockInvoke).toHaveBeenNthCalledWith(2, 'steam-link', { body: { action: 'complete', code: CODE_A } });
   });
 
   it('reports a failed completion with friendly copy', async () => {
     started();
     mockInvoke.mockResolvedValueOnce({ data: null, error: httpError({ error: 'invalid_code' }) });
-    openAuth.mockResolvedValue({ type: 'success', url: `gg://steam-linked?steam=verified&code=${CODE_B}` });
+    openAuth.mockResolvedValue({ type: 'success', url: `vinq://steam-linked?steam=verified&code=${CODE_B}` });
     const res = await linkSteam();
     expect(res.status).toBe('error');
     expect(res.status === 'error' && res.message).toMatch(/expired or was already used/);
@@ -136,7 +136,7 @@ describe('linkSteam', () => {
     openAuth.mockResolvedValue({ type: 'dismiss' });
     await expect(linkSteam()).resolves.toEqual({ status: 'cancelled' });
     started();
-    openAuth.mockResolvedValue({ type: 'success', url: 'gg://steam-linked?steam=cancel' });
+    openAuth.mockResolvedValue({ type: 'success', url: 'vinq://steam-linked?steam=cancel' });
     await expect(linkSteam()).resolves.toEqual({ status: 'cancelled' });
     expect(mockInvoke.mock.calls.filter((c) => (c[1] as { body: { action: string } }).body.action === 'complete')).toHaveLength(0);
   });
@@ -150,7 +150,7 @@ describe('linkSteam', () => {
       ['internal', /on our side/],
     ] as const) {
       started();
-      openAuth.mockResolvedValue({ type: 'success', url: `gg://steam-linked?steam=error&reason=${reason}` });
+      openAuth.mockResolvedValue({ type: 'success', url: `vinq://steam-linked?steam=error&reason=${reason}` });
       const res = await linkSteam();
       expect(res.status === 'error' && res.message).toMatch(re);
     }
@@ -158,7 +158,7 @@ describe('linkSteam', () => {
 
   it('a bad code in the redirect is rejected without calling complete', async () => {
     started();
-    openAuth.mockResolvedValue({ type: 'success', url: 'gg://steam-linked?steam=verified&code=not-a-uuid' });
+    openAuth.mockResolvedValue({ type: 'success', url: 'vinq://steam-linked?steam=verified&code=not-a-uuid' });
     const res = await linkSteam();
     expect(res.status).toBe('error');
     expect(mockInvoke).toHaveBeenCalledTimes(1);

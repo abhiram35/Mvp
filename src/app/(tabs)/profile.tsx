@@ -11,6 +11,7 @@ import { useGames } from '../../features/games/useGames';
 import { ProfileGamesList } from '../../features/profile/ProfileGamesList';
 import { SteamCard } from '../../features/steam/SteamCard';
 import { ProfileHeader } from '../../features/profile/ProfileHeader';
+import { mainRankLabel } from '../../features/reputation/trust';
 import { useProfile } from '../../features/profile/useProfile';
 import { showCommunityGuidelines } from '../../features/safety/guidelines';
 import { errorMessage, supabase } from '../../lib/supabase';
@@ -121,7 +122,7 @@ export default function MyProfileScreen() {
       <ScreenHeader title="Profile" index={5} kicker="Me" rule={false} />
       {/* Hidden when the tabs layout already shows it above every tab. */}
       <BannedBanner />
-      <ProfileHeader profile={profile} gamesCount={games.length} own nowPlaying={nowPlaying}>
+      <ProfileHeader profile={profile} gamesCount={games.length} own nowPlaying={nowPlaying} rank={mainRankLabel(games, (gid) => byId(gid)?.name)}>
         <Button title="Edit profile" icon="create-outline" variant="secondary" onPress={() => router.push('/settings/edit-profile')} />
       </ProfileHeader>
 

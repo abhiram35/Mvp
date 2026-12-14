@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Linking, RefreshControl, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
 import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, Text, TextField } from '../../../components/ui';
 import { useMyStatus } from '../../../features/moderation/useMyStatus';
 import { fetchMyTeams } from '../../../features/scrims/api';
@@ -24,6 +24,7 @@ import type { Team } from '../../../features/scrims/types';
 import type { TournamentMatch } from '../../../features/tournaments/types';
 import { useUserId } from '../../../providers/AuthProvider';
 import { fontSize, makeStyles, spacing, useDesign, useTheme } from '../../../theme';
+import { safeOpenUrl } from '../../../lib/links';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const s = useStyles();
@@ -45,6 +46,8 @@ function ScorePicker({ match, value, onChange }: { match: TournamentMatch; value
     </ChipRow>
   );
 }
+
+const STREAM_HOSTS = ['youtube.com', 'youtu.be', 'twitch.tv'];
 
 export default function TournamentMatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -169,7 +172,7 @@ export default function TournamentMatchScreen() {
               title={`On stream · ${streamPlatform(tour.stream_url)}`}
               icon="radio"
               size="sm"
-              onPress={() => void Linking.openURL(tour.stream_url).catch(() => undefined)}
+              onPress={() => void safeOpenUrl(tour.stream_url, { hosts: STREAM_HOSTS })}
             />
           ) : null}
           <Button title="Tournament & bracket" size="sm" variant="secondary" onPress={() => router.push({ pathname: '/tournaments/[id]', params: { id: tour.id } })} />

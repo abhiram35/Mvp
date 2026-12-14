@@ -1,0 +1,2 @@
+# Fake test JWT (sub 123456) in an old commit of this file; the file now builds it at runtime.
+6bbd53573f0e6cd1f483574535d09ce450ad7ea3:src/lib/__tests__/sentry.test.ts:jwt:5

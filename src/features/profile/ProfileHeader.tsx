@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AngledEdge, Avatar, Card, Chip, ChipRow, displayLineHeight, Kicker, LiveDot, PanelFrame, Stat, Text } from '../../components/ui';
 import { PLAY_STYLE_LABELS, PLAY_TIME_LABELS, REGION_LABELS, type Game, type Profile } from '../../lib/types';
+import { TrustStrip } from '../reputation/TrustStrip';
 import { usePlayerStats } from '../reputation/api';
 import { formatCount, PanelLevel, ReputationDetails } from '../reputation/PlayerCard';
 import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
@@ -26,6 +27,7 @@ export function ProfileHeader({
   gamesCount,
   own,
   nowPlaying,
+  rank,
   children,
 }: {
   profile: Profile;
@@ -34,6 +36,8 @@ export function ProfileHeader({
   own?: boolean;
   /** The game profile_games.play_status marks 'playing' for this player, if any. */
   nowPlaying?: Game | null;
+  /** "VALORANT · Diamond 2" (see mainRankLabel); shown in the trust row. */
+  rank?: string | null;
   /** Optional actions rendered under the stats (e.g. Friend / Message buttons). */
   children?: ReactNode;
 }) {
@@ -62,6 +66,7 @@ export function ProfileHeader({
             ) : null}
           </View>
         </View>
+        <TrustStrip onPanel rank={rank} region={profile.region} languages={profile.languages} stats={stats} />
         <PanelLevel stats={stats} />
         {angled ? <AngledEdge color={t.colors.bg} /> : <PanelFrame />}
       </Card>
@@ -82,7 +87,7 @@ export function ProfileHeader({
         ) : null}
       </View>
 
-      <ReputationDetails stats={stats} />
+      <ReputationDetails stats={stats} hideLine />
 
       {children ? <View style={{ marginTop: spacing.lg }}>{children}</View> : null}
 

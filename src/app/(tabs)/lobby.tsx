@@ -32,8 +32,11 @@ import {
   removePartyMember,
   respondPartyInvite,
   setPartyReady,
+  setPartyVoiceLink,
   useParty,
 } from '../../features/party/api';
+import { DiscordLinkEditor, OpenInDiscordButton } from '../../features/party/DiscordButton';
+import { logPartyCreated } from '../../features/telemetry';
 import {
   activeIncomingInvites,
   buildSlots,
@@ -120,6 +123,7 @@ export default function LobbyScreen() {
   // ── Party actions ─────────────────────────────────────────────────────────
   const [sheetOpen, setSheetOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [editingDiscord, setEditingDiscord] = useState(false);
 
   const run = useCallback(
     async (key: string, fn: () => Promise<unknown>, failTitle: string) => {
@@ -207,8 +211,10 @@ export default function LobbyScreen() {
   };
 
   const onInvite = async (friend: { id: string }) => {
+    const creating = !inParty; // inviting while solo creates my party
     try {
       await inviteToParty(friend.id);
+      if (creating) logPartyCreated();
     } catch (e) {
       throw new Error(partyErrorMessage(e));
     }
@@ -315,6 +321,35 @@ export default function LobbyScreen() {
               <Button title="Leave" variant="ghost" icon="exit-outline" onPress={confirmLeave} loading={busy === 'leave'} disabled={!!busy && busy !== 'leave'} />
             </View>
           ) : null}
+          {inParty && party ? (
+            <View style={s.discord}>
+              <OpenInDiscordButton url={party.voice_link} label="Open party in Discord" subject="your party" />
+              {leader && !partyState.unavailable ? (
+                editingDiscord ? (
+                  <DiscordLinkEditor
+                    current={party.voice_link}
+                    onSave={async (url) => {
+                      await setPartyVoiceLink(party.party_id, url);
+                      await partyState.reload();
+                    }}
+                  />
+                ) : (
+                  <Button
+                    title={party.voice_link ? 'Change Discord link' : 'Add a Discord link'}
+                    icon="logo-discord"
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => setEditingDiscord(true)}
+                    style={{ alignSelf: 'flex-start' }}
+                  />
+                )
+              ) : !party.voice_link ? (
+                <Text variant="caption" style={s.partyNote}>
+                  The leader can add a Discord link for the party.
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
 
           {/* Find a duo */}
           <SectionHeader index={2} kicker={mainGame ? mainGame.name : 'Duo finder'} title="Play now" />
@@ -384,6 +419,7 @@ const useStyles = makeStyles((t) =>
     playerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
     tickerWrap: { marginTop: spacing.sm, paddingHorizontal: t.shape.round ? spacing.lg : 0 },
     partyNote: { marginTop: spacing.sm, color: t.colors.textMuted },
+    discord: { marginTop: spacing.md, gap: spacing.sm },
     partyActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md, alignItems: 'center' },
     hero: { minHeight: 220, justifyContent: 'flex-end' },
     heroBody: { padding: spacing.lg, paddingTop: spacing.xl },

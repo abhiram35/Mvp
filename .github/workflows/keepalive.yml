@@ -1,0 +1,47 @@
+# Keeps the free-tier Supabase project from pausing (it pauses after 7 days without activity)
+# by calling the public `ping` RPC every 3 days.
+# Secrets: SUPABASE_URL, SUPABASE_ANON_KEY (Settings → Secrets and variables → Actions).
+# Needs a `public.ping()` SQL function that the anon role may execute.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    # 09:17 UTC on days 1, 4, 7, … of each month (the longest gap, across a month end, is 4 days).
+    - cron: "17 9 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check secrets
+        id: secrets
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::warning::SUPABASE_URL / SUPABASE_ANON_KEY secrets are not set; skipping the ping."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Call rpc/ping
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          curl -fsS --retry 3 --retry-delay 10 --max-time 30 -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo

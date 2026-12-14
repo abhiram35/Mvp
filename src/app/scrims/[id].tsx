@@ -1,11 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Linking, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, Text, TextField } from '../../components/ui';
+import { safeOpenUrl } from '../../lib/links';
 import { useGames } from '../../features/games/useGames';
 import { regionLabel } from '../../features/lfg/format';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
+import { OpenInDiscordButton } from '../../features/party/DiscordButton';
+import { extractDiscordInvite, stripDiscordInvite } from '../../features/party/discord';
+import { markStartHere } from '../../features/startHere/progress';
+import { logFirstScrimJoined } from '../../features/telemetry';
 import {
   cancelScrim,
   checkInScrim,
@@ -95,6 +100,8 @@ function ScoreChips({ format, value, onChange, host, opp }: { format: Scrim['for
   );
 }
 
+const STREAM_HOSTS = ['youtube.com', 'youtu.be', 'twitch.tv'];
+
 export default function ScrimRoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
@@ -181,6 +188,9 @@ export default function ScrimRoomScreen() {
   const side = sides(scrim, myTeamId);
   const window = checkInWindow(scrim.scheduled_at, now);
   const ranks = scrim.rank_min || scrim.rank_max ? `${scrim.rank_min ?? 'Any'} – ${scrim.rank_max ?? 'Any'}` : 'Any rank';
+  const notesInvite = extractDiscordInvite(scrim.notes);
+  const notesText = stripDiscordInvite(scrim.notes);
+  const lobbyInvite = extractDiscordInvite(d.lobby?.info);
   const pendingRequests = d.requests.filter((r) => r.status === 'pending');
   const pickedRequestTeam = eligible.find((e) => e.id === (requestTeamId ?? eligible[0]?.id)) ?? null;
   const myPending = myRequests.find((r) => r.status === 'pending');
@@ -234,7 +244,12 @@ export default function ScrimRoomScreen() {
             {formatScrimTime(scrim.scheduled_at, now)} · {startsIn(scrim.scheduled_at, now)}
           </Text>
           <Text style={[s.heroSub, { color: t.colors.onPanel }]}>{[FORMAT_LABELS[scrim.format], regionLabel(scrim.region), ranks].join(' · ')}</Text>
-          {scrim.notes ? <Text style={[s.heroSub, { color: t.colors.onPanel }]}>“{scrim.notes}”</Text> : null}
+          {notesText ? <Text style={[s.heroSub, { color: t.colors.onPanel }]}>“{notesText}”</Text> : null}
+          {notesInvite ? (
+            <View style={{ alignItems: 'center' }}>
+              <OpenInDiscordButton url={notesInvite} size="sm" variant="primary" subject={`${scrim.host?.name ?? 'host'} scrim`} />
+            </View>
+          ) : null}
           {scrim.stream_url ? (
             <View style={{ alignItems: 'center', gap: spacing.sm }}>
               {isStreamingNow(scrim, now) ? <LivePill url={scrim.stream_url} /> : null}
@@ -243,7 +258,7 @@ export default function ScrimRoomScreen() {
                 icon="play-circle"
                 size="sm"
                 backdrop={t.colors.panel}
-                onPress={() => void Linking.openURL(String(scrim.stream_url)).catch(() => Alert.alert("Couldn't open the stream", String(scrim.stream_url)))}
+                onPress={() => void safeOpenUrl(scrim.stream_url, { hosts: STREAM_HOSTS }).then((ok) => ok || Alert.alert("Couldn't open the stream", String(scrim.stream_url)))}
               />
             </View>
           ) : scrim.stream_allowed ? (
@@ -348,7 +363,15 @@ export default function ScrimRoomScreen() {
                   icon="flag"
                   disabled={banned}
                   loading={busy === 'request'}
-                  onPress={() => pickedRequestTeam && void run('request', () => requestScrim(scrim.id, pickedRequestTeam.id, message), "Couldn't send the request")}
+                  onPress={() => pickedRequestTeam && void run(
+                      'request',
+                      async () => {
+                        await requestScrim(scrim.id, pickedRequestTeam.id, message);
+                        logFirstScrimJoined();
+                        void markStartHere('scrimJoined');
+                      },
+                      "Couldn't send the request",
+                    )}
                 />
               </>
             )}
@@ -410,8 +433,13 @@ export default function ScrimRoomScreen() {
               ) : (
                 <>
                   <Text selectable muted={!d.lobby?.info}>
-                    {d.lobby?.info || 'No lobby details yet. A captain can add the party code or server here.'}
+                    {d.lobby?.info || 'No lobby details yet. A captain can add the party code, server or a Discord invite here.'}
                   </Text>
+                  {lobbyInvite || notesInvite ? (
+                    <View style={{ marginTop: spacing.md }}>
+                      <OpenInDiscordButton url={lobbyInvite ?? notesInvite} subject="scrim voice chat" />
+                    </View>
+                  ) : null}
                   {isCaptain && !banned ? <Button title={d.lobby?.info ? 'Edit lobby details' : 'Add lobby details'} size="sm" variant="secondary" style={{ marginTop: spacing.md }} onPress={() => setLobbyDraft(d.lobby?.info ?? '')} /> : null}
                 </>
               )}

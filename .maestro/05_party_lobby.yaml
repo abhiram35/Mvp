@@ -1,0 +1,75 @@
+# Party: Lobby tab → tap an empty party slot → invite sheet → invite a friend → the party
+# exists with the friend's slot "invited, waiting for an answer" → cancel invite + leave.
+#
+# There is NO party invite *link* in the app today (parties are invite-by-friend only, see
+# src/app/(tabs)/lobby.tsx and src/features/lobby/components.tsx InviteSheet). This flow asserts
+# the invite sheet and the pending-invite slot instead. When a shareable link ships, add a
+# testID (e.g. `party-invite-link`) and an assertVisible for it here.
+#
+# Env: PARTY_FRIEND_NAME = display name of an accepted friend of the test account
+# (plain letters/digits/spaces; it is used inside a regex).
+appId: com.abhiram35.vinq
+tags:
+  - party
+---
+- runFlow: subflows/login.yaml
+- tapOn: "Lobby"
+
+# Start clean: if a previous run left us in a party, leave it.
+- runFlow:
+    when:
+      visible: "Mark yourself ready|You are ready\\. Tap to mark not ready"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "Leave"
+          direction: DOWN
+      - tapOn: "Leave"
+      - tapOn: "Leave"   # confirm in the "Leave party?" alert
+
+# ── Create the party by inviting a friend ───────────────────────────────────
+# PartySlots: empty slot accessibilityLabel (src/features/party/logic.ts slotA11yLabel).
+- extendedWaitUntil:
+    visible: "Empty slot\\. Invite a friend"
+    timeout: 15000
+- tapOn: "Empty slot\\. Invite a friend"
+- extendedWaitUntil:
+    visible: "Invite to your (squad|clan)"
+    timeout: 10000
+- assertVisible: ".*slots? left · invites expire after 1 hour"
+- scrollUntilVisible:
+    element:
+      text: "Invite ${PARTY_FRIEND_NAME}"
+    direction: DOWN
+- tapOn: "Invite ${PARTY_FRIEND_NAME}"
+- extendedWaitUntil:
+    visible: "${PARTY_FRIEND_NAME} invited"
+    timeout: 10000
+# Close the sheet. Two elements are labelled "Close" (full-screen backdrop + X button), so use
+# Android back, which the Modal handles via onRequestClose. (needs testID: sheet close button)
+- back
+
+# ── Party exists: I'm leader, friend's slot is pending ─────────────────────
+- extendedWaitUntil:
+    visible: "${PARTY_FRIEND_NAME}, invited, waiting for an answer"
+    timeout: 10000
+- assertVisible: "You, .*, party leader, .*"
+- assertVisible: "Mark yourself ready"
+- assertVisible: "Invite"
+
+# ── Clean up: cancel the invite, then leave ─────────────────────────────────
+- tapOn: "${PARTY_FRIEND_NAME}, invited, waiting for an answer"
+- tapOn: "Cancel invite"
+- extendedWaitUntil:
+    notVisible: "${PARTY_FRIEND_NAME}, invited, waiting for an answer"
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "Mark yourself ready|You are ready\\. Tap to mark not ready"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "Leave"
+          direction: DOWN
+      - tapOn: "Leave"
+      - tapOn: "Leave"

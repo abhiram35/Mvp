@@ -1,0 +1,44 @@
+# Calls the `check-clips` edge function every 6 hours (it re-checks shared clip links).
+# Secrets: SUPABASE_URL, CHECK_CLIPS_SECRET (must match the function's secret of the same
+# value, sent as the x-gg-cron-secret header).
+name: Check clips
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-clips
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Run check-clips
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      CHECK_CLIPS_SECRET: ${{ secrets.CHECK_CLIPS_SECRET }}
+    steps:
+      - name: Check secrets
+        id: secrets
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$CHECK_CLIPS_SECRET" ]; then
+            echo "::warning::SUPABASE_URL / CHECK_CLIPS_SECRET secrets are not set; skipping."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: POST functions/v1/check-clips
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          curl -fsS --retry 2 --retry-delay 15 --max-time 300 -X POST "$SUPABASE_URL/functions/v1/check-clips" \
+            -H "x-gg-cron-secret: $CHECK_CLIPS_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo

@@ -48,7 +48,7 @@ export function PanelLevel({ stats }: { stats: PlayerStats | null }) {
 }
 
 /** Teammate rating line + praise badges with counts (normal surface colours). */
-export function ReputationDetails({ stats }: { stats: PlayerStats | null }) {
+export function ReputationDetails({ stats, hideLine }: { stats: PlayerStats | null; hideLine?: boolean }) {
   const t = useTheme();
   const s = useStyles();
   if (!stats) return null;
@@ -57,14 +57,16 @@ export function ReputationDetails({ stats }: { stats: PlayerStats | null }) {
   const tags = PUBLIC_RATING_TAGS.filter((tag) => stats.tag_counts[tag] > 0).sort((a, b) => stats.tag_counts[b] - stats.tag_counts[a]);
   return (
     <View style={s.rep}>
-      <View style={s.repLine}>
-        <Ionicons name={rated ? 'shield-checkmark-outline' : 'sparkles-outline'} size={16} color={rated ? t.colors.accent : t.colors.textMuted} />
-        <Text variant="label" style={rated ? s.repStrong : undefined}>
-          {rated
-            ? `${pct}% positive from ${formatCount(stats.ratings_received)} ${stats.ratings_received === 1 ? 'teammate' : 'teammates'}`
-            : 'New player — no ratings yet'}
-        </Text>
-      </View>
+      {hideLine ? null : (
+        <View style={s.repLine}>
+          <Ionicons name={rated ? 'shield-checkmark-outline' : 'sparkles-outline'} size={16} color={rated ? t.colors.accent : t.colors.textMuted} />
+          <Text variant="label" style={rated ? s.repStrong : undefined}>
+            {rated
+              ? `${pct}% positive from ${formatCount(stats.ratings_received)} ${stats.ratings_received === 1 ? 'teammate' : 'teammates'}`
+              : 'New player — no ratings yet'}
+          </Text>
+        </View>
+      )}
       {tags.length > 0 ? (
         <View style={{ marginTop: spacing.sm }} accessibilityLabel="Praise from teammates">
           <ChipRow>

@@ -8,7 +8,12 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.abhiram35.vinq"
+      "bundleIdentifier": "com.abhiram35.vinq",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false
+        }
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +23,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.abhiram35.vinq"
+      "package": "com.abhiram35.vinq",
+      "allowBackup": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -52,9 +58,11 @@
             "backgroundColor": "#111A22"
           }
         }
-      ]
+      ],
+      "expo-secure-store",
+      "@sentry/react-native/expo"
     ],
-    "scheme": "gg",
+    "scheme": "vinq",
     "experiments": {
       "typedRoutes": true
     },

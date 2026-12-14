@@ -1,0 +1,87 @@
+# Safety: open a player's profile → report them → block them → see them in
+# Me → Blocked players → unblock (cleanup, so the next run starts the same way).
+#
+# Env:
+# - TARGET_USER_ID: profile UUID of a second test account (not the TEST_EMAIL account).
+# - TARGET_DISPLAY_NAME: that account's display name (plain text; used inside a regex).
+# The profile is opened by deep link (scheme "gg", route src/app/user/[id].tsx).
+# Note: each run files a real report into the moderation queue; use a staging project.
+appId: com.abhiram35.vinq
+tags:
+  - safety
+---
+- runFlow: subflows/login.yaml
+
+- openLink: gg://user/${TARGET_USER_ID}
+- extendedWaitUntil:
+    visible: ${TARGET_DISPLAY_NAME}
+    timeout: 15000
+# If a previous run left the player blocked, unblock first.
+- runFlow:
+    when:
+      visible: "You blocked this player"
+    commands:
+      - tapOn: "Unblock"
+      - extendedWaitUntil:
+          notVisible: "You blocked this player"
+          timeout: 10000
+
+# ── Report (ActionRow "Report player" → /report modal, src/app/report.tsx) ───
+- scrollUntilVisible:
+    element:
+      text: "Report player"
+    direction: DOWN
+- tapOn: "Report player"
+- extendedWaitUntil:
+    visible: "Submit report"
+    timeout: 10000
+- tapOn: "Spam"
+- tapOn: "What happened\\? Include anything that helps us understand\\."
+- inputText: "E2E test report, please ignore"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Submit report"
+    direction: DOWN
+- tapOn: "Submit report"
+- extendedWaitUntil:
+    visible: "Thanks for reporting"
+    timeout: 10000
+- tapOn: "OK"
+
+# ── Block (ActionRow "Block player" → confirm alert) ────────────────────────
+- scrollUntilVisible:
+    element:
+      text: "Block player"
+    direction: DOWN
+- tapOn: "Block player"
+- extendedWaitUntil:
+    visible: "Block ${TARGET_DISPLAY_NAME}\\?"
+    timeout: 5000
+- tapOn: "Block"
+- extendedWaitUntil:
+    visible: "You blocked this player"
+    timeout: 10000
+
+# ── Me → Blocked players (src/app/settings/blocked.tsx) ─────────────────────
+- back
+- tapOn: "Me"
+- scrollUntilVisible:
+    element:
+      text: "Blocked players"
+    direction: DOWN
+- tapOn: "Blocked players"
+- extendedWaitUntil:
+    visible: ${TARGET_DISPLAY_NAME}
+    timeout: 10000
+- assertNotVisible: "No blocked players"
+
+# ── Clean up: unblock ───────────────────────────────────────────────────────
+# needs testID: the Unblock button has no per-player label; this assumes only the target is blocked.
+- tapOn:
+    text: "Unblock"
+    rightOf:
+      text: ${TARGET_DISPLAY_NAME}
+- extendedWaitUntil:
+    visible: "No blocked players"
+    timeout: 10000

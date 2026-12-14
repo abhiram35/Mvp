@@ -1,0 +1,140 @@
+# Sign up → onboarding (tag, prefs, games, about, theme) → land on the Clips home tab.
+#
+# Requirements:
+# - The Supabase project the build points at must have "Confirm email" turned OFF
+#   (Auth → Providers → Email). With confirmations on, sign-up stops at the 6-digit code
+#   screen and this flow fails on purpose (see the assertNotVisible below).
+# - TEST_PASSWORD is reused as the new account's password (8+ characters).
+# - E2E_EMAIL_DOMAIN: domain for the throwaway address (default example.com). Each run
+#   creates a new user: clean them up with `delete from auth.users where email like 'vinq.e2e+%'`.
+appId: com.abhiram35.vinq
+tags:
+  - signup
+  - smoke
+env:
+  E2E_EMAIL_DOMAIN: example.com
+---
+- launchApp:
+    clearState: true
+- evalScript: ${output.ts = String(Date.now())}
+- evalScript: ${output.email = 'vinq.e2e+' + output.ts + '@' + E2E_EMAIL_DOMAIN}
+# Username: 3–20 chars, lowercase letters, digits or _ (src/features/profile/form.ts).
+- evalScript: ${output.username = 'e2e_' + output.ts.slice(-10)}
+
+# ── Sign in → Sign up ─────────────────────────────────────────────────────
+- extendedWaitUntil:
+    visible: "Forgot password\\? Reset it with a code"
+    timeout: 30000
+- tapOn: "New to Vinq\\? Create your player card"
+
+# ── Sign up form (src/app/(auth)/sign-up.tsx) ───────────────────────────────
+- assertVisible: "Create account"
+- tapOn: "you@example\\.com"
+- inputText: ${output.email}
+- tapOn: "At least 8 characters"
+- inputText: ${TEST_PASSWORD}
+- tapOn: "Type it again"
+- inputText: ${TEST_PASSWORD}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "I accept the Terms and Community Guidelines"
+    direction: DOWN
+- tapOn: "I am 18 or older, or 13 to 17 with a parent's permission"
+# The terms row's label contains tappable "Terms" / "Community Guidelines" links. A tap that
+# lands on a link opens an alert instead of ticking the box: dismiss it and tap again.
+# (needs testID on the checkbox box itself, see docs/TESTING.md)
+- tapOn: "I accept the Terms and Community Guidelines"
+- runFlow:
+    when:
+      visible: "Terms of Service|Community guidelines"
+    commands:
+      - tapOn: "OK"
+      - tapOn: "I accept the Terms and Community Guidelines"
+- assertVisible:
+    text: "I accept the Terms and Community Guidelines"
+    checked: true
+- tapOn: "Create account"
+
+# Email confirmation must be off for E2E (see header).
+- extendedWaitUntil:
+    visible: "Pick your gamer tag|Enter the 6-digit code we emailed you"
+    timeout: 30000
+- assertNotVisible: "Enter the 6-digit code we emailed you"
+
+# ── Onboarding step 1: identity (src/app/onboarding.tsx + ProfileFormFields.tsx) ──
+- assertVisible: "Step 1 of 5"
+- tapOn: "e\\.g\\. clutch_king"
+- inputText: ${output.username}
+- tapOn: "What .*mates call you"
+- inputText: "E2E Tester"
+- hideKeyboard
+# Username availability is checked against Supabase (debounced).
+- extendedWaitUntil:
+    visible: "✓ Available"
+    timeout: 15000
+- tapOn: "Next"
+
+# ── Step 2: how do you play ─────────────────────────────────────────────────
+- assertVisible: "Step 2 of 5"
+- tapOn: "Europe"
+- tapOn: "English"
+- scrollUntilVisible:
+    element:
+      text: "Casual"
+    direction: DOWN
+- tapOn: "Casual"
+- scrollUntilVisible:
+    element:
+      text: "No mic"
+    direction: DOWN
+- tapOn: "No mic"
+- scrollUntilVisible:
+    element:
+      text: "Evening"
+    direction: DOWN
+- tapOn: "Evening"
+- scrollUntilVisible:
+    element:
+      text: "Next"
+    direction: DOWN
+- tapOn: "Next"
+
+# ── Step 3: pick games (chips are "<emoji> <name>") ─────────────────────────
+- assertVisible: "Step 3 of 5"
+- extendedWaitUntil:
+    notVisible: "Loading games…"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: ".*VALORANT"
+    direction: DOWN
+- tapOn: ".*VALORANT"
+- scrollUntilVisible:
+    element:
+      text: "Next"
+    direction: DOWN
+- tapOn: "Next"
+
+# ── Step 4: about (optional) ────────────────────────────────────────────────
+- assertVisible: "Step 4 of 5"
+- scrollUntilVisible:
+    element:
+      text: "Next"
+    direction: DOWN
+- tapOn: "Next"
+
+# ── Step 5: theme (optional) → create the profile ───────────────────────────
+- assertVisible: "Step 5 of 5"
+- scrollUntilVisible:
+    element:
+      text: "Let's go"
+    direction: DOWN
+- tapOn: "Let's go"
+
+# ── Home: the Clips tab ─────────────────────────────────────────────────────
+- extendedWaitUntil:
+    visible: "Post a clip"
+    timeout: 30000
+- assertVisible: "Play: find a duo"
+- assertVisible: "Clips"

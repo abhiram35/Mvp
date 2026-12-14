@@ -36,6 +36,8 @@ export interface Party {
   leader_id: string;
   members: PartyMember[];
   invites: PartyInvite[];
+  /** Discord invite the leader set (set_party_voice_link). Absent on servers without the column. */
+  voice_link?: string | null;
 }
 
 /** A pending party invite sent TO me (party_invites row + the sender's profile). */

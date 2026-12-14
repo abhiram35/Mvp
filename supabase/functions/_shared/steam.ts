@@ -38,7 +38,7 @@ export function isUuid(value: unknown): value is string {
 
 /** Only our own app schemes may receive the result. */
 export function isAllowedRedirect(url: unknown): url is string {
-  return typeof url === 'string' && url.length <= 500 && /^(gg|exp|exps):\/\/[^\s]*$/.test(url);
+  return typeof url === 'string' && url.length <= 500 && /^(vinq|exp|exps):\/\/[^\s]*$/.test(url);
 }
 
 /** The exact return_to we send to Steam and expect back. */

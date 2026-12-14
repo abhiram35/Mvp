@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pausedMessageFor, supabase } from '../../lib/supabase';
 import type { LfgPost, LfgPostWithAuthor, LfgRequest, Profile, Region, UUID } from '../../lib/types';
+import { useOnReconnect } from '../../lib/hooks';
 
 // Column-name hints (`!author_id`) disambiguate the profiles join without
 // depending on the exact foreign-key constraint name chosen by the backend.
@@ -94,6 +95,11 @@ export function useLfgPosts(filters: LfgFilters) {
       (e: unknown) => fail(id, 'initial', e),
     );
   }, [gameId, region, language, commit, fail]);
+
+  // Back online after a failed load: try again without a tap.
+  useOnReconnect(() => {
+    if (error) void load('silent');
+  });
 
   return {
     posts,

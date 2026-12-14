@@ -268,11 +268,11 @@ function setup(steam: SteamOpts = {}) {
     const res = await handle(new Request(url), deps);
     const loc = res.headers.get('Location');
     await res.body?.cancel();
-    return { status: res.status, location: loc, params: loc ? new URL(loc.replace(/^gg:\/\//, 'https://app/')).searchParams : null };
+    return { status: res.status, location: loc, params: loc ? new URL(loc.replace(/^vinq:\/\//, 'https://app/')).searchParams : null };
   };
   /** `start` as `jwt`; returns the return_to Steam would send the browser back to. */
   const start = async (jwt: string) => {
-    const r = await post(jwt, { action: 'start', redirect_to: 'gg://steam-linked' });
+    const r = await post(jwt, { action: 'start', redirect_to: 'vinq://steam-linked' });
     eq(r.status, 200, 'start');
     return new URL(String(r.body.url)).searchParams.get('openid.return_to')!;
   };
@@ -587,9 +587,10 @@ Deno.test('methods, auth and bodies', async () => {
     eq((await t.post('jwt-attacker', { action: 'nope' })).body.error, 'invalid_request');
     eq((await t.post('jwt-attacker', { action: 'complete', code: 'x' })).body.error, 'invalid_request');
     eq((await t.post('jwt-attacker', { action: 'start', redirect_to: 'https://evil.example' })).body.error, 'invalid_request');
-    eq((await t.post('jwt-attacker', { action: 'start', redirect_to: 'gg://x', pad: 'a'.repeat(5000) })).body.error, 'invalid_request');
+    eq((await t.post('jwt-attacker', { action: 'start', redirect_to: 'vinq://x', pad: 'a'.repeat(5000) })).body.error, 'invalid_request');
     t.db.tables.profiles = [];
-    eq((await t.post('jwt-attacker', { action: 'start', redirect_to: 'gg://steam-linked' })).body.error, 'no_profile');
+    eq((await t.post('jwt-attacker', { action: 'start', redirect_to: 'vinq://steam-linked' })).body.error, 'no_profile');
+    eq((await t.post('jwt-attacker', { action: 'start', redirect_to: 'gg://steam-linked' })).body.error, 'invalid_request'); // old scheme is no longer allowed
     eq((await t.get(`${BASE}?nonce=not-a-uuid`)).status, 400);
     const nonce = crypto.randomUUID();
     eq((await t.get(`${BASE}?nonce=${nonce}&nonce=${nonce}`)).status, 400, 'duplicated nonce');

@@ -1,0 +1,77 @@
+# Post a YouTube clip link, see it on its page and in the feed, then delete it so the next
+# run can post the same link again (clips are unique per author + video while not removed).
+#
+# Env: CLIP_URL (default below), CLIP_GAME (chip text regex, default VALORANT).
+# Android-first: uses the `back` command to leave the clip page.
+appId: com.abhiram35.vinq
+tags:
+  - clips
+env:
+  CLIP_URL: https://www.youtube.com/watch?v=jNQXAC9IVRw
+  CLIP_GAME: VALORANT
+---
+- runFlow: subflows/login.yaml
+- evalScript: ${output.clipTitle = 'E2E clip ' + String(Date.now()).slice(-8)}
+
+# HeaderButton "Post a clip" (src/app/(tabs)/index.tsx) → /clips/new modal.
+- tapOn: "Post a clip"
+- extendedWaitUntil:
+    visible: "Share clip"
+    timeout: 15000
+
+# ── Form (src/app/clips/new.tsx) ────────────────────────────────────────────
+- tapOn: "https://youtu\\.be/.*"
+- inputText: ${CLIP_URL}
+- hideKeyboard
+# Live preview card: accessibilityLabel "Preview: YouTube clip…"
+- assertVisible: "Preview: YouTube clip.*"
+- scrollUntilVisible:
+    element:
+      text: ".*${CLIP_GAME}"
+    direction: DOWN
+- tapOn: ".*${CLIP_GAME}"
+- scrollUntilVisible:
+    element:
+      text: "e\\.g\\. 1v4 clutch on Ascent"
+    direction: DOWN
+- tapOn: "e\\.g\\. 1v4 clutch on Ascent"
+- inputText: ${output.clipTitle}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Share clip"
+    direction: DOWN
+- tapOn: "Share clip"
+
+# ── Clip page (router.replace → /clips/[id]) ────────────────────────────────
+- extendedWaitUntil:
+    visible: ${output.clipTitle}
+    timeout: 20000
+- assertVisible: "More options"
+
+# ── Feed (Clips tab) ────────────────────────────────────────────────────────
+- back
+- extendedWaitUntil:
+    visible: "Post a clip"
+    timeout: 10000
+# Pull to refresh, then page down the vertical feed until our clip shows.
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+- scrollUntilVisible:
+    element:
+      text: ${output.clipTitle}
+    direction: DOWN
+    timeout: 60000
+    visibilityPercentage: 50
+- assertVisible: ${output.clipTitle}
+
+# ── Clean up: delete it (own clips show "More options" instead of "Report clip") ─
+- tapOn:
+    text: "More options"
+    above:
+      text: ${output.clipTitle}
+- tapOn: "Delete"
+- extendedWaitUntil:
+    visible: "Clip deleted"
+    timeout: 10000

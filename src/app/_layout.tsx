@@ -1,7 +1,10 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { OfflineBanner } from '../components/OfflineBanner';
 import { EmptyState, LoadingState, Screen } from '../components/ui';
+import { initSentry, wrapRoot } from '../lib/sentry';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { NotificationsBridge } from '../features/notifications/NotificationsBridge';
 import { GGErrorBoundary, installGlobalErrorHandlers, useAppOpenTracking } from '../features/telemetry';
@@ -12,6 +15,8 @@ import { ThemeProvider, useTheme, useThemeSwitcher } from '../theme';
 // tabs underneath, so Back has somewhere to go (Expo Router reads `unstable_settings.anchor`).
 export const unstable_settings = { anchor: '(tabs)' };
 
+// Crash reporting (Sentry) starts first and is a no-op without EXPO_PUBLIC_SENTRY_DSN.
+initSentry();
 // Capture crashes and unhandled errors into Supabase (app_errors) from the very start.
 installGlobalErrorHandlers();
 
@@ -128,7 +133,7 @@ function ThemedStatusBar() {
   return <StatusBar style={t.dark ? 'light' : 'dark'} />;
 }
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppOpenTracker />
@@ -137,10 +142,16 @@ export default function RootLayout() {
           <AuthProvider>
             <ThemedStatusBar />
             <NotificationsBridge />
-            <RootNavigator />
+            <View style={{ flex: 1 }}>
+              <OfflineBanner />
+              <RootNavigator />
+            </View>
           </AuthProvider>
         </GGErrorBoundary>
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
+
+// Sentry's wrapper adds touch/navigation breadcrumbs; it returns the component untouched when disabled.
+export default wrapRoot(RootLayout);

@@ -1,0 +1,69 @@
+# Theme switch: Me → Theme → Defuse → Ronin → Protocol, checking the radio state on the
+# picker and the "Theme, <name>" row on the Me tab after each switch. Ends on Protocol
+# (the default) so other flows see the usual copy.
+#
+# Selectors: ThemeOptionCard accessibilityLabel "<Name> theme. <vibe>" with role radio
+# (src/features/profile/ThemeOptionCard.tsx); ActionRow accessibilityLabel "Theme, <Name>"
+# (src/app/(tabs)/profile.tsx + src/features/profile/ActionRow.tsx).
+appId: com.abhiram35.vinq
+tags:
+  - theme
+  - smoke
+---
+- runFlow: subflows/login.yaml
+- tapOn: "Me"
+
+# ── Defuse ──────────────────────────────────────────────────────────────────
+- scrollUntilVisible:
+    element:
+      text: "Theme, .*"
+    direction: DOWN
+- tapOn: "Theme, .*"
+- extendedWaitUntil:
+    visible: "Built-in"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Defuse theme\\..*"
+    direction: DOWN
+- tapOn: "Defuse theme\\..*"
+- assertVisible:
+    text: "Defuse theme\\..*"
+    checked: true
+- back
+- scrollUntilVisible:
+    element:
+      text: "Theme, Defuse"
+    direction: DOWN
+
+# ── Ronin (also swaps words: squad → clan, Lobbies → Dojo) ──────────────────
+- tapOn: "Theme, Defuse"
+- scrollUntilVisible:
+    element:
+      text: "Ronin theme\\..*"
+    direction: DOWN
+- tapOn: "Ronin theme\\..*"
+- assertVisible:
+    text: "Ronin theme\\..*"
+    checked: true
+- back
+- scrollUntilVisible:
+    element:
+      text: "Theme, Ronin"
+    direction: DOWN
+
+# ── Protocol (default) ──────────────────────────────────────────────────────
+- tapOn: "Theme, Ronin"
+- scrollUntilVisible:
+    element:
+      text: "Protocol theme\\..*"
+    direction: UP
+- tapOn: "Protocol theme\\..*"
+- assertVisible:
+    text: "Protocol theme\\..*"
+    checked: true
+- back
+- scrollUntilVisible:
+    element:
+      text: "Theme, Protocol"
+    direction: DOWN

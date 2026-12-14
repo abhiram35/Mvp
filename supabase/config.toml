@@ -9,10 +9,14 @@ project_id = "gg"
 # - steam-link: Steam redirects the browser back here with no GG login; the POST actions
 #   verify the JWT inside the function.
 # - send-push: called by the database (pg_net), protected by x-gg-push-secret.
+# - check-clips: called on a schedule, protected by x-gg-cron-secret (env CHECK_CLIPS_SECRET).
 [functions.steam-link]
 verify_jwt = false
 
 [functions.send-push]
+verify_jwt = false
+
+[functions.check-clips]
 verify_jwt = false
 
 # generate-theme is only called by signed-in players, so the gateway keeps checking the JWT (the default).

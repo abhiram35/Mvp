@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { parseInternalRoute } from '../../lib/links';
 import type { NotificationRoute } from '../../lib/types';
 
 type Pathname = NotificationRoute['pathname'];
@@ -67,12 +68,25 @@ export function routeFromData(data: unknown): NotificationRoute | null {
   return parseNotificationRoute((data as { route?: unknown }).route);
 }
 
-/** Opens a validated notification route. */
-export function openNotificationRoute(route: NotificationRoute) {
-  if (route.params && Object.keys(route.params).length > 0) {
-    // pathname and params were validated together in parseNotificationRoute.
-    router.push({ pathname: route.pathname, params: route.params } as Href);
-  } else {
-    router.push(route.pathname);
+/** "/user/[id]" + { id: 'abc' } → "/user/abc?…" (other params become the query string). */
+export function routeToPath(route: NotificationRoute): string {
+  const params = { ...(route.params ?? {}) } as Record<string, string>;
+  const id = params.id;
+  let path: string = route.pathname;
+  if (path.includes('[id]')) {
+    path = path.replace('[id]', encodeURIComponent(id ?? ''));
+    delete params.id;
   }
+  const query = Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`);
+  return query.length > 0 ? `${path}?${query.join('&')}` : path;
+}
+
+/**
+ * Opens a notification route, after it passes the app-wide deep-link allow-list
+ * (parseInternalRoute). Anything that doesn't is ignored.
+ */
+export function openNotificationRoute(route: NotificationRoute) {
+  const safe = parseInternalRoute(routeToPath(route));
+  if (!safe) return;
+  router.push(safe as Href);
 }

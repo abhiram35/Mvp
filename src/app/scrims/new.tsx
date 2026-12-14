@@ -4,6 +4,7 @@ import { Alert, StyleSheet, Switch, View } from 'react-native';
 import { Button, Chip, ChipRow, EmptyState, LoadingState, Screen, Text, TextField } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
+import { DISCORD_LINK_MAX, validateDiscordInvite, withDiscordInvite } from '../../features/party/discord';
 import { fetchMyTeams, postScrim, setScrimStreaming, useLoader } from '../../features/scrims/api';
 import {
   buildScheduledAt,
@@ -48,6 +49,7 @@ export default function PostScrimScreen() {
   const [rankMin, setRankMin] = useState<string | null>(null);
   const [rankMax, setRankMax] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
+  const [discord, setDiscord] = useState('');
   const [streamOk, setStreamOk] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -60,16 +62,27 @@ export default function PostScrimScreen() {
   const rankProblem =
     rankMin && rankMax && game && game.ranks.indexOf(rankMin) > game.ranks.indexOf(rankMax) ? 'The lowest rank must be below the highest rank.' : null;
 
+  const discordCheck = discord.trim() ? validateDiscordInvite(discord) : null;
+  const discordProblem = discordCheck && !discordCheck.ok ? discordCheck.error : null;
+
   const submit = async () => {
     if (!team) return;
-    const problem = timeProblem ?? rankProblem;
+    const problem = timeProblem ?? rankProblem ?? discordProblem;
     if (problem) {
       Alert.alert("Can't post yet", problem);
       return;
     }
     setBusy(true);
     try {
-      const id = await postScrim({ teamId: team.id, scheduledAt, format, rankMin, rankMax, notes });
+      const id = await postScrim({
+        teamId: team.id,
+        scheduledAt,
+        format,
+        rankMin,
+        rankMax,
+        // No dedicated column: the invite rides in the notes; the scrim screen shows it as a button.
+        notes: withDiscordInvite(notes, discordCheck?.ok ? discordCheck.url : null, SCRIM_RULES.notesMax),
+      });
       if (streamOk) {
         // Set before anyone can request, so every requesting team sees it. If this fails the
         // scrim still exists without streaming; the host can turn it on from the scrim page.
@@ -190,6 +203,19 @@ export default function PostScrimScreen() {
         multiline
         placeholder="Map pool, server, rules…"
         hint={`${notes.length}/${SCRIM_RULES.notesMax} · Region: your team's region`}
+      />
+
+      <TextField
+        label="Discord invite (optional)"
+        value={discord}
+        onChangeText={setDiscord}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        maxLength={DISCORD_LINK_MAX}
+        placeholder="https://discord.gg/yourcode"
+        error={discordProblem}
+        hint="Both teams get an Open in Discord button."
       />
 
       <Button title="Post scrim" icon="flag" onPress={() => void submit()} loading={busy} disabled={!!timeProblem || !!rankProblem || banned} />

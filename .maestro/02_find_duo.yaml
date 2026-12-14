@@ -1,0 +1,62 @@
+# Duo finder: open the Play tab, join the queue, leave it (cancel while searching), then
+# queue again and back out of whatever result comes (a match, "No duos right now" or an error).
+#
+# Note: the radar stays up for at least 1.6 s, unless the device has "Remove animations"
+# (reduce motion) on, which makes the searching phase near-instant and the cancel step flaky.
+appId: com.abhiram35.vinq
+tags:
+  - duo
+---
+- runFlow: subflows/login.yaml
+
+# PlayTabButton has accessibilityLabel "Play: find a duo" (src/features/lobby/PlayTabButton.tsx).
+- tapOn: "Play: find a duo"
+- extendedWaitUntil:
+    visible: "Find a duo"
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: "Loading games…"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: "Queue up"
+    direction: DOWN
+
+# ── Join the queue, then leave it while searching ───────────────────────────
+- tapOn: "Queue up"
+# RadarSearch: accessibilityLabel "Searching for N seconds" and the "Cancel search" button.
+- assertVisible: "Cancel search"
+- tapOn: "Cancel search"
+- extendedWaitUntil:
+    notVisible: "Cancel search"
+    timeout: 5000
+- assertVisible: "Queue up"
+
+# ── Join again and wait for the search to finish ────────────────────────────
+- tapOn: "Queue up"
+- extendedWaitUntil:
+    notVisible: "Cancel search"
+    timeout: 30000
+
+# Leave whichever result screen is showing (src/app/(tabs)/squad.tsx, DuoReveal.tsx).
+- runFlow:
+    when:
+      visible: "Back to lobby"
+    commands:
+      - tapOn: "Back to lobby"
+- runFlow:
+    when:
+      visible: "Change loadout"
+    commands:
+      - tapOn: "Change loadout"
+- runFlow:
+    when:
+      visible: "Try again"
+    commands:
+      - tapOn: "Back"
+
+# Back on the loadout screen, out of the queue.
+- extendedWaitUntil:
+    visible: "Queue up"
+    timeout: 5000
+- assertNotVisible: "Cancel search"

@@ -2,9 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, Chip, ChipRow, LiveDot, Text } from '../../components/ui';
-import { PLAY_STYLE_LABELS, REGION_LABELS, type SquadmateMatch } from '../../lib/types';
+import { PLAY_STYLE_LABELS, type SquadmateMatch } from '../../lib/types';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
-import { ReputationBadges } from '../reputation/PlayerCard';
+import { TrustStrip } from '../reputation/TrustStrip';
+import { trustSummary } from '../reputation/trust';
+import { OpenInDiscordButton } from '../party/DiscordButton';
+import { extractDiscordInvite } from '../party/discord';
 
 /** Player card in the Duo finder: identity, big match %, shared languages, actions. */
 export const SquadmateCard = memo(function SquadmateCard({
@@ -21,16 +24,17 @@ export const SquadmateCard = memo(function SquadmateCard({
   const { profile, game, match_score, shared_languages } = match;
   const name = profile.display_name || profile.username;
   const shared = new Set(shared_languages);
-  const rankRole = [game.rank, game.role].filter(Boolean).join(' · ');
+  const trust = trustSummary({ rank: game.rank, region: profile.region, languages: profile.languages, reputation: match.reputation });
   const otherLanguages = profile.languages.filter((l) => !shared.has(l));
   const isPlaying = game.play_status === 'playing';
+  const discord = extractDiscordInvite(profile.bio);
 
   return (
     <Card style={s.card}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${name}, ${match_score}% match${rankRole ? `, ${rankRole}` : ''}${isPlaying ? ', playing now' : ''}${match.reputation ? `, level ${match.reputation.level}` : ''}. View profile.`}
+        accessibilityLabel={`${name}, ${match_score}% match${game.role ? `, ${game.role}` : ''}, ${trust.a11y}${isPlaying ? ', playing now' : ''}. View profile.`}
         style={({ pressed }) => [pressed && { opacity: 0.8 }]}
       >
         <View style={s.topRow}>
@@ -46,12 +50,12 @@ export const SquadmateCard = memo(function SquadmateCard({
               <View style={{ marginTop: 2 }}>
                 <LiveDot label="Playing now" numberOfLines={1} />
               </View>
-            ) : rankRole ? (
+            ) : game.role ? (
               <Text variant="label" numberOfLines={1} style={{ marginTop: 2 }}>
-                {rankRole}
+                {game.role}
               </Text>
             ) : null}
-            <ReputationBadges reputation={match.reputation} />
+            <TrustStrip rank={game.rank} region={profile.region} reputation={match.reputation} />
           </View>
           <View style={s.score} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             <Text style={s.scoreValue}>{match_score}%</Text>
@@ -75,12 +79,6 @@ export const SquadmateCard = memo(function SquadmateCard({
         ) : null}
 
         <View style={s.metaRow}>
-          <View style={s.meta}>
-            <Ionicons name="globe-outline" size={13} color={t.colors.textMuted} />
-            <Text variant="caption" style={s.metaText}>
-              {REGION_LABELS[profile.region] ?? profile.region}
-            </Text>
-          </View>
           <View style={s.meta}>
             <Ionicons name="game-controller-outline" size={13} color={t.colors.textMuted} />
             <Text variant="caption" style={s.metaText}>
@@ -106,6 +104,11 @@ export const SquadmateCard = memo(function SquadmateCard({
           style={s.action}
           accessibilityLabel={`Message ${name}`}
         />
+        {discord ? (
+          <View style={s.action}>
+            <OpenInDiscordButton url={discord} label="Discord" size="sm" subject={name} />
+          </View>
+        ) : null}
         <Button
           title={t.words.squadUp}
           icon="flash"

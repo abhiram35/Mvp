@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useOnReconnect } from '../../lib/hooks';
 import { supabase } from '../../lib/supabase';
 
 /**
@@ -7,6 +8,12 @@ import { supabase } from '../../lib/supabase';
  */
 export function usePlayerCount(gameId: string | null): number | null {
   const [state, setState] = useState<{ gameId: string; count: number } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const missing = !state || state.gameId !== gameId;
+  // Back online while the count is still unknown: ask again.
+  useOnReconnect(() => {
+    if (missing) setAttempt((n) => n + 1);
+  });
   useEffect(() => {
     if (!gameId) return;
     let active = true;
@@ -20,7 +27,7 @@ export function usePlayerCount(gameId: string | null): number | null {
     return () => {
       active = false;
     };
-  }, [gameId]);
+  }, [gameId, attempt]);
   // Only report a count for the game currently asked about (no stale number while switching).
   return state && state.gameId === gameId ? state.count : null;
 }

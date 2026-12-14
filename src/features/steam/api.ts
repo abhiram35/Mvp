@@ -2,6 +2,7 @@ import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from '@s
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
+import { isSafeExternalUrl } from '../../lib/links';
 import { supabase } from '../../lib/supabase';
 import type { Game, SteamAccount, SteamGame } from '../../lib/types';
 import { createAttemptClaim, createOnce, minutesLeft, readSteamParams, type SteamReturn } from './linkFlow';
@@ -178,6 +179,8 @@ export async function linkSteam(): Promise<Exclude<SteamLinkResult, { status: 'v
   attempts.begin();
   const redirect = Linking.createURL(STEAM_RETURN_PATH);
   const { url } = await invokeSteam<{ url: string }>({ action: 'start', redirect_to: redirect });
+  // The sign-in page must be an https Steam URL; never hand anything else to the system browser.
+  if (!isSafeExternalUrl(url, ['steamcommunity.com'])) return { status: 'error', message: GENERIC_SERVER };
   const res = await WebBrowser.openAuthSessionAsync(url, redirect);
   // Android may report "dismiss" before the redirect arrives: /steam-linked then finishes the link.
   if (res.type !== 'success') return { status: 'cancelled' };

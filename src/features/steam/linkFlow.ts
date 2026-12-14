@@ -1,7 +1,7 @@
 // Pure helpers for the 2-step Steam link flow (docs/REVIEW_FIXES.md §1). No React / Expo imports,
 // so they can be unit-tested directly.
 
-/** What the Steam redirect (gg://steam-linked?steam=…) told us. */
+/** What the Steam redirect (vinq://steam-linked?steam=…) told us. */
 export type SteamReturn =
   | { kind: 'verified'; code: string }
   | { kind: 'linked' } // older server versions linked directly

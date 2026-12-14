@@ -1,0 +1,20 @@
+# Maestro workspace config. `maestro test .maestro/` runs the top-level flows in order;
+# files under subflows/ are only run through `runFlow` (Maestro does not recurse by default).
+#
+# Selector notes (see docs/TESTING.md):
+# - Maestro matches `text` selectors as case-insensitive regexes against the element text,
+#   hint (placeholder) and accessibility label (Android content-desc). Protocol/Defuse render
+#   headings and buttons in UPPERCASE, so flows rely on case-insensitive matching.
+# - Escape regex characters (? . + ( ) [ ]) in literal labels.
+flows:
+  - "*"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01_signup_onboarding
+    - 02_find_duo
+    - 03_post_clip
+    - 04_scrim
+    - 05_party_lobby
+    - 06_report_block
+    - 07_theme_switch

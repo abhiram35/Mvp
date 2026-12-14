@@ -21,12 +21,14 @@ jest.mock('../../../lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-web-browser', () => ({}));
 jest.mock('expo-linking', () => ({
   parse: (url: string) => ({ queryParams: Object.fromEntries(new URL(url.replace(/^[a-z]+:\/\//, 'https://x/')).searchParams) }),
-  createURL: (p: string) => `gg://${p}`,
+  createURL: (p: string) => `vinq://${p}`,
 }));
 
 describe('Steam OpenID helpers', () => {
   it('only allows our own app schemes as redirect targets', () => {
-    expect(isAllowedRedirect('gg://steam-linked')).toBe(true);
+    expect(isAllowedRedirect('vinq://steam-linked')).toBe(true);
+    expect(isAllowedRedirect('gg://steam-linked')).toBe(false);
+    expect(isAllowedRedirect('exps://10.0.0.2:8081/--/steam-linked')).toBe(true);
     expect(isAllowedRedirect('exp://10.0.0.2:8081/--/steam-linked')).toBe(true);
     expect(isAllowedRedirect('https://evil.example/steal')).toBe(false);
     expect(isAllowedRedirect('javascript:alert(1)')).toBe(false);
@@ -62,7 +64,7 @@ describe('Steam OpenID helpers', () => {
   });
 
   it('appends query params to app URLs', () => {
-    expect(withQuery('gg://steam-linked', { steam: 'linked' })).toBe('gg://steam-linked?steam=linked');
+    expect(withQuery('vinq://steam-linked', { steam: 'linked' })).toBe('vinq://steam-linked?steam=linked');
     expect(withQuery('exp://h/--/steam-linked?a=1', { steam: 'error', reason: 'invalid' })).toBe(
       'exp://h/--/steam-linked?a=1&steam=error&reason=invalid',
     );
@@ -324,9 +326,9 @@ describe('Steam app helpers', () => {
   });
 
   it('reads the result Steam sign-in returned with', () => {
-    expect(parseSteamReturn('gg://steam-linked?steam=linked')).toEqual({ status: 'linked' });
-    expect(parseSteamReturn('gg://steam-linked?steam=cancel')).toEqual({ status: 'cancelled' });
-    const err = parseSteamReturn('gg://steam-linked?steam=error&reason=already_linked');
+    expect(parseSteamReturn('vinq://steam-linked?steam=linked')).toEqual({ status: 'linked' });
+    expect(parseSteamReturn('vinq://steam-linked?steam=cancel')).toEqual({ status: 'cancelled' });
+    const err = parseSteamReturn('vinq://steam-linked?steam=error&reason=already_linked');
     expect(err.status).toBe('error');
     expect(err.status === 'error' && err.message).toMatch(/already linked/);
   });

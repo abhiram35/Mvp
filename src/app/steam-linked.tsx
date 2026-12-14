@@ -11,7 +11,7 @@ function leave() {
 }
 
 /**
- * Landing route for the "Sign in through Steam" redirect (gg://steam-linked?steam=…&code=…).
+ * Landing route for the "Sign in through Steam" redirect (vinq://steam-linked?steam=…&code=…).
  * The in-app browser usually hands the URL to features/steam/api.ts, but Android can report
  * "dismiss" first and a cold start only gets the deep link — so this route completes the link
  * itself. completeSteamLink() sends each code once, and only one of the two paths shows a message.

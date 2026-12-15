@@ -8,7 +8,7 @@
 
 // deno-lint-ignore no-import-prefix -- Supabase's documented style for Edge Functions
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
-import { isAllowedRedirect } from '../_shared/steam.ts';
+import { isAllowedRedirect, publicApiBase } from '../_shared/steam.ts';
 import { handle } from './handler.ts';
 
 type Row = Record<string, unknown>;
@@ -654,4 +654,17 @@ Deno.test('production default: a stored exp:// attempt (made while the dev flag 
   } finally {
     prod.done();
   }
+});
+
+Deno.test('publicApiBase: relay https origin only, else the Supabase URL', () => {
+  const sb = 'https://swjjkryldavijgohiphy.supabase.co';
+  const eq = (a: string, b: string) => {
+    if (a !== b) throw new Error(`${a} !== ${b}`);
+  };
+  eq(publicApiBase(undefined, sb), sb);
+  eq(publicApiBase('https://vinq-relay.x.workers.dev', sb), 'https://vinq-relay.x.workers.dev');
+  eq(publicApiBase('https://vinq-relay.x.workers.dev/', sb), 'https://vinq-relay.x.workers.dev');
+  eq(publicApiBase('http://vinq-relay.x.workers.dev', sb), sb);
+  eq(publicApiBase('https://r.dev/path', sb), sb);
+  eq(publicApiBase('not a url', sb), sb);
 });

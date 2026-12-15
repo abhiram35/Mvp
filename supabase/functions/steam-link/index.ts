@@ -30,6 +30,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { json } from '../_shared/cors.ts';
 import { handle } from './handler.ts';
+import { publicApiBase } from '../_shared/steam.ts';
 
 Deno.serve((req: Request) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
@@ -40,14 +41,17 @@ Deno.serve((req: Request) => {
     console.error('steam-link: missing env (STEAM_API_KEY or Supabase)');
     return json(500, { error: 'not_configured' });
   }
+  // Steam sends the player's browser back to this function. On Indian ISPs that block *.supabase.co
+  // that must be the relay's address (secret VINQ_PUBLIC_API_URL, e.g. https://vinq-relay.<you>.workers.dev).
+  const publicBase = publicApiBase(Deno.env.get('VINQ_PUBLIC_API_URL'), supabaseUrl);
   const noSession = { persistSession: false, autoRefreshToken: false };
   const admin = createClient(supabaseUrl, serviceKey, { auth: noSession });
 
   return handle(req, {
     admin,
     steamKey,
-    callbackBase: `${supabaseUrl}/functions/v1/steam-link`,
-    realm: new URL(supabaseUrl).origin,
+    callbackBase: `${publicBase}/functions/v1/steam-link`,
+    realm: new URL(publicBase).origin,
     allowExpoRedirects: Deno.env.get('STEAM_ALLOW_EXPO_REDIRECTS') === 'true',
     getUserId: async (token) => {
       const userClient = createClient(supabaseUrl, anonKey, {

@@ -222,3 +222,14 @@ export function topGames(raw: unknown, limit = MAX_STORED_GAMES): StoredSteamGam
   out.sort((a, b) => b.playtime_hours - a.playtime_hours || a.name.localeCompare(b.name));
   return out.slice(0, limit);
 }
+
+/** The public address players' browsers use for this project: a valid https relay URL, else Supabase's own. */
+export function publicApiBase(relay: string | undefined, supabaseUrl: string): string {
+  if (!relay) return supabaseUrl;
+  try {
+    const u = new URL(relay);
+    return u.protocol === 'https:' && u.pathname === '/' && !u.search && !u.hash ? u.origin : supabaseUrl;
+  } catch {
+    return supabaseUrl;
+  }
+}

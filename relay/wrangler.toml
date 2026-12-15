@@ -1,0 +1,12 @@
+# Cloudflare Worker that relays the app's Supabase traffic (see README.md).
+name = "vinq-relay"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# Public project URL (not a secret). The Worker refuses anything that isn't https://<ref>.supabase.co.
+SUPABASE_URL = "https://swjjkryldavijgohiphy.supabase.co"
+
+[observability]
+enabled = false   # nothing about players' requests is stored

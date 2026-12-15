@@ -2,6 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image, Text as RNText, View, type ViewStyle } from 'react-native';
 import { useDesign, useTheme } from '../../theme';
 import type { IconName } from './base';
+import { reachableUrl } from '../../lib/reachableUrl';
+
+const API_BASE = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 
 // ── Avatar ──────────────────────────────────────────────────────────────────
 /** Always a plain circle: photo, or initials / icon on a tonal fill. No rings, no notches. */
@@ -42,7 +45,7 @@ export function Avatar({
     <View style={{ width: size, height: size }}>
       <View style={box}>
         {uri ? (
-          <Image source={{ uri }} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />
+          <Image source={{ uri: reachableUrl(uri, API_BASE) ?? uri }} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />
         ) : icon ? (
           <Ionicons name={icon} size={size * 0.5} color={highlight ? t.colors.onPrimary : t.colors.text} />
         ) : (

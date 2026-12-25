@@ -61,7 +61,7 @@ env:
     timeout: 30000
 - assertNotVisible: "Enter the 6-digit code we emailed you"
 
-# ── Age & terms (src/app/age.tsx): an adult, so no parent approval is needed ──
+# ── Age & terms (src/app/age.tsx): born 2000, so an adult ──
 # English device language assumed. Needs migration 0021 on the Supabase project.
 - tapOn:
     id: "age-month"

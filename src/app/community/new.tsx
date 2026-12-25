@@ -10,6 +10,8 @@ import { Checkbox } from '../../features/profile/Checkbox';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { BannedBanner } from '../../features/moderation/BannedBanner';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
+import { SwitchRow } from '../../features/notifications/PrefsParts';
+import { useT } from '../../lib/i18n';
 import type { CommunityPostKind } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
@@ -41,6 +43,7 @@ export default function NewCommunityPostScreen() {
   const editing = !!editId;
   const t = useTheme();
   const s = useStyles();
+  const T = useT();
   const myId = useUserId();
   const { games, loading: gamesLoading, error: gamesError } = useGames();
   const existing = useCommunityPost(editId);
@@ -52,6 +55,7 @@ export default function NewCommunityPostScreen() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [spoiler, setSpoiler] = useState(false);
+  const [sensitive, setSensitive] = useState(false);
   /** The author flipped the spoiler box themselves: stop auto-setting it from the game. */
   const [spoilerTouched, setSpoilerTouched] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -69,6 +73,7 @@ export default function NewCommunityPostScreen() {
     setTitle(p.title);
     setBody(p.body);
     setSpoiler(p.is_spoiler);
+    setSensitive(p.is_sensitive === true);
     setPrefilled(true);
   }
 
@@ -103,11 +108,11 @@ export default function NewCommunityPostScreen() {
     setSubmitting(true);
     try {
       if (editing && editId) {
-        await updatePost(editId, { title: trimmedTitle, body: trimmedBody, game_id: gameId, is_spoiler: spoiler });
+        await updatePost(editId, { title: trimmedTitle, body: trimmedBody, game_id: gameId, is_spoiler: spoiler, ...(sensitive !== (existing.summary?.post.is_sensitive === true) ? { is_sensitive: sensitive } : {}) });
         if (router.canGoBack()) router.back();
         else router.replace({ pathname: '/community/[id]', params: { id: editId } });
       } else {
-        const id = await createPost({ kind, game_id: gameId, title: trimmedTitle, body: trimmedBody, is_spoiler: spoiler });
+        const id = await createPost({ kind, game_id: gameId, title: trimmedTitle, body: trimmedBody, is_spoiler: spoiler, is_sensitive: sensitive });
         router.replace({ pathname: '/community/[id]', params: { id } });
       }
     } catch (e) {
@@ -258,6 +263,15 @@ export default function NewCommunityPostScreen() {
               <Text variant="caption">The text is hidden until someone taps to read it. Keep spoilers out of the title.</Text>
             </View>
           }
+        />
+
+        <SwitchRow
+          title={T('safety.markSensitive.title')}
+          subtitle={T('safety.markSensitive.body')}
+          value={sensitive}
+          onValueChange={setSensitive}
+          divider={false}
+          testID="post-sensitive"
         />
 
         <Text variant="caption" style={s.guideline}>

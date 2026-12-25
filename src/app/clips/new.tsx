@@ -11,6 +11,8 @@ import { CLIP_LIMITS, clipCupChoices, keepCupChoice, parseClipUrl, PLATFORM_LABE
 import { GamePicker } from '../../features/games/GamePicker';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { fetchMyClipTournaments, useLoader } from '../../features/tournaments/api';
+import { SwitchRow } from '../../features/notifications/PrefsParts';
+import { useT } from '../../lib/i18n';
 import { useNow } from '../../lib/hooks';
 import { useUserId } from '../../providers/AuthProvider';
 import { useGames } from '../../features/games/useGames';
@@ -22,6 +24,7 @@ export default function NewClipScreen() {
   const t = useTheme();
   const d = useDesign();
   const s = useStyles();
+  const T = useT();
   const { byId, loading: gamesLoading, error: gamesError } = useGames();
   const { banned } = useMyStatus();
   const myId = useUserId();
@@ -35,6 +38,7 @@ export default function NewClipScreen() {
   const [title, setTitle] = useState('');
   const [caption, setCaption] = useState('');
   const [cupPick, setCupPick] = useState<string | null>(null);
+  const [sensitive, setSensitive] = useState(false);
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -62,7 +66,7 @@ export default function NewClipScreen() {
     if (!valid || !gameId || submitting || banned) return;
     setSubmitting(true);
     try {
-      const id = await postClip({ url, gameId, title, caption, tournamentId });
+      const id = await postClip({ url, gameId, title, caption, tournamentId, sensitive });
       logFirstClipPosted();
       router.replace({ pathname: '/clips/[id]', params: { id } });
     } catch (e) {
@@ -178,6 +182,16 @@ export default function NewClipScreen() {
         editable={!banned}
         error={errors.caption}
         hint={`${caption.trim().length}/${CLIP_LIMITS.captionMax}`}
+      />
+
+      <SwitchRow
+        title={T('safety.markSensitive.title')}
+        subtitle={T('safety.markSensitive.body')}
+        value={sensitive}
+        onValueChange={setSensitive}
+        disabled={banned}
+        divider={false}
+        testID="clip-sensitive"
       />
 
       <Button

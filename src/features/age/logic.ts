@@ -1,11 +1,10 @@
-// Pure age / consent rules (no React, no Supabase). Tested in __tests__/logic.test.ts.
-import type { AgeBand, AgeStatus, ConsentStatus } from '../../lib/ageGate';
+// Pure age rules (no React, no Supabase). Tested in __tests__/logic.test.ts.
+import type { AgeBand, AgeStatus } from '../../lib/ageGate';
 
 export const MIN_AGE = 13;
 export const ADULT_AGE = 18;
 /** Recorded with the player's acceptance. Change it when site/terms.html or privacy.html change. */
 export const TERMS_VERSION = '2026-12';
-export const LINK_CODE_LENGTH = 10;
 
 /**
  * Age in whole years from birth month and year (month 1–12). We never ask for the day, so the
@@ -47,8 +46,8 @@ export interface Refusal {
 
 /**
  * What the age step does on a phone with a remembered refusal.
- * delete: the refused account still exists (deletion failed), or a new one was made to try again.
- * signOut: an older account on a shared phone; nothing of theirs is removed.
+ * delete: the refused account still exists (its deletion failed).
+ * signOut: any other account on this phone; nothing of theirs is removed.
  */
 export function refusalAction(
   refusal: Refusal | null,
@@ -57,9 +56,9 @@ export function refusalAction(
 ): 'none' | 'delete' | 'signOut' {
   if (!refusal) return 'none';
   if (refusal.uid === account.uid) return 'delete';
-  // Another account on the same phone (often a parent on a shared family phone) is never deleted:
-  // for 24 hours this phone just can't complete the age step, so a refused child can't retry with
-  // a different birth year. A parent can approve from their own phone at any time.
+  // Another account on the same phone (a shared family phone, say) is never deleted: for 24 hours
+  // this phone just can't complete the age step, so a refused child can't retry with a different
+  // birth year.
   return now - refusal.at >= UNDER_AGE_BLOCK_MS ? 'none' : 'signOut';
 }
 
@@ -90,112 +89,24 @@ function asObject(data: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
-const CONSENT: readonly ConsentStatus[] = ['not_required', 'pending', 'granted', 'revoked'];
-
 function toStatus(row: Record<string, unknown> | null): AgeStatus {
   const band = row?.age_band === 'adult' || row?.age_band === 'teen' ? row.age_band : null;
-  const consent = CONSENT.find((c) => c === row?.consent_status) ?? null;
-  return { band, consent: band ? consent : null, source: 'server' };
+  return { band, source: 'server' };
 }
 
-/** From the get_my_profile() row. null when the row doesn't carry age fields (then ask get_my_consent). */
+/** From the get_my_profile() row. null when the row doesn't carry age fields (then ask the server). */
 export function ageFromProfile(row: object | null): AgeStatus | null {
   return row && 'age_band' in row ? toStatus(row as Record<string, unknown>) : null;
 }
 
-export interface MyConsent {
-  status: AgeStatus;
-  parentName: string | null;
-  codeExpiresAt: string | null;
-}
-
-export function parseConsent(data: unknown): MyConsent {
-  const row = asObject(data);
-  const parent = asObject(row?.parent);
-  return {
-    status: toStatus(row),
-    parentName: typeof parent?.display_name === 'string' ? parent.display_name : null,
-    codeExpiresAt: typeof row?.code_expires_at === 'string' ? row.code_expires_at : null,
-  };
-}
-
-export interface LinkCode {
-  code: string;
-  expiresAt: string;
+/** The age band in a get_safety_prefs() answer (players without a card yet have none). */
+export function parseAgeStatus(data: unknown): AgeStatus {
+  return toStatus(asObject(data));
 }
 
 /** What complete_age_and_terms answers. `saved` is false while there is no player card to store it on. */
-export function parseAgeResult(data: unknown): { band: AgeBand; consent: ConsentStatus; saved: boolean } | null {
+export function parseAgeResult(data: unknown): { band: AgeBand; saved: boolean } | null {
   const row = asObject(data);
-  const status = toStatus(row);
-  return status.band && status.consent ? { band: status.band, consent: status.consent, saved: row?.saved !== false } : null;
-}
-
-/** approve_child_with_code returns (not raises) a wrong or expired code: {ok:false, error}. */
-export function approvalError(data: unknown): string | null {
-  const row = asObject(data);
-  return row?.ok === false ? (typeof row.error === 'string' ? row.error : 'invalid_code') : null;
-}
-
-export function parseLinkCode(data: unknown): LinkCode | null {
-  const row = asObject(data);
-  return typeof row?.code === 'string' && typeof row.expires_at === 'string' ? { code: row.code, expiresAt: row.expires_at } : null;
-}
-
-export interface Child {
-  child_id: string;
-  username: string;
-  display_name: string;
-  avatar_url: string | null;
-  granted_at: string | null;
-  /** A revoked child stays listed so the parent can still delete the account. */
-  revoked: boolean;
-}
-
-export function parseChildren(data: unknown): Child[] {
-  if (!Array.isArray(data)) return [];
-  return data.flatMap((item) => {
-    const r = asObject(item);
-    if (typeof r?.child_id !== 'string') return [];
-    const username = typeof r.username === 'string' ? r.username : '';
-    return [{
-      child_id: r.child_id,
-      username,
-      display_name: typeof r.display_name === 'string' && r.display_name ? r.display_name : username,
-      avatar_url: typeof r.avatar_url === 'string' ? r.avatar_url : null,
-      granted_at: typeof r.granted_at === 'string' ? r.granted_at : null,
-      revoked: r.consent_status === 'revoked',
-    }];
-  });
-}
-
-// ── Parent link codes ───────────────────────────────────────────────────────
-/** What the parent types: any case, spaces or dashes. */
-export function normalizeLinkCode(input: string): string {
-  return input.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LINK_CODE_LENGTH);
-}
-
-/** "ABCDE23456" → "ABCDE 23456" (easier to read out). */
-export function formatLinkCode(code: string): string {
-  return normalizeLinkCode(code).replace(/^(.{5})(.+)$/, '$1 $2');
-}
-
-export function secondsLeft(expiresAt: string | null | undefined, now: number = Date.now()): number {
-  const at = expiresAt ? Date.parse(expiresAt) : NaN;
-  return Number.isFinite(at) ? Math.max(0, Math.floor((at - now) / 1000)) : 0;
-}
-
-/** 90061 → "25:01:01", 605 → "10:05". */
-export function formatCountdown(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const h = Math.floor(s / 3600);
-  const rest = `${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
-  return h > 0 ? `${h}:${rest}` : rest;
-}
-
-/** A saved code is still good if it hasn't expired and it is the one the server is holding. */
-export function isStoredCodeCurrent(stored: LinkCode, serverExpiresAt: string | null | undefined, now: number = Date.now()): boolean {
-  if (!serverExpiresAt || secondsLeft(stored.expiresAt, now) === 0) return false;
-  return Math.abs(Date.parse(serverExpiresAt) - Date.parse(stored.expiresAt)) < 2000;
+  const { band } = toStatus(row);
+  return band ? { band, saved: row?.saved !== false } : null;
 }

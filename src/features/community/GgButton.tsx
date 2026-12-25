@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, Pressable, StyleSheet } from 'react-native';
 import { Notch, Text } from '../../components/ui';
-import { ensureConsent } from '../../lib/ageGate';
 import { designTokens, fontSize, makeStyles, mixHex, spacing, useTheme } from '../../theme';
 import { communityErrorMessage, isOwnGgError, toggleGg, useGgState, type GgState, type GgTarget } from './api';
 import { compactCount } from './format';
@@ -37,7 +36,6 @@ export function GgButton({
   const what = target === 'post' ? 'post' : 'reply';
 
   const onPress = async () => {
-    if (!ensureConsent()) return;
     try {
       await toggleGg(target, id, { has_gg: state.has_gg, gg_count: state.gg_count });
     } catch (e) {

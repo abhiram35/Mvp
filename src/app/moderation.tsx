@@ -6,13 +6,14 @@ import { HorizontalChips } from '../features/lfg/HorizontalChips';
 import { BetaStats } from '../features/moderation/BetaStats';
 import { FlagCard } from '../features/moderation/FlagCard';
 import { ReportCard, type ReportCardAction } from '../features/moderation/ReportCard';
-import { FLAGS_PAGE_SIZE, REPORTS_PAGE_SIZE, getBetaMetrics, listContentFlags, listReports, resolveContentFlag, resolveReport, unbanUser } from '../features/moderation/api';
+import { FLAGS_PAGE_SIZE, REPORTS_PAGE_SIZE, getBetaMetrics, listContentFlags, listReports, resolveContentFlag, resolveReport, sensitiveKind, setContentSensitive, unbanUser } from '../features/moderation/api';
 import { useMyStatus } from '../features/moderation/useMyStatus';
 import { fetchDisputedScrims, useLoader } from '../features/scrims/api';
 import { ScrimCard } from '../features/scrims/components';
 import { fetchPendingApplications, reviewApplication } from '../features/tournaments/api';
 import type { OrganiserApplication } from '../features/tournaments/types';
 import { useNow } from '../lib/hooks';
+import { useT } from '../lib/i18n';
 import type { BetaMetrics, ContentFlag, ContentFlagAction, Report, ReportQueueItem } from '../lib/types';
 import { makeStyles, spacing, useTheme } from '../theme';
 
@@ -41,6 +42,7 @@ function errText(err: unknown): string {
 function ReportList({ status }: { status: Report['status'] }) {
   const t = useTheme();
   const s = useStyles();
+  const T = useT();
   const [items, setItems] = useState<ReportQueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -124,6 +126,26 @@ function ReportList({ status }: { status: Report['status'] }) {
           },
         ]);
         return;
+      case 'sensitive': {
+        const kind = sensitiveKind(item.report.target_type);
+        if (!kind) return;
+        Alert.alert(T('safety.mod.confirmTitle'), T('safety.mod.confirmBody'), [
+          { text: T('common.cancel'), style: 'cancel' },
+          {
+            text: T('safety.mod.mark'),
+            onPress: () =>
+              void run(
+                item,
+                async () => {
+                  await setContentSensitive(kind, item.report.target_id, `Report: ${item.report.reason}`);
+                  Alert.alert(T('safety.mod.done'));
+                },
+                T('safety.mod.failed'),
+              ),
+          },
+        ]);
+        return;
+      }
       case 'ban': {
         const label = `${action.days} ${action.days === 1 ? 'day' : 'days'}`;
         Alert.alert(`Ban ${who} for ${label}?`, "They can still read and browse, but can't post, message, host or reply. They'll be notified.", [

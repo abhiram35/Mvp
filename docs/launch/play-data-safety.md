@@ -102,7 +102,7 @@ config plugin or answer Play's separate "Advertising ID" declaration accordingly
 | Ads | **No, my app does not contain ads** |
 | App access | **All or some functionality is restricted** → give reviewers a test account (email + password) that has finished onboarding, plus a note: "Sign-up needs a 6-digit email code; use this ready account." Keep it working during review |
 | Content rating | see [content-rating.md](content-rating.md) |
-| Target audience and content | Depends on the age decision (README): **18+ only**, or **13–15, 16–17 and 18+**. Do **not** select any age under 13 (that triggers the Families policy). Answer "No" to "Could your store listing unintentionally appeal to children?" |
+| Target audience and content | **13–15, 16–17 and 18+** (age decision in README). Do **not** select any age under 13 (that triggers the Families policy). Answer "No" to "Could your store listing unintentionally appeal to children?" |
 | News app | No |
 | COVID-19 contact tracing | No |
 | Data safety | this file |

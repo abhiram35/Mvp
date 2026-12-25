@@ -24,14 +24,14 @@ import { reliabilityLabel, ROLE_LABELS, SCRIM_RULES } from '../../features/scrim
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { useNow } from '../../lib/hooks';
 import { useUserId } from '../../providers/AuthProvider';
-import { useT } from '../../lib/i18n';
-import { isHiddenPlayer, playerName } from '../../lib/players';
+import { isHiddenPlayer } from '../../lib/players';
+import { usePlayerName } from '../../lib/safety';
 import { makeStyles, spacing, useTheme } from '../../theme';
 
 export default function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
-  const T = useT();
+  const playerLabel = usePlayerName();
   const s = useStyles();
   const myId = useUserId();
   const now = useNow(60_000);
@@ -174,7 +174,7 @@ export default function TeamScreen() {
           </View>
           {members.map((m) => {
             const hidden = isHiddenPlayer(m.profile);
-            const name = playerName(m.profile, T);
+            const name = playerLabel(m.profile);
             return (
               <View key={m.profile_id} style={s.member}>
                 <Pressable
@@ -234,9 +234,9 @@ export default function TeamScreen() {
                     return (
                       <View key={f.profile.id} style={s.member}>
                         <View style={s.memberMain}>
-                          <Avatar uri={f.profile.avatar_url} name={f.profile.display_name} size={36} />
+                          <Avatar uri={f.profile.avatar_url} name={playerLabel(f.profile)} size={36} />
                           <Text style={{ flex: 1 }} numberOfLines={1}>
-                            {f.profile.display_name}
+                            {playerLabel(f.profile)}
                           </Text>
                         </View>
                         <Button

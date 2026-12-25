@@ -5,6 +5,7 @@ import { PLAY_STYLE_LABELS, PLAY_TIME_LABELS, REGION_LABELS, type Game, type Pro
 import { TrustStrip } from '../reputation/TrustStrip';
 import { usePlayerStats } from '../reputation/api';
 import { formatCount, PanelLevel, ReputationDetails } from '../reputation/PlayerCard';
+import { useFilteredText } from '../../lib/safety';
 import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -44,6 +45,7 @@ export function ProfileHeader({
   const s = useStyles();
   const t = useTheme();
   const since = memberSince(profile.created_at);
+  const clean = useFilteredText();
   const { stats } = usePlayerStats(profile.id);
   const angled = designTokens(t).lang.heroAngle > 0;
   return (
@@ -91,7 +93,7 @@ export function ProfileHeader({
 
       {children ? <View style={{ marginTop: spacing.lg }}>{children}</View> : null}
 
-      {profile.bio ? <Text style={{ marginTop: spacing.lg }}>{profile.bio}</Text> : null}
+      {profile.bio ? <Text style={{ marginTop: spacing.lg }}>{clean(profile.bio)}</Text> : null}
 
       <View style={{ marginTop: spacing.lg }}>
         <ChipRow>

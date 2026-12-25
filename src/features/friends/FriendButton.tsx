@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import { Button } from '../../components/ui';
-import { ensureConsent } from '../../lib/ageGate';
 import { errorMessage, supabase } from '../../lib/supabase';
 import type { Friendship } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
@@ -99,9 +98,7 @@ export function FriendButton({ profileId }: { profileId: string }) {
         title="Add friend"
         icon="person-add-outline"
         loading={busy}
-        onPress={() => {
-          if (ensureConsent()) void run(() => sendFriendRequest(myId, profileId), "Couldn't send request");
-        }}
+        onPress={() => void run(() => sendFriendRequest(myId, profileId), "Couldn't send request")}
       />
     );
   }
@@ -152,9 +149,7 @@ export function FriendButton({ profileId }: { profileId: string }) {
         title="Accept"
         icon="checkmark"
         loading={busy}
-        onPress={() => {
-          if (ensureConsent()) void run(() => acceptFriendRequest(id), "Couldn't accept request");
-        }}
+        onPress={() => void run(() => acceptFriendRequest(id), "Couldn't accept request")}
       />
       <Button
         size="sm"

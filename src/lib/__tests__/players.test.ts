@@ -1,4 +1,4 @@
-// Players in the other age group (or without the age step) come back as null embeds.
+// Deleted or unreadable players come back as null embeds.
 import { unknownProfile } from '../../features/chat/useConversation';
 import { normaliseClip } from '../../features/clips/api';
 import { normalisePostSummaries, normaliseReplyItems } from '../../features/community/api';

@@ -22,8 +22,8 @@ begin
     insert into public.profiles (id, username, display_name, region)
     values (v, 'target' || lpad(i::text, 2, '0'), 'Target ' || i, 'india_north');
   end loop;
-  -- 0021: these fixtures are adults who finished the age step (the gate itself is tested in age_consent_test.sql)
-  update public.profiles set birth_month = '1995-01-01', age_band = 'adult', consent_status = 'not_required';
+  -- 0021: these fixtures are adults who finished the age step (the gate itself is tested in age_content_test.sql)
+  update public.profiles set birth_month = '1995-01-01', age_band = 'adult';
   insert into public.moderators (profile_id) values ('00000000-0000-0000-0000-000000000003');
   -- the rate-limit events created by the fixtures themselves must not count
   delete from public.gg_rate_events;
@@ -202,10 +202,10 @@ begin
     perform t.expect_ok('community post allowed: ' || s, u7,
       format($q$insert into public.community_posts (author_id, kind, title, body) values (%L, 'take', %L, 'normal body text')$q$, u7, s));
   end loop;
-  -- ordinary swearing is still only masked (0009), not rejected
-  perform t.expect_ok('profanity is still masked, not rejected', u7,
+  -- ordinary swearing is not rejected; since 0021 it is stored as typed (the app masks it on screen)
+  perform t.expect_ok('profanity is not rejected', u7,
     format($q$insert into public.community_posts (author_id, kind, title, body) values (%L, 'take', 'Heated match', 'this is fucking awesome')$q$, u7));
-  perform t.check('profanity masked text', exists (select 1 from public.community_posts where body = 'this is f****** awesome'));
+  perform t.check('profanity stored as typed', exists (select 1 from public.community_posts where body = 'this is fucking awesome'));
 
   -- chat message
   v_conv := t.val(u7, format($q$select public.get_or_create_dm(%L)$q$, u9))::uuid;
@@ -409,7 +409,7 @@ begin
   select count(*) into n from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.proname like 'gg\_%'
     and p.proname not in ('gg_can_see_game_ids', 'gg_is_party_member', 'gg_is_scrim_member', 'gg_is_team_member',
-                          'gg_is_tournament_match_party')
+                          'gg_is_tournament_match_party', 'gg_hides_sensitive')   -- 0021: used by RLS, about the caller only
     and has_function_privilege('authenticated', p.oid, 'execute');
   perform t.check('internal gg_* helpers are not executable by players', n = 0, n::text);
 
@@ -420,7 +420,7 @@ begin
     and has_function_privilege('authenticated', 'public.gg_is_team_member(uuid)', 'execute')
     and has_function_privilege('authenticated', 'public.gg_can_see_game_ids(uuid)', 'execute'));
   perform t.check('app RPCs keep EXECUTE for players',
-    has_function_privilege('authenticated', 'public.post_clip(text,text,text,text,uuid)', 'execute')
+    has_function_privilege('authenticated', 'public.post_clip(text,text,text,text,uuid,boolean)', 'execute')
     and has_function_privilege('authenticated', 'public.get_clip_feed(text,text,integer,integer,timestamptz)', 'execute')
     and has_function_privilege('authenticated', 'public.list_community_posts(text,text,text,text,integer,integer)', 'execute'));
 

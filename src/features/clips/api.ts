@@ -93,6 +93,7 @@ export function normaliseClip(raw: unknown, myGg?: boolean): Clip | null {
     created_at: str(c.created_at, new Date().toISOString()),
     author: normaliseAuthor(c.author, authorId),
     my_gg: myGg ?? c.my_gg === true,
+    is_sensitive: c.is_sensitive === true,
   };
 }
 
@@ -409,13 +410,15 @@ export function useClip(id: string | undefined) {
 
 // ── Post / delete ───────────────────────────────────────────────────────────
 
-export async function postClip(input: { url: string; gameId: string; title: string; caption: string | null; tournamentId?: string | null }): Promise<string> {
+export async function postClip(input: { url: string; gameId: string; title: string; caption: string | null; tournamentId?: string | null; sensitive?: boolean }): Promise<string> {
   const { data, error } = await supabase.rpc('post_clip', {
     p_url: input.url.trim(),
     p_game_id: input.gameId,
     p_title: input.title.trim(),
     p_caption: input.caption?.trim() ? input.caption.trim() : null,
     p_tournament_id: input.tournamentId ?? null,
+    // Optional on the server: only sent when set.
+    ...(input.sensitive ? { p_is_sensitive: true } : {}),
   });
   if (error) throw error;
   const id = typeof data === 'string' ? data : Array.isArray(data) ? String(data[0] ?? '') : '';

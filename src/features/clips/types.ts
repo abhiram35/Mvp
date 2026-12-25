@@ -30,6 +30,8 @@ export interface Clip {
   author: ClipAuthor;
   /** I have given this clip a GG. */
   my_gg: boolean;
+  /** Marked as mature content by its author: covered unless the viewer chose to see it. */
+  is_sensitive: boolean;
 }
 
 /** table `clip_comments` (not removed) with the author's profile embedded. */

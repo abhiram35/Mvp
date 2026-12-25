@@ -4,8 +4,9 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Text } from '../../components/ui';
 import type { CommunityReplyItem } from '../../lib/types';
-import { useT } from '../../lib/i18n';
-import { isHiddenPlayer, playerName } from '../../lib/players';
+import { isHiddenPlayer } from '../../lib/players';
+import { useFilteredText, usePlayerName, useSensitive } from '../../lib/safety';
+import { SensitiveCover } from '../safety/SensitiveCover';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { wasEdited } from './api';
 import { timeAgo } from './format';
@@ -25,11 +26,13 @@ export const ReplyRow = memo(function ReplyRow({
   onMenu: (item: CommunityReplyItem) => void;
 }) {
   const t = useTheme();
-  const T = useT();
+  const clean = useFilteredText();
+  const playerLabel = usePlayerName();
   const s = useStyles();
   const { reply, author, is_solution } = item;
   const hidden = isHiddenPlayer(author);
-  const name = playerName(author, T);
+  const { cover, reveal } = useSensitive(reply.id, reply.is_sensitive, mine);
+  const name = playerLabel(author);
   const edited = wasEdited(reply);
   const rowBg = is_solution ? t.colors.surface : t.colors.bg;
 
@@ -73,9 +76,13 @@ export const ReplyRow = memo(function ReplyRow({
         </Pressable>
       </View>
 
-      <Text style={s.body} selectable>
-        {reply.body}
-      </Text>
+      {cover === 'shown' ? (
+        <Text style={s.body} selectable>
+          {clean(reply.body)}
+        </Text>
+      ) : (
+        <SensitiveCover cover={cover} onReveal={reveal} style={{ marginTop: spacing.sm }} />
+      )}
 
       <View style={s.actions}>
         <GgButton target="reply" id={reply.id} base={{ has_gg: item.has_gg, gg_count: reply.gg_count }} own={mine} compact backdrop={rowBg} />

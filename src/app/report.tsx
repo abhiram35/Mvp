@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Button, Chip, ChipRow, EmptyState, Screen, Text, TextField } from '../components/ui';
+import { useT } from '../lib/i18n';
 import { errorMessage, supabase } from '../lib/supabase';
 import { REPORT_REASON_LABELS, type ReportReason, type ReportTarget } from '../lib/types';
 import { useUserId } from '../providers/AuthProvider';
@@ -21,6 +22,7 @@ export default function ReportScreen() {
   const id = first(params.id);
   const me = useUserId();
   const t = useTheme();
+  const T = useT();
   const styles = useStyles();
   const TARGET_LABELS: Record<ReportTarget, string> = { profile: 'player', message: 'message', lfg_post: `${t.words.squad} post`, community_post: 'post', community_reply: 'reply', clip: 'clip', clip_comment: 'comment' };
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -80,7 +82,7 @@ export default function ReportScreen() {
       <Text variant="label" style={{ marginBottom: spacing.sm }}>Reason</Text>
       <ChipRow>
         {(Object.keys(REPORT_REASON_LABELS) as ReportReason[]).map((r) => (
-          <Chip key={r} label={REPORT_REASON_LABELS[r]} selected={reason === r} onPress={() => setReason(r)} />
+          <Chip key={r} label={r === 'nsfw' ? T('safety.reason.nsfw') : REPORT_REASON_LABELS[r]} selected={reason === r} onPress={() => setReason(r)} />
         ))}
       </ChipRow>
       <View style={{ height: spacing.xl }} />

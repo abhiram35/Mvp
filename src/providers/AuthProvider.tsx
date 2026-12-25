@@ -1,6 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
 import { completeAge, loadAgeStatus } from '../features/age/api';
 import { gateFor, type Gate } from '../features/age/logic';
 import { getAgeStatus, registerAgeRefresh, setAgeStatus, UNKNOWN_AGE, type AgeStatus } from '../lib/ageGate';
@@ -16,7 +15,7 @@ interface AuthState {
   session: Session | null;
   /** null when signed out OR when signed in but onboarding is not finished */
   profile: Profile | null;
-  /** Age band and parental consent (server-enforced; see lib/ageGate). */
+  /** Age band (see lib/ageGate). */
   age: AgeStatus;
   /** Which part of the app the player may reach. */
   gate: Gate;
@@ -36,8 +35,6 @@ interface Snapshot {
 }
 
 const SIGNED_OUT: Snapshot = { session: null, profile: null, age: UNKNOWN_AGE };
-/** How often returning to the app re-reads a teen's consent (a parent may have turned access off). */
-const TEEN_RECHECK_MS = 60_000;
 
 /** get_my_profile() returns the caller's whole row as jsonb (object, JSON string or one-element array). */
 export function parseMyProfile(data: unknown): Profile | null {
@@ -162,24 +159,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refreshProfile],
   );
 
-  // Re-read when the server refuses something for age reasons, when the network returns after we
-  // couldn't find out, and (teens only) when the app comes back to the foreground.
+  // Re-read when the server says the age step is missing, and when the network returns after we
+  // couldn't find out.
   const age = snap?.age ?? UNKNOWN_AGE;
   useEffect(() => registerAgeRefresh(() => void refreshProfile()), [refreshProfile]);
   useEffect(() => {
     if (age.source !== 'unknown' && age.source !== 'cache' && age.source !== 'local') return;
     return onReconnect(() => void refreshProfile());
   }, [age.source, refreshProfile]);
-  useEffect(() => {
-    if (age.band !== 'teen') return;
-    let last = Date.now();
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active' || Date.now() - last < TEEN_RECHECK_MS) return;
-      last = Date.now();
-      void refreshProfile();
-    });
-    return () => sub.remove();
-  }, [age.band, refreshProfile]);
 
   const signOut = useCallback(async () => {
     // Sign out locally even if the network request fails.

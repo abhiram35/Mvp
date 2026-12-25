@@ -18,3 +18,4 @@ executionOrder:
     - 05_party_lobby
     - 06_report_block
     - 07_theme_switch
+    - 08_safety_settings

@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, Text } from '../../components/ui';
+import { useT } from '../../lib/i18n';
 import { REPORT_REASON_LABELS, type ReportQueueItem } from '../../lib/types';
 import { makeStyles, spacing, useTheme } from '../../theme';
 import { timeAgo } from '../community/format';
-import { REPORT_TARGET_LABELS } from './api';
+import { REPORT_TARGET_LABELS, sensitiveKind } from './api';
 
-export type ReportCardAction = { kind: 'dismiss' } | { kind: 'remove' } | { kind: 'ban'; days: 1 | 7 | 30 } | { kind: 'unban' };
+export type ReportCardAction = { kind: 'dismiss' } | { kind: 'remove' } | { kind: 'ban'; days: 1 | 7 | 30 } | { kind: 'unban' } | { kind: 'sensitive' };
 
 const BAN_OPTIONS = [1, 7, 30] as const;
 
@@ -23,9 +24,11 @@ export function ReportCard({
 }) {
   const t = useTheme();
   const s = useStyles();
+  const T = useT();
   const { report, reporter, target_user: target } = item;
   const canRemove = report.target_type !== 'profile' && item.target_preview !== null;
   const open = report.status !== 'actioned';
+  const canCover = item.target_preview !== null && sensitiveKind(report.target_type) !== null;
   const targetName = target ? target.display_name || target.username : null;
 
   return (
@@ -79,6 +82,9 @@ export function ReportCard({
         <View style={s.actions}>
           {report.status === 'open' ? (
             <Button size="sm" variant="secondary" title="Dismiss" disabled={busy} onPress={() => onAction(item, { kind: 'dismiss' })} backdrop={t.colors.surface} />
+          ) : null}
+          {canCover ? (
+            <Button size="sm" variant="secondary" title={T('safety.mod.mark')} icon="eye-off-outline" disabled={busy} onPress={() => onAction(item, { kind: 'sensitive' })} backdrop={t.colors.surface} />
           ) : null}
           {canRemove ? (
             <Button size="sm" variant="secondary" title="Remove content" icon="trash-outline" disabled={busy} onPress={() => onAction(item, { kind: 'remove' })} backdrop={t.colors.surface} />

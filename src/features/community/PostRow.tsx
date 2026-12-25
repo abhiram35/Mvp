@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, displayLineHeight, Kicker, Text } from '../../components/ui';
 import { COMMUNITY_KIND_LABELS, type CommunityPostSummary, type Game } from '../../lib/types';
 import { useT } from '../../lib/i18n';
-import { playerName } from '../../lib/players';
+import { useFilteredText, usePlayerName, useSensitive } from '../../lib/safety';
+import { useUserId } from '../../providers/AuthProvider';
+import { SensitiveCover } from '../safety/SensitiveCover';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { useGgState, wasEdited } from './api';
 import { compactCount, plural, timeAgo } from './format';
@@ -29,24 +31,33 @@ export const PostRow = memo(function PostRow({
 }) {
   const t = useTheme();
   const T = useT();
+  const clean = useFilteredText();
+  const playerLabel = usePlayerName();
   const s = useStyles();
   const d = designTokens(t);
   const { post, author, is_solved } = item;
+  const myId = useUserId();
+  const { cover, reveal } = useSensitive(post.id, post.is_sensitive, post.author_id === myId);
+  const title = cover === 'shown' ? clean(post.title) : T('safety.sensitive.title');
   const gg = useGgState('post', post.id, { has_gg: item.has_gg, gg_count: post.gg_count });
-  const name = playerName(author, T);
+  const name = playerLabel(author);
   const ago = timeAgo(post.created_at, now) + (wasEdited(post) ? ' · edited' : '');
-  const preview = post.is_spoiler ? '' : post.body.replace(/\s+/g, ' ').trim();
+  const preview = post.is_spoiler ? '' : clean(post.body.replace(/\s+/g, ' ').trim());
 
   const a11y = [
     `${COMMUNITY_KIND_LABELS[post.kind]}${is_solved ? ', solved' : ''}${post.is_spoiler ? ', contains spoilers' : ''}${game ? `, ${game.name}` : ''}`,
-    post.title,
+    title,
     `By ${name}, ${ago}`,
     `${gg.gg_count} ${t.words.gg}, ${plural(post.reply_count, 'reply', 'replies')}`,
   ].join('. ');
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        // Tapping a covered post is the "tap to view".
+        if (cover === 'covered') reveal();
+        onPress();
+      }}
       accessibilityRole="button"
       accessibilityLabel={a11y}
       style={({ pressed }) => [s.row, featured && s.featuredRow, pressed && { backgroundColor: d.surface.high }]}
@@ -68,18 +79,24 @@ export const PostRow = memo(function PostRow({
         </Text>
       </View>
 
-      <Text style={featured ? s.featuredTitle : s.title} numberOfLines={featured ? 3 : 2}>
-        {post.title}
-      </Text>
-      {preview ? (
-        <Text style={s.preview} numberOfLines={featured ? 3 : 2}>
-          {preview}
-        </Text>
-      ) : post.is_spoiler ? (
-        <Text variant="caption" muted numberOfLines={1} style={s.spoilerNote}>
-          Spoilers hidden. Open to read.
-        </Text>
-      ) : null}
+      {cover === 'shown' ? (
+        <>
+          <Text style={featured ? s.featuredTitle : s.title} numberOfLines={featured ? 3 : 2}>
+            {title}
+          </Text>
+          {preview ? (
+            <Text style={s.preview} numberOfLines={featured ? 3 : 2}>
+              {preview}
+            </Text>
+          ) : post.is_spoiler ? (
+            <Text variant="caption" muted numberOfLines={1} style={s.spoilerNote}>
+              Spoilers hidden. Open to read.
+            </Text>
+          ) : null}
+        </>
+      ) : (
+        <SensitiveCover cover={cover} style={s.cover} />
+      )}
 
       <View style={s.meta}>
         <View style={s.author}>
@@ -150,6 +167,7 @@ const useStyles = makeStyles((t) =>
       marginTop: spacing.xs,
     },
     spoilerNote: { marginTop: spacing.xs },
+    cover: { marginTop: spacing.sm },
     meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginTop: spacing.md },
     author: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1, marginRight: 'auto' },
     authorName: { flexShrink: 1 },

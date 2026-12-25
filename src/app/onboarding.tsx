@@ -16,7 +16,6 @@ import {
 import { AboutFields, GamesFields, IdentityFields, PrefsFields } from '../features/profile/ProfileFormFields';
 import { ThemePickerList } from '../features/profile/ThemeOptionCard';
 import { useUsernameAvailability } from '../features/profile/useUsernameAvailability';
-import { isConsentBlocked } from '../lib/ageGate';
 import { oauthDisplayName, suggestUsername } from '../lib/authLinks';
 import { errorMessage } from '../lib/supabase';
 import { useAuth, useUserId } from '../providers/AuthProvider';
@@ -40,7 +39,7 @@ export default function OnboardingScreen() {
   const { themeId, setThemeId } = useThemeSwitcher();
   const STEPS = stepsFor(t.words.squad);
   const userId = useUserId();
-  const { refreshProfile, signOut, session, age } = useAuth();
+  const { refreshProfile, signOut, session } = useAuth();
   const [step, setStep] = useState(0);
   // Players who came in with Discord / Google / Apple start with their name filled in (editable).
   const [values, setValues] = useState<ProfileFormValues>(() => {
@@ -145,7 +144,7 @@ export default function OnboardingScreen() {
       ) : step === 1 ? (
         <PrefsFields values={values} onChange={patch} errors={errors} />
       ) : step === 2 ? (
-        <GamesFields games={values.games} onChange={(games) => patch({ games })} errors={errors} hideInGameIds={isConsentBlocked(age)} />
+        <GamesFields games={values.games} onChange={(games) => patch({ games })} errors={errors} />
       ) : step === 3 ? (
         <AboutFields values={values} onChange={patch} errors={errors} displayName={values.display_name} />
       ) : (

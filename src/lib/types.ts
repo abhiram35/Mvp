@@ -31,7 +31,7 @@ export type CommunityPostKind = 'take' | 'question';
 export type CommunitySort = 'hot' | 'new' | 'unanswered';
 export type GameCategory = 'competitive' | 'story' | 'casual';
 export type PlayStatus = 'playing' | 'finished';
-export type ReportReason = 'harassment' | 'hate' | 'cheating' | 'spam' | 'scam' | 'inappropriate' | 'other';
+export type ReportReason = 'harassment' | 'hate' | 'cheating' | 'spam' | 'scam' | 'nsfw' | 'inappropriate' | 'other';
 
 // ── Tables ──────────────────────────────────────────────────────────────────
 
@@ -65,7 +65,6 @@ export interface Profile {
   created_at: ISODate;
   // Private, only on my own row from get_my_profile() (migration 0021).
   age_band?: 'adult' | 'teen' | null;
-  consent_status?: 'not_required' | 'pending' | 'granted' | 'revoked' | null;
   terms_version?: string | null;
   terms_accepted_at?: ISODate | null;
   birth_month?: ISODate | null; // first day of the birth month
@@ -208,6 +207,7 @@ export interface CommunityPost {
   title: string; // 5–120 chars
   body: string; // 1–5000 chars, plain text (line breaks kept)
   is_spoiler: boolean; // body hidden behind a tap
+  is_sensitive?: boolean; // marked as mature content: covered unless the viewer chose to see it
   solved_reply_id: UUID | null; // questions only: the reply the author marked as the answer
   gg_count: number; // maintained by the server, read-only for users
   reply_count: number; // maintained by the server, read-only for users
@@ -225,6 +225,7 @@ export interface CommunityReply {
   gg_count: number; // maintained by the server
   created_at: ISODate;
   updated_at: ISODate;
+  is_sensitive?: boolean;
 }
 
 /** table: community_post_ggs — PK (post_id, profile_id). Users insert/delete only their own row via the toggle RPC. */
@@ -352,7 +353,8 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   cheating: 'Cheating or selling hacks',
   spam: 'Spam',
   scam: 'Scam or fraud',
-  inappropriate: 'Sexual or inappropriate content',
+  nsfw: 'Sexual or NSFW content',
+  inappropriate: 'Inappropriate content',
   other: 'Something else',
 };
 

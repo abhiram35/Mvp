@@ -1,0 +1,51 @@
+# Publishes site/ to the gh-pages branch, which GitHub Pages serves at
+# https://abhiram35.github.io/Mvp/. Runs when site/ changes on main.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/website.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push to gh-pages only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Publish site/ to gh-pages
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          URL="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          git clone -q --depth 1 --branch gh-pages "$URL" out
+          cd out
+          git rm -rq --ignore-unmatch .
+          cp -r ../src/site/. .
+          touch .nojekyll
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Website already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Publish website from site/ (main ${SHA::7})"
+          git push -q origin gh-pages

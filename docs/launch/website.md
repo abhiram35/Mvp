@@ -4,7 +4,19 @@ The `site/` folder is a static website: the landing page (`index.html`), the Pri
 the Terms and the account-deletion page that Google Play asks for. It has no build step,
 no trackers and no third-party requests (fonts are self-hosted in `site/fonts/`).
 
-## Put it online with Cloudflare Pages (free)
+## Live now: GitHub Pages
+
+The site is live at https://abhiram35.github.io/Mvp/ . The `Website` workflow
+(`.github/workflows/website.yml`) copies `site/` to the `gh-pages` branch whenever `site/`
+changes on `main`, and GitHub Pages serves that branch. GitHub Pages ignores `site/_headers`;
+the page's own Content-Security-Policy meta tag still applies.
+
+Google Play URLs for now:
+
+- Privacy policy: https://abhiram35.github.io/Mvp/privacy.html
+- Account deletion: https://abhiram35.github.io/Mvp/delete-account.html
+
+## Later: Cloudflare Pages (free, adds the security headers)
 
 1. Sign in at dash.cloudflare.com (the same account you use for the relay).
 2. Workers & Pages → Create → Pages → Connect to Git → choose `abhiram35/Mvp`.

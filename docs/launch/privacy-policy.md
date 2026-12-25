@@ -24,7 +24,8 @@ Under India's Digital Personal Data Protection Act, 2023 ("DPDP Act") the develo
 - We collect what you give us (email, your player card, posts, clips, chats) and a small amount of technical data
   (crash reports, basic usage events) to run and improve the app.
 - **No ads. We do not sell your data** and do not share it with advertisers or data brokers.
-- We do **not** collect your location, contacts, phone number, date of birth or payment details.
+- We do **not** collect your location, contacts, phone number, full date of birth (only the month and year, section 10) or
+  payment details.
 - Clips are **links** to YouTube, Twitch or Medal. We do not upload or store your videos.
 - Chats are stored on our servers so they work across devices. They are **not end-to-end encrypted**, and a reported
   message can be read by a moderator.
@@ -72,7 +73,8 @@ only the picture you pick is uploaded.
 ### 3.4 What we do not collect
 
 We do not collect your precise or approximate location (the region on your card is something you choose), contacts,
-phone number, date of birth, government ID, payment or financial details, or your device's advertising ID. Vinq has no
+phone number, the day you were born (we ask only for month and year, section 10), government ID, payment or financial
+details, or your device's advertising ID. Vinq has no
 ads and no in-app purchases.
 
 ## 4. Legal basis (consent)
@@ -157,13 +159,46 @@ conversations (for both people), friends, blocks, party and team memberships, ra
 filed, notifications, push tokens, settings and custom themes. Section 7 lists the few things kept after deletion and for
 how long.
 
-## 10. Children
+## 10. Age, children and parental consent
 
-Vinq is not for children under 13. [AGE POLICY — choose one before launch, see docs/launch/README.md:
-**Option A:** "You must be 18 or older to use Vinq." **Option B:** "If you are 13 to 17, a parent or lawful guardian must
-give verifiable consent before you use Vinq, and we do not track, behaviourally monitor or show targeted advertising to
-users under 18."] If we learn that we hold data of a child without the consent the law requires, we will delete it. If you
-believe this has happened, email [CONTACT EMAIL].
+**You must be at least 13.** Vinq asks every player for their **birth month and year** (never the day) and to accept the
+Terms. We store the month and year, the version of the Terms you accepted and when. We count a birthday only once the whole
+birth month has passed. The birth month can be entered once; if it is wrong, email us. If the answer is under 13, we do not
+record it, and the app deletes the account. A sign-up that never finishes this step is deleted after 7 days.
+
+**If you are 13 to 17, a parent or lawful guardian has to approve your account.**
+
+- The app gives you a one-time code, valid for 48 hours. Your parent signs in to **their own Vinq account** and types the
+  code. That account must have entered an age of 18 or over, have a confirmed email address and be at least 7 days old.
+- We rely on the age the parent entered and on the fact that they received your code. **We do not check identity documents.**
+- Until a parent approves, you can set up your player card and read posts and clips from other under-18 players, but you
+  cannot post, comment, react, chat, send or accept requests or invites, join lobbies, teams or tournaments, or use the squad
+  finder, and others cannot find you. At this stage we hold your sign-in details, player card, games and birth month and year.
+- We record which account approved yours, how old that account was, when, and the Terms version. The record is kept until
+  either account is deleted.
+
+**What a parent can do.** A parent can see the username, display name and picture of each child they approved (up to four),
+**withdraw approval** at any time (the child is locked out of the social features and removed from teams, parties and group
+chats) and **delete the child's account**, which removes it as described in section 9. After a withdrawal, only the same
+parent can approve again; if that is not possible, email us and we will check who is asking before changing it. Parents
+cannot read their child's messages in the app. If a parent deletes their own account, the child needs approval again. These
+controls end when the player turns 18.
+
+**Extra protection for everyone under 18:**
+
+- Under-18s and adults are **separate communities**: each sees the posts, clips, comments, player cards, teams, lobbies,
+  scrims and tournaments of their own group only, apart from existing friends (below). Moderators can see both, and a
+  parent can see their child's card.
+- Neither can start a friendship, direct message, party invite, team invite or join request with the other, or comment on or
+  react to the other's content. Friendships that already exist keep working (messages, player card and in-game IDs).
+- **No usage events** (section 3.2) are recorded for under-18s, and events recorded before we learned their age are deleted.
+  Crash reports from under-18s are stored without the account ID.
+- No advertising (Vinq has none) and no profiling for advertising.
+- Data needed to run the service safely is still processed: crash reports, rate-limit records, automatic abuse flags and
+  reports.
+
+**Parents and guardians** can also email [CONTACT EMAIL] to ask what we hold about their child, to correct or delete it, or
+to withdraw consent. If we learn that we hold data of a child without the consent the law requires, we will delete it.
 
 ## 11. Security
 

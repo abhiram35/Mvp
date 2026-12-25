@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Notch, Text } from '../../components/ui';
+import { ensureConsent } from '../../lib/ageGate';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { MAX_MESSAGE_LENGTH } from './useMessages';
 
@@ -16,7 +17,7 @@ export function Composer({ onSend }: { onSend: (text: string) => Promise<void> }
   const nearLimit = text.length > MAX_MESSAGE_LENGTH - 200;
 
   const submit = async () => {
-    if (!canSend) return;
+    if (!canSend || !ensureConsent()) return;
     const draft = text;
     setSending(true);
     setText('');

@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
+import { telemetryAllowed } from '../../lib/ageGate';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { BuiltInThemeId, ThemeId } from '../../theme';
 import type { ClientEventName } from '../../lib/types';
@@ -12,6 +13,8 @@ async function sendEvent(name: ClientEventName, props?: Record<string, unknown>)
     const { data } = await supabase.auth.getSession();
     const uid = data.session?.user.id;
     if (!uid) return false;
+    // Nothing is collected about under-18s (or anyone whose age we don't know yet).
+    if (!(await telemetryAllowed(uid))) return false;
     const { error } = await supabase.from('app_events').insert({ profile_id: uid, name, props: props ?? {} });
     return !error;
   } catch {

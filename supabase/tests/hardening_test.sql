@@ -22,6 +22,8 @@ begin
     insert into public.profiles (id, username, display_name, region)
     values (v, 'target' || lpad(i::text, 2, '0'), 'Target ' || i, 'india_north');
   end loop;
+  -- 0021: these fixtures are adults who finished the age step (the gate itself is tested in age_consent_test.sql)
+  update public.profiles set birth_month = '1995-01-01', age_band = 'adult', consent_status = 'not_required';
   insert into public.moderators (profile_id) values ('00000000-0000-0000-0000-000000000003');
   -- the rate-limit events created by the fixtures themselves must not count
   delete from public.gg_rate_events;

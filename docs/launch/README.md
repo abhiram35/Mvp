@@ -18,28 +18,34 @@ The `.md` files are the source; the `site/*.html` pages carry the same text. If 
 
 ## Decisions for the owner (make these first)
 
-### 1. Minimum age (the big one)
+### 1. Minimum age: DECIDED (December 2026)
 
-**What the app does today:** there is **no real age gate**. The email sign-up screen has one self-declared checkbox,
-"I am 18+, or 13–17 with a parent's permission" (`src/app/(auth)/sign-up.tsx`). No date of birth is collected, nothing is
-stored about age, and **Discord / Google / Apple sign-up skips that checkbox entirely** (the user goes straight to
-onboarding). There is no parental-consent flow.
+**Decision:** minimum age **13**; players aged **13–17 need parental consent**. This is option B below.
 
-**What the law says:** under the DPDP Act a "child" is anyone **under 18**. Before processing a child's data you need
-**verifiable consent of a parent or lawful guardian** (section 9(1); Rule 10 says how: confirm the parent is an identifiable
-adult, using details you already hold reliably or an identity/age token, e.g. via DigiLocker — a self-declared tick box is
-not enough), and you must not do **tracking, behavioural monitoring or targeted advertising** aimed at children (section
-9(3)). Most of the Rules' obligations (notice, consent, children, breach notice, rights) apply from the end of the
-18-month transition, **about 13–14 May 2027**; MeitY floated shortening it but, as of the latest sources found, no change to
-that date was notified (the October 2026 "Removal of Difficulties" order only corrected wording).
+**What the database does** (`supabase/migrations/0021_age_consent.sql`, details in [../SECURITY.md](../SECURITY.md)): birth
+month and year only; under-13 refused; 13–17 locked out of every social write until a parent approves with a code from their
+own Vinq account (at least 7 days old, confirmed email); parents can withdraw approval or delete the child's account; teens
+and adults are separate communities (content, profiles, teams, tournaments and new contact); no usage events for under-18s.
+The app still needs the matching screens.
 
-| Option | What you do | Pros | Cons |
-| --- | --- | --- | --- |
-| **A. 18+ only at launch** (recommended) | Change the checkbox to "I am 18 or older"; add the same confirmation (plus terms) to onboarding so social sign-ups see it too; Terms/Privacy option A; Play target audience **18+** | Simple, cheap, no parental-consent system; fits DPDP today and in 2027; easier Play/Apple review for a chat app | Loses younger gamers (a big share of BGMI / Free Fire players); self-declaration can be lied about (acceptable if you act on reports) |
-| **B. 13+ with verifiable parental consent** | Ask date of birth in onboarding; for 13–17 block the account until a parent verifies (e.g. DigiLocker-based token or another Rule 10 method), store the consent record; turn off usage events and any personalised ranking for minors; consider limiting DMs from adults to minors; Play target audience 13–15, 16–17, 18+ | Bigger audience | Real engineering + a verification provider (cost), more data to protect, heavier moderation duty for minors in chats, stricter review; until it exists you are not compliant for 13–17 |
-| C. Keep today's checkbox | Nothing | — | Does not meet DPDP for 13–17 once the Rules apply; social sign-up has no age check at all. **Not recommended** |
+**Open legal risk (get this reviewed before relying on it).** Under the DPDP Act a "child" is anyone **under 18**, and
+processing a child's data needs **verifiable consent of a parent** first (section 9(1)); tracking, behavioural monitoring and
+targeted advertising aimed at children are banned (section 9(3)). Rule 10 expects the parent to be confirmed as an
+identifiable adult using details already held reliably or an identity/age token (for example through DigiLocker). **The
+implemented method relies on a self-declared birth month and a code, so it probably does not meet that standard**: a teen
+could open a second account, claim to be an adult and approve themselves. Most of these obligations apply from **about 13–14
+May 2027** (18-month transition). Before then, either add a Rule 10 method to `approve_child_with_code` (a verification
+provider, with its cost) or move to 18+.
 
-Never pick any age under 13 in Play's target audience (that brings in the Families policy).
+| Option | Status |
+| --- | --- |
+| A. 18+ only at launch | Not chosen. Still the fallback if consent cannot be verified in time |
+| **B. 13+ with parental consent** | **Chosen.** Built with a parent-account code; identity verification of the parent is not built |
+| C. Keep the old sign-up checkbox | Rejected |
+
+Play Console target audience: **13–15, 16–17 and 18+**. Never pick any age under 13 (that brings in the Families policy).
+The Terms (`terms.md`, `site/terms.html`), the sign-up checkbox and the Data safety answers (birth month and year are now
+collected) must be updated to match.
 
 ### 2. Other decisions
 1. **Legal identity and contact:** the name to publish (Play shows the developer name and, for personal accounts, may show
@@ -57,10 +63,10 @@ Never pick any age under 13 in Play's target audience (that brings in the Famili
 
 ## Gaps: things in the app that do not yet meet a store or legal requirement
 
-1. **No working age gate / no parental consent** (above). Social sign-up bypasses both the age and terms checkboxes.
-   *Fix:* an onboarding step for every new user: age confirmation (or DOB) + "I accept the Terms and Community Guidelines"
-   with links, stored server-side with a timestamp. (Play UGC policy requires users to accept the terms before they can
-   create UGC; this pack adds a "By continuing you agree…" line under the social buttons, which is weaker than a tick box.)
+1. **Age step: server side done (0021), app screens needed.** Every player (new and existing, including social sign-ups)
+   must give birth month and year and accept the Terms (`complete_age_and_terms`); until then the database refuses every
+   social write. (Play UGC policy requires users to accept the terms before they can create UGC.) Parent verification is
+   not identity-checked (see decision 1).
 2. **Terms were a placeholder alert** ("Placeholder Terms of Service…") and **there was no privacy-policy link in the app.**
    *Fixed in this branch* (see "App changes"); the links only work once `site/` is hosted.
 3. **Deleted clips and clip comments are never erased**: `delete_clip` / `delete_clip_comment` and moderator removals only
@@ -73,7 +79,7 @@ Never pick any age under 13 in Play's target audience (that brings in the Famili
    deletes rows older than the periods you pick, then update the `[RETENTION PERIOD]` placeholders.
 5. **No in-app notice/consent screen for usage analytics.** Events are keyed to the account ID and cannot be switched off.
    This is acceptable for Play if declared (it is, in the Data safety file), but DPDP wants a clear notice before
-   collection; for under-18 users (option B) it must be off.
+   collection. For under-18s it is switched off in the database (0021).
 6. **Placeholders users will see**: contact email, Grievance Officer, effective date, retention periods, Sentry region,
    email provider, developer name on the deletion page.
 7. **Email deletion requests need a manual procedure** (below) — Play requires the web page to offer a way that does not
@@ -139,7 +145,13 @@ Then:
 - [ ] Set `EXPO_PUBLIC_LEGAL_BASE_URL` in `.env` and the EAS environments; build or `eas update`.
 
 ### C. Make the release build
-- [ ] Decide the age option and implement it (at least option A's onboarding confirmation).
+- [x] Decide the age option (13+ with parental consent).
+- [ ] Ship the app's age step and parent screens **before** (or together with) running `0021` on the live project: older
+      builds cannot post or chat once it is applied, and players see only their own content until they (and the authors) have
+      done the age step.
+- [ ] Supabase Auth: turn **Confirm email** on (parent approval relies on it).
+- [ ] Server jobs with the service role: delete the files listed in `pending_storage_deletions`, and run
+      `purge_incomplete_signups()` daily (only after the app with the age step is the one people use).
 - [ ] `npx tsc --noEmit && npm run lint && npm test -- --ci` green.
 - [ ] `npx eas-cli@latest build -p android --profile production` (AAB). Code signing for updates on (GO_LIVE.md).
 - [ ] Test account for Google's reviewers, onboarding finished.
@@ -185,4 +197,4 @@ opted in for at least 14 consecutive days** before they can apply for production
 - PIB: [IT (Intermediary Guidelines) Rules 2021 — grievance officer, 24 h / 15 days](https://pib.gov.in/PressReleasePage.aspx?PRID=1700749)
 
 These documents are a careful starting point written from the code and the sources above, not legal advice. Have a lawyer
-review them, especially if you choose the 13+ option.
+review them, in particular the parental-consent method for 13–17.

@@ -4,6 +4,8 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Text } from '../../components/ui';
 import type { CommunityReplyItem } from '../../lib/types';
+import { useT } from '../../lib/i18n';
+import { isHiddenPlayer, playerName } from '../../lib/players';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { wasEdited } from './api';
 import { timeAgo } from './format';
@@ -23,9 +25,11 @@ export const ReplyRow = memo(function ReplyRow({
   onMenu: (item: CommunityReplyItem) => void;
 }) {
   const t = useTheme();
+  const T = useT();
   const s = useStyles();
   const { reply, author, is_solution } = item;
-  const name = author.display_name || author.username || 'Player';
+  const hidden = isHiddenPlayer(author);
+  const name = playerName(author, T);
   const edited = wasEdited(reply);
   const rowBg = is_solution ? t.colors.surface : t.colors.bg;
 
@@ -43,12 +47,13 @@ export const ReplyRow = memo(function ReplyRow({
       <View style={s.head}>
         <Pressable
           onPress={() => router.push({ pathname: '/user/[id]', params: { id: author.id } })}
-          accessibilityRole="button"
-          accessibilityLabel={`View ${name}'s profile`}
+          disabled={hidden}
+          accessibilityRole={hidden ? undefined : 'button'}
+          accessibilityLabel={hidden ? name : `View ${name}'s profile`}
           style={({ pressed }) => [s.author, pressed && { opacity: 0.7 }]}
           hitSlop={4}
         >
-          <Avatar uri={author.avatar_url} name={name} size={28} backdrop={rowBg} />
+          <Avatar uri={author.avatar_url} name={name} size={28} backdrop={rowBg} icon={hidden ? 'person' : undefined} />
           <Text style={s.name} numberOfLines={1}>
             {name}
           </Text>

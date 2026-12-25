@@ -10,6 +10,7 @@ project_id = "gg"
 #   verify the JWT inside the function.
 # - send-push: called by the database (pg_net), protected by x-gg-push-secret.
 # - check-clips: called on a schedule, protected by x-gg-cron-secret (env CHECK_CLIPS_SECRET).
+# - maintenance: called on a schedule, protected by x-gg-cron-secret (env MAINTENANCE_SECRET).
 [functions.steam-link]
 verify_jwt = false
 
@@ -26,3 +27,6 @@ verify_jwt = true
 
 # Deploy from the project folder (the one that contains supabase/) so the CLI reads this file:
 #   supabase functions deploy            (all functions)   or   supabase functions deploy steam-link
+
+[functions.maintenance]
+verify_jwt = false

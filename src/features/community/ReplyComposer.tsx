@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Notch, Text } from '../../components/ui';
+import { ensureConsent } from '../../lib/ageGate';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { COMMUNITY_LIMITS } from './format';
 
@@ -17,7 +18,7 @@ export function ReplyComposer({ onSend, placeholder = 'Write a reply' }: { onSen
   const over = text.length > max;
 
   const submit = async () => {
-    if (!canSend) return;
+    if (!canSend || !ensureConsent()) return;
     const draft = text;
     setSending(true);
     setText('');

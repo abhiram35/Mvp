@@ -24,11 +24,14 @@ import { reliabilityLabel, ROLE_LABELS, SCRIM_RULES } from '../../features/scrim
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { useNow } from '../../lib/hooks';
 import { useUserId } from '../../providers/AuthProvider';
+import { useT } from '../../lib/i18n';
+import { isHiddenPlayer, playerName } from '../../lib/players';
 import { makeStyles, spacing, useTheme } from '../../theme';
 
 export default function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
+  const T = useT();
   const s = useStyles();
   const myId = useUserId();
   const now = useNow(60_000);
@@ -59,7 +62,7 @@ export default function TeamScreen() {
   const isCaptain = me?.role === 'captain';
   const memberIds = useMemo(() => new Set((d?.members ?? []).map((m) => m.profile_id)), [d?.members]);
   const invitedIds = useMemo(() => new Set((d?.invites ?? []).map((i) => i.profile_id)), [d?.invites]);
-  const invitable = friends.filter((f) => !memberIds.has(f.profile.id));
+  const invitable = friends.filter((f) => !memberIds.has(f.profile.id) && !isHiddenPlayer(f.profile));
 
   const act = async (key: string, fn: () => Promise<unknown>, failTitle: string, after?: () => void) => {
     setBusy(key);
@@ -170,16 +173,18 @@ export default function TeamScreen() {
             {!canScrim ? <Text variant="caption">Needs {SCRIM_RULES.minRoster - members.length} more to scrim</Text> : null}
           </View>
           {members.map((m) => {
-            const name = m.profile?.display_name || m.profile?.username || 'Player';
+            const hidden = isHiddenPlayer(m.profile);
+            const name = playerName(m.profile, T);
             return (
               <View key={m.profile_id} style={s.member}>
                 <Pressable
                   style={s.memberMain}
                   onPress={() => router.push({ pathname: '/user/[id]', params: { id: m.profile_id } })}
-                  accessibilityRole="button"
+                  disabled={hidden}
+                  accessibilityRole={hidden ? undefined : 'button'}
                   accessibilityLabel={`${name}, ${ROLE_LABELS[m.role]}`}
                 >
-                  <Avatar uri={m.profile?.avatar_url} name={name} size={40} highlight={m.role === 'captain'} />
+                  <Avatar uri={m.profile?.avatar_url} name={name} size={40} highlight={m.role === 'captain'} icon={hidden ? 'person' : undefined} />
                   <View style={{ flex: 1 }}>
                     <Text variant="strong" numberOfLines={1}>
                       {name}

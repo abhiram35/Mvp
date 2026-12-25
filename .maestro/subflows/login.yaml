@@ -1,5 +1,5 @@
 # Shared subflow: launch the app and make sure the onboarded test account is signed in.
-# Needs TEST_EMAIL / TEST_PASSWORD (an account that has already finished onboarding).
+# Needs TEST_EMAIL / TEST_PASSWORD (an adult account that has already finished the age step and onboarding).
 # Ends on the Clips tab (the first tab), which has the "Post a clip" header button.
 appId: com.abhiram35.vinq
 ---

@@ -15,6 +15,8 @@ import {
 } from 'react-native';
 import { Avatar, EmptyState, ErrorState, LiveDot, LoadingState, Screen, Text, textStyle } from '../../components/ui';
 import { openReport } from '../../lib/actions';
+import { useT } from '../../lib/i18n';
+import { isHiddenPlayer, playerName } from '../../lib/players';
 import { errorMessage } from '../../lib/supabase';
 import { useUserId } from '../../providers/AuthProvider';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
@@ -39,6 +41,7 @@ export default function ChatScreen() {
   const headerHeight = useHeaderHeight();
   const { blockedIds } = useBlockedIds();
   const t = useTheme();
+  const T = useT();
   const styles = useStyles();
   const groupFallback = `${t.words.squad.charAt(0).toUpperCase()}${t.words.squad.slice(1)} chat`;
 
@@ -85,15 +88,15 @@ export default function ChatScreen() {
         buttons.push({ text: 'Report message', style: 'destructive', onPress: () => openReport('message', message.id) });
       }
       buttons.push({ text: 'Cancel', style: 'cancel' });
-      Alert.alert(message.sender_id === myId ? 'Your message' : (message.sender?.display_name ?? 'Message'), undefined, buttons);
+      Alert.alert(message.sender_id === myId ? 'Your message' : playerName(message.sender, T), undefined, buttons);
     },
-    [myId],
+    [myId, T],
   );
 
   const header = (
     <Stack.Screen
       options={{
-        title: isGroup ? (conversation?.title ?? groupFallback) : (partner?.display_name ?? 'Chat'),
+        title: isGroup ? (conversation?.title ?? groupFallback) : (partner ? playerName(partner, T) : 'Chat'),
         headerTitle:
           !isGroup && partner
             ? () => <DmHeader partner={partner} />
@@ -202,6 +205,12 @@ export default function ChatScreen() {
           </View>
         ) : banned ? (
           <BannedBanner force />
+        ) : !isGroup && partner && isHiddenPlayer(partner) ? (
+          // The server refuses messages to a player we can't see, so don't offer the box.
+          <View style={styles.blockedBanner} accessibilityRole="alert">
+            <Ionicons name="lock-closed-outline" size={20} color={t.colors.textMuted} />
+            <Text variant="label" style={styles.blockedText}>{T('age.chatReadOnly')}</Text>
+          </View>
         ) : (
           <Composer onSend={handleSend} />
         )}
@@ -223,7 +232,17 @@ export default function ChatScreen() {
 
 function DmHeader({ partner }: { partner: MemberProfile }) {
   const styles = useStyles();
+  const T = useT();
   const nowPlaying = useNowPlaying([partner.id])[partner.id];
+  if (isHiddenPlayer(partner)) {
+    const name = T('age.hiddenPlayer');
+    return (
+      <View style={styles.headerTitle} accessible accessibilityLabel={name}>
+        <Avatar name={name} size={32} icon="person" />
+        <Text style={[styles.headerName, { marginLeft: spacing.sm }]} numberOfLines={1}>{name}</Text>
+      </View>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"

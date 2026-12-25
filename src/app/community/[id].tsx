@@ -27,6 +27,8 @@ import { openReport } from '../../lib/actions';
 import { useLatestRef, useNow } from '../../lib/hooks';
 import { COMMUNITY_KIND_LABELS, type CommunityPostSummary, type CommunityReplyItem } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
+import { useT } from '../../lib/i18n';
+import { isHiddenPlayer, playerName } from '../../lib/players';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
 
 interface MenuState {
@@ -39,6 +41,7 @@ export default function CommunityThreadScreen() {
   const postId = Array.isArray(params.id) ? params.id[0] : params.id;
   const myId = useUserId();
   const t = useTheme();
+  const T = useT();
   const s = useStyles();
   const headerHeight = useHeaderHeight();
   const listRef = useRef<FlatList<CommunityReplyItem>>(null);
@@ -158,7 +161,7 @@ export default function CommunityThreadScreen() {
           icon: 'trash-outline',
           destructive: true,
           onPress: () =>
-            Alert.alert('Delete this reply?', mine ? undefined : `${item.author.display_name}'s reply will be removed for everyone.`, [
+            Alert.alert('Delete this reply?', mine ? undefined : `${playerName(item.author, T)}'s reply will be removed for everyone.`, [
               { text: 'Keep', style: 'cancel' },
               {
                 text: 'Delete',
@@ -178,9 +181,9 @@ export default function CommunityThreadScreen() {
       if (!mine) {
         actions.push({ label: 'Report reply', icon: 'flag-outline', destructive: true, onPress: () => openReport('community_reply', item.reply.id) });
       }
-      setMenu({ title: mine ? 'Your reply' : `Reply by ${item.author.display_name}`, actions });
+      setMenu({ title: mine ? 'Your reply' : `Reply by ${playerName(item.author, T)}`, actions });
     },
-    [post, myId, isAuthor, isQuestion, refreshAll],
+    [post, myId, isAuthor, isQuestion, refreshAll, T],
   );
 
   const sendReply = useCallback(
@@ -339,11 +342,13 @@ function PostBlock({
   onHide?: () => void;
 }) {
   const t = useTheme();
+  const T = useT();
   const s = useStyles();
   const { byId } = useGames();
   const { post, author, is_solved } = summary;
   const game = byId(post.game_id);
-  const name = author.display_name || author.username || 'Player';
+  const hidden = isHiddenPlayer(author);
+  const name = playerName(author, T);
   const own = post.author_id === myId;
 
   return (
@@ -364,11 +369,12 @@ function PostBlock({
       <View style={s.authorRow}>
         <Pressable
           onPress={() => router.push({ pathname: '/user/[id]', params: { id: author.id } })}
-          accessibilityRole="button"
-          accessibilityLabel={`View ${name}'s profile`}
+          disabled={hidden}
+          accessibilityRole={hidden ? undefined : 'button'}
+          accessibilityLabel={hidden ? name : `View ${name}'s profile`}
           style={({ pressed }) => [s.author, pressed && { opacity: 0.7 }]}
         >
-          <Avatar uri={author.avatar_url} name={name} size={36} />
+          <Avatar uri={author.avatar_url} name={name} size={36} icon={hidden ? 'person' : undefined} />
           <View style={{ flexShrink: 1 }}>
             <Text style={s.name} numberOfLines={1}>
               {name}

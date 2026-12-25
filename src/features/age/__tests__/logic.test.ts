@@ -3,23 +3,16 @@ import {
   ageBandFor,
   ageFromProfile,
   ageOn,
-  approvalError,
   birthYears,
-  formatCountdown,
-  formatLinkCode,
   gateFor,
   isFutureBirth,
-  isStoredCodeCurrent,
-  normalizeLinkCode,
   parseAgeResult,
-  parseChildren,
-  parseConsent,
+  parseAgeStatus,
   refusalAction,
-  secondsLeft,
 } from '../logic';
 
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12);
-const age = (band: AgeStatus['band'], source: AgeStatus['source'] = 'server'): AgeStatus => ({ band, consent: null, source });
+const age = (band: AgeStatus['band'], source: AgeStatus['source'] = 'server'): AgeStatus => ({ band, source });
 
 describe('age from birth month and year', () => {
   it('counts the birthday as passed only once the birth month is over (same rule as the server)', () => {
@@ -79,62 +72,19 @@ describe('route guard', () => {
   });
 });
 
-describe('parent link codes', () => {
-  it('normalises what a parent types and formats what a teen reads', () => {
-    expect(normalizeLinkCode(' abcd-23 45xyzq9')).toBe('ABCD2345XY');
-    expect(formatLinkCode('abcde23456')).toBe('ABCDE 23456');
-    expect(formatLinkCode('abc')).toBe('ABC');
-    expect(formatLinkCode('')).toBe('');
-  });
-
-  it('counts down to expiry', () => {
-    const now = Date.parse('2026-12-25T10:00:00Z');
-    expect(secondsLeft('2026-12-25T10:10:05Z', now)).toBe(605);
-    expect(secondsLeft('2026-12-25T09:00:00Z', now)).toBe(0);
-    expect(secondsLeft(null, now)).toBe(0);
-    expect(secondsLeft('nonsense', now)).toBe(0);
-    expect(formatCountdown(605)).toBe('10:05');
-    expect(formatCountdown(48 * 3600 - 1)).toBe('47:59:59');
-    expect(formatCountdown(-5)).toBe('00:00');
-  });
-
-  it('keeps a saved code only while the server still holds that one', () => {
-    const now = Date.parse('2026-12-25T10:00:00Z');
-    const saved = { code: 'ABCD2345', expiresAt: '2026-12-27T10:00:00.123456+00:00' };
-    expect(isStoredCodeCurrent(saved, '2026-12-27T10:00:00.123456+00:00', now)).toBe(true);
-    expect(isStoredCodeCurrent(saved, '2026-12-27T11:00:00+00:00', now)).toBe(false); // newer code elsewhere
-    expect(isStoredCodeCurrent(saved, null, now)).toBe(false); // used or withdrawn
-    expect(isStoredCodeCurrent(saved, saved.expiresAt, Date.parse('2026-12-28T00:00:00Z'))).toBe(false);
-  });
-});
-
 describe('server payloads', () => {
   it('reads age fields from the profile row only when it has them', () => {
     expect(ageFromProfile({ id: 'x' })).toBeNull();
     expect(ageFromProfile(null)).toBeNull();
-    expect(ageFromProfile({ age_band: null })).toEqual({ band: null, consent: null, source: 'server' });
-    expect(ageFromProfile({ age_band: 'teen', consent_status: 'pending' })).toEqual({ band: 'teen', consent: 'pending', source: 'server' });
+    expect(ageFromProfile({ age_band: null })).toEqual({ band: null, source: 'server' });
+    expect(ageFromProfile({ age_band: 'teen' })).toEqual({ band: 'teen', source: 'server' });
   });
 
-  it('parses get_my_consent and complete_age_and_terms', () => {
-    const mine = parseConsent({ age_band: 'teen', consent_status: 'granted', parent: { display_name: 'Asha' }, code_expires_at: null });
-    expect(mine.status).toEqual({ band: 'teen', consent: 'granted', source: 'server' });
-    expect(mine.parentName).toBe('Asha');
-    expect(parseAgeResult({ age_band: 'teen', consent_status: 'pending', saved: false })).toEqual({ band: 'teen', consent: 'pending', saved: false });
+  it('parses get_safety_prefs and complete_age_and_terms', () => {
+    expect(parseAgeStatus({ age_band: 'adult', filter_language: true })).toEqual({ band: 'adult', source: 'server' });
+    expect(parseAgeStatus(null)).toEqual({ band: null, source: 'server' });
+    expect(parseAgeResult({ age_band: 'teen', saved: false })).toEqual({ band: 'teen', saved: false });
     expect(parseAgeResult(null)).toBeNull();
-  });
-
-  it('treats a returned {ok:false} approval as an error', () => {
-    expect(approvalError({ ok: false, error: 'invalid_code' })).toBe('invalid_code');
-    expect(approvalError({ ok: true, child_id: 'c' })).toBeNull();
-  });
-
-  it('marks revoked children', () => {
-    const rows = parseChildren([
-      { child_id: 'a', username: 'kid', display_name: '', avatar_url: null, granted_at: null, consent_status: 'revoked' },
-      { nope: true },
-    ]);
-    expect(rows).toEqual([{ child_id: 'a', username: 'kid', display_name: 'kid', avatar_url: null, granted_at: null, revoked: true }]);
   });
 });
 
@@ -144,9 +94,9 @@ describe('under-13 refusal on this phone', () => {
   const hour = 3600_000;
   const account = (uid: string, createdAt: string, hasProfile = false) => ({ uid, createdAt, hasProfile });
 
-  it('deletes the refused account again and any new account made to retry', () => {
+  it('deletes only the refused account; any other is just held back for a day', () => {
     expect(refusalAction(refusal, account('child', '2026-12-25T09:00:00Z'), at + 100 * hour)).toBe('delete');
-    // A different, brand-new account on the same phone (e.g. a parent) is never deleted, only held back for a day.
+    // A different, brand-new account on the same phone is never deleted.
     expect(refusalAction(refusal, account('new', '2026-12-25T10:05:00Z'), at + hour)).toBe('signOut');
   });
 

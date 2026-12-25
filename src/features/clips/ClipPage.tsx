@@ -8,7 +8,9 @@ import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, View } from '
 import { Avatar } from '../../components/ui';
 import { useT } from '../../lib/i18n';
 import type { Game } from '../../lib/types';
-import { isHiddenPlayer, playerName } from '../../lib/players';
+import { isHiddenPlayer } from '../../lib/players';
+import { useFilteredText, usePlayerName, useSensitive } from '../../lib/safety';
+import { SensitiveCover } from '../safety/SensitiveCover';
 import { spacing, useTheme } from '../../theme';
 import { useLiveClip } from './api';
 import { ClipMedia, ON_MEDIA, ON_MEDIA_MUTED, TEXT_SHADOW, useMediaPalette } from './ClipMedia';
@@ -59,15 +61,25 @@ export const ClipPage = memo(function ClipPage({
   const T = useT();
   const { base } = useMediaPalette();
   const clip = useLiveClip(baseClip);
+  const clean = useFilteredText();
+  const playerLabel = usePlayerName();
+  const { cover, reveal } = useSensitive(baseClip.id, clip?.is_sensitive, mine);
   if (!clip) return <View style={{ height, backgroundColor: base }} />;
 
   const hidden = isHiddenPlayer(clip.author);
-  const name = playerName(clip.author, T);
+  const name = playerLabel(clip.author);
   const ago = agoLabel(clip.created_at, now, (time) => T('clips.ago', { time }));
 
   return (
     <View style={{ height, backgroundColor: base, overflow: 'hidden' }}>
-      <ClipMedia clip={clip} game={game} onPlay={() => actions.play(clip)} playOffset={CAPTION_BLOCK} />
+      {cover === 'shown' ? (
+        <ClipMedia clip={clip} game={game} onPlay={() => actions.play(clip)} playOffset={CAPTION_BLOCK} />
+      ) : (
+        // No thumbnail and no play button until the viewer asks to see it.
+        <View style={styles.covered}>
+          <SensitiveCover cover={cover} onReveal={reveal} onDark />
+        </View>
+      )}
 
       {/* Right rail */}
       <View style={styles.rail}>
@@ -107,7 +119,7 @@ export const ClipPage = memo(function ClipPage({
             onPress={() => actions.openAuthor(clip)}
             disabled={hidden}
             accessibilityRole={hidden ? undefined : 'button'}
-            accessibilityLabel={`${name}${hidden ? '' : `, @${clip.author.username}`}, posted ${timeAgo(clip.created_at, now)}`}
+            accessibilityLabel={`${name}${hidden ? '' : `, @${clean(clip.author.username)}`}, posted ${timeAgo(clip.created_at, now)}`}
             accessibilityHint={hidden ? undefined : 'Opens their profile'}
             style={styles.author}
             hitSlop={4}
@@ -118,7 +130,7 @@ export const ClipPage = memo(function ClipPage({
                 {name}
               </RNText>
               <RNText style={[styles.sub, { fontFamily: t.fonts.body }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-                {hidden ? (game?.name ?? '') : `@${clip.author.username}${game ? ` · ${game.name}` : ''}`}
+                {hidden ? (game?.name ?? '') : `@${clean(clip.author.username)}${game ? ` · ${game.name}` : ''}`}
               </RNText>
             </View>
           </Pressable>
@@ -151,11 +163,11 @@ export const ClipPage = memo(function ClipPage({
           maxFontSizeMultiplier={1.3}
           style={[styles.title, { fontFamily: t.fonts.bodyBold }]}
         >
-          {clip.title}
+          {cover === 'shown' ? clean(clip.title) : T('safety.sensitive.title')}
         </RNText>
-        {showCaption && clip.caption ? (
+        {cover === 'shown' && showCaption && clip.caption ? (
           <RNText style={[styles.body, { fontFamily: t.fonts.body }]} numberOfLines={3}>
-            {clip.caption}
+            {clean(clip.caption)}
           </RNText>
         ) : null}
 
@@ -188,6 +200,7 @@ export const ClipPage = memo(function ClipPage({
 });
 
 const styles = StyleSheet.create({
+  covered: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'center', paddingLeft: 24, paddingRight: 80, paddingBottom: CAPTION_BLOCK },
   rail: { position: 'absolute', right: 12, bottom: 118, alignItems: 'center', gap: 18 },
   caption: { position: 'absolute', left: 16, right: 80, bottom: 20, gap: spacing.sm },
   authorRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

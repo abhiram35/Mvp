@@ -12,18 +12,15 @@ import { ProfileHeader } from '../../features/profile/ProfileHeader';
 import { mainRankLabel } from '../../features/reputation/trust';
 import { useProfile } from '../../features/profile/useProfile';
 import { blockUser, unblockUser, useBlockedIds } from '../../features/safety/blocks';
-import { isConsentBlocked } from '../../lib/ageGate';
 import { openDm, openReport } from '../../lib/actions';
 import { errorMessage } from '../../lib/supabase';
-import { useAuth, useUserId } from '../../providers/AuthProvider';
+import { useUserId } from '../../providers/AuthProvider';
 import { useT } from '../../lib/i18n';
 import { makeStyles, spacing, useTheme } from '../../theme';
 
 export default function UserProfileScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  // Off-app contact details stay hidden for teens until a parent approves.
-  const restricted = isConsentBlocked(useAuth().age);
   const me = useUserId();
   const t = useTheme();
   const T = useT();
@@ -162,8 +159,8 @@ export default function UserProfileScreen() {
       </ProfileHeader>
 
       <View style={styles.section}>
-        <ProfileGamesList games={games} gameIds={restricted ? {} : gameIds} />
-        {restricted ? null : <SteamCard account={steam} profileId={id} />}
+        <ProfileGamesList games={games} gameIds={gameIds} />
+        <SteamCard account={steam} profileId={id} />
       </View>
 
       <SectionHeader index={2} kicker="Keep it clean" title="Safety" />

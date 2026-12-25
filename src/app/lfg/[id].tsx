@@ -25,13 +25,12 @@ import { usePlayerStats } from '../../features/reputation/api';
 import { RateSquadButton } from '../../features/reputation/RateSquadButton';
 import { TrustStrip } from '../../features/reputation/TrustStrip';
 import { useBlockedIds } from '../../features/safety/blocks';
-import { ensureConsent } from '../../lib/ageGate';
 import { openDm, openReport } from '../../lib/actions';
 import { errorMessage } from '../../lib/supabase';
 import type { LfgPostWithAuthor, RequestStatus } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
-import { useT } from '../../lib/i18n';
-import { isHiddenPlayer, playerName } from '../../lib/players';
+import { isHiddenPlayer } from '../../lib/players';
+import { useFilteredText, usePlayerName } from '../../lib/safety';
 import { fontSize, makeStyles, spacing, useTheme, type AppTheme } from '../../theme';
 
 function openChat(conversationId: string) {
@@ -135,7 +134,6 @@ function RequesterPanel({
   const [busy, setBusy] = useState(false);
 
   const send = async () => {
-    if (!ensureConsent()) return;
     setBusy(true);
     try {
       await requestToJoin(post.id, myId, message.trim() ? message.trim().slice(0, LFG_LIMITS.requestMessage) : null);
@@ -263,9 +261,9 @@ function RequestRow({
   canAccept: boolean;
 }) {
   const styles = useStyles();
-  const T = useT();
+  const clean = useFilteredText();
   const hidden = isHiddenPlayer(req.requester);
-  const name = playerName(req.requester, T);
+  const name = usePlayerName()(req.requester);
   return (
     <View style={styles.requestRow}>
       <Pressable
@@ -281,7 +279,7 @@ function RequestRow({
             {name}
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            {hidden ? '' : `@${req.requester?.username} · `}
+            {hidden ? '' : `@${clean(req.requester?.username)} · `}
             {timeAgo(req.created_at)}
           </Text>
         </View>
@@ -289,7 +287,7 @@ function RequestRow({
       </Pressable>
       {req.message ? (
         <Text muted style={styles.requestMessage}>
-          “{req.message}”
+          “{clean(req.message)}”
         </Text>
       ) : null}
       {req.status === 'pending' ? (
@@ -325,7 +323,6 @@ function AuthorPanel({ post, joinable, onChanged }: { post: LfgPostWithAuthor; j
   const acceptedCount = visible.filter((r) => r.status === 'accepted').length;
 
   const accept = async (req: LfgRequestWithRequester) => {
-    if (!ensureConsent()) return;
     setBusyId(req.id);
     try {
       await acceptLfgRequest(req.id);
@@ -464,7 +461,8 @@ function AuthorPanel({ post, joinable, onChanged }: { post: LfgPostWithAuthor; j
 // ── Screen ──────────────────────────────────────────────────────────────────
 export default function LfgPostScreen() {
   const t = useTheme();
-  const T = useT();
+  const clean = useFilteredText();
+  const playerLabel = usePlayerName();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const myId = useUserId();
@@ -492,7 +490,7 @@ export default function LfgPostScreen() {
     const expired = isExpired(post);
     const joinable = post.status === 'open' && !expired;
     const hostHidden = isHiddenPlayer(post.author);
-    const authorName = playerName(post.author, T);
+    const authorName = playerLabel(post.author);
     const discordInvite = extractDiscordInvite(post.description);
     const description = stripDiscordInvite(post.description);
 
@@ -518,7 +516,7 @@ export default function LfgPostScreen() {
             {game?.name ?? post.game_id}
           </Text>
           <Text style={styles.heroTitle} accessibilityRole="header">
-            {post.title}
+            {clean(post.title)}
           </Text>
           <Text variant="caption" style={styles.heroMeta}>
             Posted {timeAgo(post.created_at)} · {post.status === 'open' ? expiresIn(post.expires_at) : post.status}
@@ -544,7 +542,7 @@ export default function LfgPostScreen() {
             <Text variant="heading" accessibilityRole="header">
               Details
             </Text>
-            {description ? <Text style={styles.description}>{description}</Text> : null}
+            {description ? <Text style={styles.description}>{clean(description)}</Text> : null}
             {discordInvite ? (
               <View style={{ marginTop: spacing.md }}>
                 <OpenInDiscordButton url={discordInvite} subject={`${authorName}'s lobby`} />
@@ -570,7 +568,7 @@ export default function LfgPostScreen() {
                 {authorName}
                 {isAuthor ? ' (you)' : ''}
               </Text>
-              {hostHidden ? null : <Text variant="caption">@{post.author?.username}</Text>}
+              {hostHidden ? null : <Text variant="caption">@{clean(post.author?.username)}</Text>}
               <HostTrust authorId={post.author_id} />
             </View>
             {hostHidden ? null : <Ionicons name="chevron-forward" size={18} color={t.colors.textFaint} />}

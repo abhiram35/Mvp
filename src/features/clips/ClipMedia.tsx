@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import { GradientFill } from '../../components/ui';
+import { useFilteredText } from '../../lib/safety';
 import type { Game } from '../../lib/types';
 import { useTheme } from '../../theme';
 import { artGradient, PLATFORM_LABELS, thumbnailFor, watchLabel } from './logic';
@@ -55,6 +56,7 @@ export const ClipMedia = memo(function ClipMedia({
   const thumb = thumbnailFor(clip);
   const art = useMemo(() => artGradient(base, accents, clip.game_id ?? clip.title), [base, accents, clip.game_id, clip.title]);
   const titleSize = compact ? 26 : 44;
+  const title = useFilteredText()(clip.title);
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: base }]}>
@@ -94,7 +96,7 @@ export const ClipMedia = memo(function ClipMedia({
                 ...TEXT_SHADOW,
               }}
             >
-              {clip.title}
+              {title}
             </RNText>
           </View>
         </View>
@@ -109,7 +111,7 @@ export const ClipMedia = memo(function ClipMedia({
           <Pressable
             onPress={onPlay}
             accessibilityRole="button"
-            accessibilityLabel={`Play “${clip.title}”`}
+            accessibilityLabel={`Play “${title}”`}
             accessibilityHint={`Opens the clip: ${watchLabel(clip.platform)}`}
             hitSlop={12}
             style={({ pressed }) => [styles.play, compact && styles.playCompact, pressed && { backgroundColor: 'rgba(0,0,0,0.7)', transform: [{ scale: 0.96 }] }]}

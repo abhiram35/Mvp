@@ -51,6 +51,7 @@ Under India's Digital Personal Data Protection Act, 2023 ("DPDP Act") the develo
 | **Feedback** you send in the app (category, message, app version, platform) | Fix bugs and improve Vinq | Only us |
 | **AI theme descriptions** (optional): the short text (up to 300 characters) you type to generate a custom colour theme, and the theme that is created | Make the theme | Only you; the text is sent to our AI provider (section 5) |
 | **Notification settings**: muted notification types, quiet hours and your time zone | Respect your notification choices | Only you |
+| **Safety settings**: language filter, showing sensitive content, who can send you direct messages | Apply your choices | Only you |
 
 ### 3.2 Data collected automatically
 
@@ -159,46 +160,32 @@ conversations (for both people), friends, blocks, party and team memberships, ra
 filed, notifications, push tokens, settings and custom themes. Section 7 lists the few things kept after deletion and for
 how long.
 
-## 10. Age, children and parental consent
+## 10. Age and young players
 
 **You must be at least 13.** Vinq asks every player for their **birth month and year** (never the day) and to accept the
 Terms. We store the month and year, the version of the Terms you accepted and when. We count a birthday only once the whole
 birth month has passed. The birth month can be entered once; if it is wrong, email us. If the answer is under 13, we do not
-record it, and the app deletes the account. A sign-up that never finishes this step is deleted after 7 days.
+record it, and the app deletes the account. A sign-up that never finishes this step may be deleted after 7 days.
 
-**If you are 13 to 17, a parent or lawful guardian has to approve your account.**
+**Your age is what you tell us.** We do not check identity documents, and we do not currently ask a parent to confirm an
+account. If you are under 18, use Vinq only with your parent or guardian's permission.
 
-- The app gives you a one-time code, valid for 48 hours. Your parent signs in to **their own Vinq account** and types the
-  code. That account must have entered an age of 18 or over, have a confirmed email address and be at least 7 days old.
-- We rely on the age the parent entered and on the fact that they received your code. **We do not check identity documents.**
-- Until a parent approves, you can set up your player card and read posts and clips from other under-18 players, but you
-  cannot post, comment, react, chat, send or accept requests or invites, join lobbies, teams or tournaments, or use the squad
-  finder, and others cannot find you. At this stage we hold your sign-in details, player card, games and birth month and year.
-- We record which account approved yours, how old that account was, when, and the Terms version. The record is kept until
-  either account is deleted.
+Players of all ages share the same community: teens and adults can see each other's player cards and posts, and play
+together. These settings are how Vinq treats younger players differently:
 
-**What a parent can do.** A parent can see the username, display name and picture of each child they approved (up to four),
-**withdraw approval** at any time (the child is locked out of the social features and removed from teams, parties and group
-chats) and **delete the child's account**, which removes it as described in section 9. After a withdrawal, only the same
-parent can approve again; if that is not possible, email us and we will check who is asking before changing it. Parents
-cannot read their child's messages in the app. If a parent deletes their own account, the child needs approval again. These
-controls end when the player turns 18.
-
-**Extra protection for everyone under 18:**
-
-- Under-18s and adults are **separate communities**: each sees the posts, clips, comments, player cards, teams, lobbies,
-  scrims and tournaments of their own group only, apart from existing friends (below). Moderators can see both, and a
-  parent can see their child's card.
-- Neither can start a friendship, direct message, party invite, team invite or join request with the other, or comment on or
-  react to the other's content. Friendships that already exist keep working (messages, player card and in-game IDs).
+- **Direct messages are friends-only by default for under-18s.** Someone who is not your friend can write to you only after
+  you have written to them. You can change this in your settings. Lobby, team and scrim group chats work as normal.
+- **Sensitive content is hidden from under-18s** and cannot be switched on. Adults see it blurred until they tap, unless they
+  choose to show it.
+- **The language filter is on by default** for everyone, hiding milder swear words on your screen. You can switch it off.
+  Slurs, hate and threats are blocked for everyone.
 - **No usage events** (section 3.2) are recorded for under-18s, and events recorded before we learned their age are deleted.
   Crash reports from under-18s are stored without the account ID.
 - No advertising (Vinq has none) and no profiling for advertising.
-- Data needed to run the service safely is still processed: crash reports, rate-limit records, automatic abuse flags and
-  reports.
 
-**Parents and guardians** can also email [CONTACT EMAIL] to ask what we hold about their child, to correct or delete it, or
-to withdraw consent. If we learn that we hold data of a child without the consent the law requires, we will delete it.
+**Parents and guardians:** please look at your child's settings with them and show them how to **Block** and **Report**.
+You can email [CONTACT EMAIL] to ask what we hold about your child, or to correct or delete it. If we learn that we hold
+data of a child that the law does not allow us to hold (including anyone under 13), we will delete it.
 
 ## 11. Security
 

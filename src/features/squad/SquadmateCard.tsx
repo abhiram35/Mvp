@@ -3,6 +3,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, Chip, ChipRow, LiveDot, Text } from '../../components/ui';
 import { PLAY_STYLE_LABELS, type SquadmateMatch } from '../../lib/types';
+import { useFilteredText, usePlayerName } from '../../lib/safety';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { TrustStrip } from '../reputation/TrustStrip';
 import { trustSummary } from '../reputation/trust';
@@ -22,7 +23,8 @@ export const SquadmateCard = memo(function SquadmateCard({
   const t = useTheme();
   const s = useStyles();
   const { profile, game, match_score, shared_languages } = match;
-  const name = profile.display_name || profile.username;
+  const clean = useFilteredText();
+  const name = usePlayerName()(profile);
   const shared = new Set(shared_languages);
   const trust = trustSummary({ rank: game.rank, region: profile.region, languages: profile.languages, reputation: match.reputation });
   const otherLanguages = profile.languages.filter((l) => !shared.has(l));
@@ -44,7 +46,7 @@ export const SquadmateCard = memo(function SquadmateCard({
               {name}
             </Text>
             <Text variant="caption" numberOfLines={1}>
-              @{profile.username}
+              @{clean(profile.username)}
             </Text>
             {isPlaying ? (
               <View style={{ marginTop: 2 }}>

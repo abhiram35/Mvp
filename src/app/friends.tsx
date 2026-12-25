@@ -3,11 +3,10 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Avatar, Button, EmptyState, ErrorState, LiveDot, LoadingState, Screen, SegmentedControl, Text } from '../components/ui';
 import { openDm } from '../lib/actions';
-import { useT } from '../lib/i18n';
-import { isHiddenPlayer, playerName } from '../lib/players';
+import { isHiddenPlayer } from '../lib/players';
+import { useFilteredText, usePlayerName } from '../lib/safety';
 import { errorMessage } from '../lib/supabase';
 import { acceptFriendRequest, deleteFriendship } from '../features/friends/api';
-import { ensureConsent } from '../lib/ageGate';
 import { useFriendships, type FriendshipWithProfile } from '../features/friends/hooks';
 import { useNowPlaying } from '../features/profile/nowPlaying';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../theme';
@@ -18,7 +17,8 @@ export default function FriendsScreen() {
   // One shared load for all three tabs.
   const { myId, items, loading, error, reload } = useFriendships();
   const t = useTheme();
-  const T = useT();
+  const playerLabel = usePlayerName();
+  const clean = useFilteredText();
   const styles = useStyles();
   const [segment, setSegment] = useState<Segment>('friends');
   const [refreshing, setRefreshing] = useState(false);
@@ -49,24 +49,19 @@ export default function FriendsScreen() {
     const { friendship, profile } = item;
     const busy = busyId === friendship.id;
     const hidden = isHiddenPlayer(profile);
-    const name = playerName(profile, T);
+    const name = playerLabel(profile);
     let actions: ReactNode = null;
     if (segment === 'friends') {
       actions = <Button size="sm" variant="secondary" icon="chatbubble-outline" title="Message" onPress={() => void openDm(profile.id)} />;
     } else if (segment === 'requests') {
       actions = (
         <View style={styles.actions}>
-          {/* The server refuses a request from a player we can't see: only offer Decline. */}
-          {hidden ? null : (
-            <Button
-              size="sm"
-              title="Accept"
-              loading={busy}
-              onPress={() => {
-                if (ensureConsent()) void act(friendship.id, () => acceptFriendRequest(friendship.id), "Couldn't accept request");
-              }}
-            />
-          )}
+          <Button
+            size="sm"
+            title="Accept"
+            loading={busy}
+            onPress={() => void act(friendship.id, () => acceptFriendRequest(friendship.id), "Couldn't accept request")}
+          />
           <Button
             size="sm"
             variant="ghost"
@@ -111,7 +106,7 @@ export default function FriendsScreen() {
             {nowPlaying[profile.id] ? (
               <LiveDot label={`Playing ${nowPlaying[profile.id].name}`} numberOfLines={1} />
             ) : profile.username ? (
-              <Text variant="caption" numberOfLines={1}>@{profile.username}</Text>
+              <Text variant="caption" numberOfLines={1}>@{clean(profile.username)}</Text>
             ) : null}
           </View>
         </Pressable>

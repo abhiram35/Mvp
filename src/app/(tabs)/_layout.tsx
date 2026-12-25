@@ -1,7 +1,6 @@
 import { Tabs, BottomTabBar } from 'expo-router/js-tabs';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ConsentBanner } from '../../features/age/ConsentGate';
 import { BAR_HEIGHT, BarTab, BarToneContext, barToneFor, PlayTabButton } from '../../features/lobby/PlayTabButton';
 import { tabTestId } from '../../features/lobby/playRoutes';
 import { usePendingPartyInvites } from '../../features/lobby/usePlayBadge';
@@ -33,8 +32,6 @@ export default function TabsLayout() {
           // needs bottom padding for it.
           tabBar={(props) => (
             <BarToneContext.Provider value={barToneFor(props.state.routes[props.state.index]?.name ?? '')}>
-              {/* Teens waiting for a parent's OK (renders nothing otherwise). */}
-              <ConsentBanner />
               <BottomTabBar {...props} />
             </BarToneContext.Provider>
           )}

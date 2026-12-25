@@ -103,7 +103,7 @@ export default function AgeScreen() {
   const link = { color: d.primaryText, fontFamily: t.fonts.bodyBold };
   return (
     <Screen scroll edges={['top', 'bottom']}>
-      {/* Existing accounts see nobody else's content until this is done: say so, so the app doesn't look broken. */}
+      {/* Existing accounts meet this once after an update: say why, so the app doesn't look broken. */}
       <ScreenHeader title={T(hasProfile ? 'age.existing.title' : 'age.title')} />
       {hasProfile ? <Text style={styles.why}>{T('age.existing.body')}</Text> : null}
       <Text muted style={styles.why}>{T('age.why')}</Text>

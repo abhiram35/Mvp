@@ -11,6 +11,7 @@ export interface NewCommunityPost {
   title: string;
   body: string;
   is_spoiler: boolean;
+  is_sensitive?: boolean;
 }
 
 /** Creates a post and returns its id. */
@@ -25,6 +26,7 @@ export async function createPost(input: NewCommunityPost): Promise<UUID> {
       title: input.title,
       body: input.body,
       is_spoiler: input.is_spoiler,
+      ...(input.is_sensitive ? { is_sensitive: true } : {}),
     })
     .select('id')
     .single();
@@ -32,15 +34,16 @@ export async function createPost(input: NewCommunityPost): Promise<UUID> {
   return (data as { id: UUID }).id;
 }
 
-type EditablePost = Pick<CommunityPost, 'title' | 'body' | 'game_id' | 'is_spoiler'>;
+type EditablePost = Pick<CommunityPost, 'title' | 'body' | 'game_id' | 'is_spoiler' | 'is_sensitive'>;
 
-/** Edits a post's title, body, game or spoiler flag. The kind can't change. */
+/** Edits a post's title, body, game, spoiler or sensitive flag. The kind can't change. */
 export async function updatePost(id: UUID, patch: Partial<EditablePost>): Promise<void> {
   const clean: Partial<EditablePost> = {};
   if (patch.title !== undefined) clean.title = patch.title;
   if (patch.body !== undefined) clean.body = patch.body;
   if (patch.game_id !== undefined) clean.game_id = patch.game_id;
   if (patch.is_spoiler !== undefined) clean.is_spoiler = patch.is_spoiler;
+  if (patch.is_sensitive !== undefined) clean.is_sensitive = patch.is_sensitive;
   const { error } = await supabase.from('community_posts').update(clean).eq('id', id);
   if (error) throw error;
 }

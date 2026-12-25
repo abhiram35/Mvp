@@ -17,7 +17,6 @@ import {
 import { AboutFields, GamesFields, IdentityFields, PrefsFields } from '../../features/profile/ProfileFormFields';
 import { useProfile } from '../../features/profile/useProfile';
 import { useUsernameAvailability } from '../../features/profile/useUsernameAvailability';
-import { isConsentBlocked } from '../../lib/ageGate';
 import { errorMessage } from '../../lib/supabase';
 import { useAuth, useUserId } from '../../providers/AuthProvider';
 import { makeStyles, spacing } from '../../theme';
@@ -25,9 +24,7 @@ import { makeStyles, spacing } from '../../theme';
 export default function EditProfileScreen() {
   const styles = useStyles();
   const userId = useUserId();
-  const { refreshProfile, age } = useAuth();
-  // In-game IDs stay hidden (and untouched) for teens until a parent approves.
-  const restricted = isConsentBlocked(age);
+  const { refreshProfile } = useAuth();
   const { profile, games, gameIds, idsError, loading, error, reload } = useProfile(userId);
   const [values, setValues] = useState<ProfileFormValues | null>(null);
   /** The form was seeded without in-game IDs (loading them failed): saving keeps the stored ones. */
@@ -102,7 +99,7 @@ export default function EditProfileScreen() {
     setSaving(true);
     setSubmitError(null);
     try {
-      await updateProfile(userId, values, { keepInGameIds: idsMissing || restricted });
+      await updateProfile(userId, values, { keepInGameIds: idsMissing });
       await refreshProfile();
       router.back();
     } catch (err) {
@@ -128,7 +125,7 @@ export default function EditProfileScreen() {
           <Button title="Retry" variant="ghost" size="sm" onPress={() => void retryIds()} loading={retryingIds} />
         </View>
       ) : null}
-      <GamesFields games={values.games} onChange={(g) => patch({ games: g })} errors={errors} hideInGameIds={idsMissing || restricted} />
+      <GamesFields games={values.games} onChange={(g) => patch({ games: g })} errors={errors} hideInGameIds={idsMissing} />
       <Divider />
       <Text variant="heading" style={styles.section}>About you</Text>
       <AboutFields values={values} onChange={patch} errors={errors} displayName={values.display_name} />

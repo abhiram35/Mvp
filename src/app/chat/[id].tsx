@@ -15,8 +15,8 @@ import {
 } from 'react-native';
 import { Avatar, EmptyState, ErrorState, LiveDot, LoadingState, Screen, Text, textStyle } from '../../components/ui';
 import { openReport } from '../../lib/actions';
-import { useT } from '../../lib/i18n';
-import { isHiddenPlayer, playerName } from '../../lib/players';
+import { isHiddenPlayer } from '../../lib/players';
+import { useFilteredText, usePlayerName } from '../../lib/safety';
 import { errorMessage } from '../../lib/supabase';
 import { useUserId } from '../../providers/AuthProvider';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
@@ -41,7 +41,7 @@ export default function ChatScreen() {
   const headerHeight = useHeaderHeight();
   const { blockedIds } = useBlockedIds();
   const t = useTheme();
-  const T = useT();
+  const playerLabel = usePlayerName();
   const styles = useStyles();
   const groupFallback = `${t.words.squad.charAt(0).toUpperCase()}${t.words.squad.slice(1)} chat`;
 
@@ -88,15 +88,15 @@ export default function ChatScreen() {
         buttons.push({ text: 'Report message', style: 'destructive', onPress: () => openReport('message', message.id) });
       }
       buttons.push({ text: 'Cancel', style: 'cancel' });
-      Alert.alert(message.sender_id === myId ? 'Your message' : playerName(message.sender, T), undefined, buttons);
+      Alert.alert(message.sender_id === myId ? 'Your message' : playerLabel(message.sender), undefined, buttons);
     },
-    [myId, T],
+    [myId, playerLabel],
   );
 
   const header = (
     <Stack.Screen
       options={{
-        title: isGroup ? (conversation?.title ?? groupFallback) : (partner ? playerName(partner, T) : 'Chat'),
+        title: isGroup ? (conversation?.title ?? groupFallback) : (partner ? playerLabel(partner) : 'Chat'),
         headerTitle:
           !isGroup && partner
             ? () => <DmHeader partner={partner} />
@@ -205,12 +205,6 @@ export default function ChatScreen() {
           </View>
         ) : banned ? (
           <BannedBanner force />
-        ) : !isGroup && partner && isHiddenPlayer(partner) ? (
-          // The server refuses messages to a player we can't see, so don't offer the box.
-          <View style={styles.blockedBanner} accessibilityRole="alert">
-            <Ionicons name="lock-closed-outline" size={20} color={t.colors.textMuted} />
-            <Text variant="label" style={styles.blockedText}>{T('age.chatReadOnly')}</Text>
-          </View>
         ) : (
           <Composer onSend={handleSend} />
         )}
@@ -232,10 +226,10 @@ export default function ChatScreen() {
 
 function DmHeader({ partner }: { partner: MemberProfile }) {
   const styles = useStyles();
-  const T = useT();
   const nowPlaying = useNowPlaying([partner.id])[partner.id];
+  const clean = useFilteredText();
+  const name = usePlayerName()(partner);
   if (isHiddenPlayer(partner)) {
-    const name = T('age.hiddenPlayer');
     return (
       <View style={styles.headerTitle} accessible accessibilityLabel={name}>
         <Avatar name={name} size={32} icon="person" />
@@ -246,18 +240,18 @@ function DmHeader({ partner }: { partner: MemberProfile }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`View ${partner.display_name}'s profile`}
+      accessibilityLabel={`View ${name}'s profile`}
       onPress={() => router.push({ pathname: '/user/[id]', params: { id: partner.id } })}
       hitSlop={8}
       style={styles.headerTitle}
     >
-      <Avatar uri={partner.avatar_url} name={partner.display_name} size={32} />
+      <Avatar uri={partner.avatar_url} name={name} size={32} />
       <View style={{ marginLeft: spacing.sm, flexShrink: 1 }}>
-        <Text style={styles.headerName} numberOfLines={1}>{partner.display_name}</Text>
+        <Text style={styles.headerName} numberOfLines={1}>{name}</Text>
         {nowPlaying ? (
           <LiveDot label={`Playing ${nowPlaying.name}`} numberOfLines={1} />
         ) : partner.username ? (
-          <Text variant="caption" numberOfLines={1}>@{partner.username}</Text>
+          <Text variant="caption" numberOfLines={1}>@{clean(partner.username)}</Text>
         ) : null}
       </View>
     </Pressable>

@@ -17,8 +17,8 @@ not by the violence / sexuality questions, as long as the app does not curate or
 | Topic | Answer | Why (what the app does) |
 | --- | --- | --- |
 | Violence (realistic, fantasy, blood, gore) in the app's own content | **No** | Vinq ships no game footage or violent imagery of its own. Clip thumbnails come from players' links |
-| Sexual content or nudity | **No** | Not allowed by the Community Rules; no NSFW mode |
-| Profanity / crude humour in the app's own content | **No** | App copy is clean; player swearing is masked and slurs are blocked |
+| Sexual content or nudity | **No** | Not allowed by the Community Rules. The "sensitive" mark is for mature non-sexual material (e.g. graphic game violence); it is hidden from under-18s and blurred for adults |
+| Profanity / crude humour in the app's own content | **No** | App copy is clean. Players can write milder swearing (hidden by a filter that is on by default and can be switched off); slurs, hate and threats are blocked. Answer the user-content questions accordingly |
 | Controlled substances (drugs, alcohol, tobacco) | **No** | Tournament rules forbid alcohol/tobacco sponsors |
 | Gambling, simulated gambling, betting, loot boxes | **No** | No gambling; tournaments are free with no entry fees handled by Vinq |
 | Fear / horror themes | **No** | (Some optional colour themes have spooky fonts; that is decoration, not horror content) |

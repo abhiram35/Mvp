@@ -7,6 +7,7 @@ import type { ConversationSummary } from '../lib/types';
 import { formatRelativeTime } from '../features/chat/format';
 import { useConversationList } from '../features/chat/useConversationList';
 import { useIncomingRequestCount } from '../features/friends/hooks';
+import { useFilteredText } from '../lib/safety';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../theme';
 
 const AVATAR = 48;
@@ -126,7 +127,9 @@ function ConversationRow({ item }: { item: ConversationSummary }) {
   const s = useStyles();
   const unread = item.unread_count > 0;
   const time = formatRelativeTime(item.last_message_at);
-  const title = item.title || (item.is_group ? `${capitalize(t.words.squad)} chat` : 'Player');
+  const clean = useFilteredText();
+  const title = clean(item.title) || (item.is_group ? `${capitalize(t.words.squad)} chat` : 'Player');
+  const preview = clean(item.last_message);
   return (
     <Pressable
       accessibilityRole="button"
@@ -145,7 +148,7 @@ function ConversationRow({ item }: { item: ConversationSummary }) {
         </View>
         <View style={s.rowBottom}>
           <Text numberOfLines={1} style={[s.preview, unread && s.previewUnread]}>
-            {item.last_message ?? 'No messages yet — say hi!'}
+            {preview || 'No messages yet — say hi!'}
           </Text>
           {unread ? <Badge count={item.unread_count} /> : null}
         </View>

@@ -17,13 +17,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Text } from '../../components/ui';
-import { ensureConsent } from '../../lib/ageGate';
 import { useNow } from '../../lib/hooks';
 import { PAUSED_MESSAGE } from '../../lib/supabase';
 import { useMyStatus } from '../moderation/useMyStatus';
 import { useReducedMotion } from '../duo/motion';
-import { useT } from '../../lib/i18n';
-import { isHiddenPlayer, playerName } from '../../lib/players';
+import { isHiddenPlayer } from '../../lib/players';
+import { useFilteredText, usePlayerName } from '../../lib/safety';
 import { fontSize, makeStyles, spacing, useDesign, useTheme } from '../../theme';
 import { addClipComment, clipErrorMessage, deleteClipComment, useClipComments, useLiveClip } from './api';
 import { CLIP_LIMITS, formatCount, timeAgo, validateComment } from './logic';
@@ -48,9 +47,10 @@ const CommentRow = memo(function CommentRow({
   now: number;
 }) {
   const t = useTheme();
-  const T = useT();
+  const clean = useFilteredText();
   const hidden = isHiddenPlayer(comment.author);
-  const name = playerName(comment.author, T);
+  const name = usePlayerName()(comment.author);
+  const body = clean(comment.body);
   const s = useStyles();
   return (
     <View style={s.row}>
@@ -63,7 +63,7 @@ const CommentRow = memo(function CommentRow({
       >
         <Avatar uri={comment.author.avatar_url} name={name} size={36} backdrop={t.colors.surface} icon={hidden ? 'person' : undefined} />
       </Pressable>
-      <View style={{ flex: 1, marginLeft: spacing.md }} accessible accessibilityLabel={`${name}, ${timeAgo(comment.created_at, now)}: ${comment.body}`}>
+      <View style={{ flex: 1, marginLeft: spacing.md }} accessible accessibilityLabel={`${name}, ${timeAgo(comment.created_at, now)}: ${body}`}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           <Text variant="strong" numberOfLines={1} style={{ flexShrink: 1 }}>
             {name}
@@ -72,7 +72,7 @@ const CommentRow = memo(function CommentRow({
             {timeAgo(comment.created_at, now)}
           </Text>
         </View>
-        <Text style={{ marginTop: 2 }}>{comment.body}</Text>
+        <Text style={{ marginTop: 2 }}>{body}</Text>
       </View>
       {!mine ? (
         <Pressable
@@ -126,7 +126,7 @@ export const CommentsPanel = forwardRef<
   const canSend = !banned && !sending && validateComment(draft) === null;
 
   const send = async () => {
-    if (!canSend || !ensureConsent()) return;
+    if (!canSend) return;
     setSending(true);
     try {
       await addClipComment(clip, draft);

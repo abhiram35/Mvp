@@ -120,3 +120,16 @@ export async function resolveContentFlag(flagId: string, action: ContentFlagActi
   const { error } = await supabase.rpc('resolve_content_flag', { p_flag_id: flagId, p_action: action });
   if (error) fail(error);
 }
+
+/** What set_content_sensitive calls a reported item; null for things that can't be covered. */
+export function sensitiveKind(target: ReportTarget): 'clip' | 'post' | 'reply' | null {
+  if (target === 'clip') return 'clip';
+  if (target === 'community_post') return 'post';
+  return target === 'community_reply' ? 'reply' : null;
+}
+
+/** Moderators: cover an item for adults and hide it from under-18s. The reason goes to the audit log. */
+export async function setContentSensitive(kind: 'clip' | 'post' | 'reply', id: string, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('set_content_sensitive', { p_kind: kind, p_id: id, p_sensitive: true, p_reason: reason });
+  if (error) throw new Error(errorMessage(error));
+}

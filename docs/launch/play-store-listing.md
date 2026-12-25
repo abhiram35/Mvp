@@ -59,7 +59,7 @@ SCRIMS AND TOURNAMENTS
 
 A COMMUNITY WITHOUT TOXICITY
 • Rate teammates after a game: good comms, chill, clutch, shotcaller — or flag toxic behaviour privately to moderators.
-• Slurs and severe abuse are blocked before they are posted; everyday swearing is masked.
+• Slurs, hate and threats are blocked before they are posted; a language filter hides milder swearing.
 • Report any profile, message, post, clip or comment, and block anyone with one tap.
 • Human moderators review reports.
 

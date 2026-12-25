@@ -9,6 +9,7 @@ import { useUnreadNotifications } from '../features/notifications/unread';
 import type { AppNotification, NotificationType } from '../lib/types';
 import { useNow } from '../lib/hooks';
 import { useUserId } from '../providers/AuthProvider';
+import { useFilteredText } from '../lib/safety';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../theme';
 
 const TYPE_ICONS: Record<NotificationType, IconName> = {
@@ -58,20 +59,24 @@ const NotificationRow = memo(function NotificationRow({
   onPress: (n: AppNotification) => void;
 }) {
   const s = useStyles();
+  // Titles and previews quote other players.
+  const clean = useFilteredText();
+  const title = clean(item.title);
+  const body = clean(item.body);
   const unread = !item.read_at;
   const time = relativeTime(item.created_at, now);
   return (
     <ListRow
       icon={TYPE_ICONS[item.type]}
       highlight={unread}
-      title={item.title}
+      title={title}
       titleLines={2}
-      subtitle={item.body || undefined}
+      subtitle={body || undefined}
       meta={time}
       chevron={false}
       trailing={unread ? <View style={s.dot} /> : undefined}
       onPress={() => onPress(item)}
-      accessibilityLabel={`${unread ? 'Unread. ' : ''}${item.title}${item.body ? `. ${item.body}` : ''}. ${time}`}
+      accessibilityLabel={`${unread ? 'Unread. ' : ''}${title}${body ? `. ${body}` : ''}. ${time}`}
     />
   );
 });

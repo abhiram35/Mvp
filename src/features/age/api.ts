@@ -1,21 +1,9 @@
-// Age + parental consent RPCs (migration 0021) and the small offline caches around them.
+// Age step RPCs (migration 0021) and the small offline caches around them.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UNKNOWN_AGE, type AgeBand, type AgeStatus } from '../../lib/ageGate';
 import { isMissingFunction } from '../../lib/paging';
 import { supabase } from '../../lib/supabase';
-import {
-  ageFromProfile,
-  approvalError,
-  parseAgeResult,
-  parseChildren,
-  parseConsent,
-  parseLinkCode,
-  TERMS_VERSION,
-  type Child,
-  type LinkCode,
-  type MyConsent,
-  type Refusal,
-} from './logic';
+import { ageFromProfile, parseAgeResult, parseAgeStatus, TERMS_VERSION, type Refusal } from './logic';
 
 async function call(fn: string, args?: Record<string, unknown>): Promise<unknown> {
   const { data, error } = await (args ? supabase.rpc(fn, args) : supabase.rpc(fn));
@@ -24,7 +12,6 @@ async function call(fn: string, args?: Record<string, unknown>): Promise<unknown
 }
 
 const statusKey = (uid: string) => `vinq.age.${uid}`;
-const codeKey = (uid: string) => `vinq.age.code.${uid}`;
 const pendingKey = (uid: string) => `vinq.age.pending.${uid}`;
 
 const REFUSAL_KEY = 'vinq.age.refused';
@@ -39,7 +26,7 @@ async function readJson<T>(key: string): Promise<T | null> {
 }
 
 async function rememberAge(uid: string, status: AgeStatus): Promise<void> {
-  await AsyncStorage.setItem(statusKey(uid), JSON.stringify({ band: status.band, consent: status.consent })).catch(() => undefined);
+  await AsyncStorage.setItem(statusKey(uid), JSON.stringify({ band: status.band })).catch(() => undefined);
 }
 
 /** An age step answered before the player card existed (the server stores nothing until it does). */
@@ -62,14 +49,14 @@ async function submitAge(year: number, month: number) {
  * server check the age and keeps the answer on this phone until the card exists. Throws 'under_13'.
  */
 export async function completeAge(uid: string, year: number, month: number): Promise<AgeStatus> {
-  const { band, consent, saved } = await submitAge(year, month);
+  const { band, saved } = await submitAge(year, month);
   if (!saved) {
     const pending: PendingAge = { year, month, band };
     await AsyncStorage.setItem(pendingKey(uid), JSON.stringify(pending)).catch(() => undefined);
-    return { band, consent, source: 'local' };
+    return { band, source: 'local' };
   }
   await AsyncStorage.removeItem(pendingKey(uid)).catch(() => undefined);
-  const status: AgeStatus = { band, consent, source: 'server' };
+  const status: AgeStatus = { band, source: 'server' };
   await rememberAge(uid, status);
   return status;
 }
@@ -83,12 +70,12 @@ async function applyPending(uid: string, pending: PendingAge, hasProfile: boolea
       // offline: keep it and try again on the next read (the server answers 'age_required' until then)
     }
   }
-  return { band: pending.band, consent: pending.band === 'teen' ? 'pending' : 'not_required', source: 'local' };
+  return { band: pending.band, source: 'local' };
 }
 
 /**
- * The player's age status. Uses the profile row when it carries it, else get_my_consent (players
- * without a profile yet, and teens: it also moves those who turned 18 to adult), else the last
+ * The player's age status. Uses the profile row when it carries it, else get_safety_prefs (players
+ * without a profile yet, and teens: the server moves those who turned 18 to adult), else the last
  * answer seen on this phone, so offline never locks anyone out.
  */
 export async function loadAgeStatus(uid: string, profileRow: object | null): Promise<AgeStatus> {
@@ -96,11 +83,15 @@ export async function loadAgeStatus(uid: string, profileRow: object | null): Pro
   let status = fromRow?.band === 'teen' ? null : fromRow;
   if (!status) {
     try {
-      status = parseConsent(await call('get_my_consent')).status;
+      status = parseAgeStatus(await call('get_safety_prefs'));
     } catch (e) {
-      if (isMissingFunction(e)) return { band: null, consent: null, source: 'unsupported' };
-      const saved = fromRow ?? (await readJson<Pick<AgeStatus, 'band' | 'consent'>>(statusKey(uid)));
-      status = saved ? { band: saved.band, consent: saved.consent, source: 'cache' } : UNKNOWN_AGE;
+      if (isMissingFunction(e)) return { band: null, source: 'unsupported' };
+      if (/\bage_required\b/.test(String((e as { message?: unknown })?.message))) {
+        status = { band: null, source: 'server' };
+      } else {
+        const saved = fromRow ?? (await readJson<Pick<AgeStatus, 'band'>>(statusKey(uid)));
+        status = saved ? { band: saved.band, source: 'cache' } : UNKNOWN_AGE;
+      }
     }
   }
   if (status.band === null) {
@@ -109,38 +100,6 @@ export async function loadAgeStatus(uid: string, profileRow: object | null): Pro
   }
   if (status.source === 'server') await rememberAge(uid, status);
   return status;
-}
-
-export async function getMyConsent(): Promise<MyConsent> {
-  return parseConsent(await call('get_my_consent'));
-}
-
-export async function createLinkCode(uid: string): Promise<LinkCode> {
-  const code = parseLinkCode(await call('create_parent_link_code'));
-  if (!code) throw new Error('Something went wrong. Please try again.');
-  await AsyncStorage.setItem(codeKey(uid), JSON.stringify(code)).catch(() => undefined);
-  return code;
-}
-
-/** The code last made on this phone, so it can still be shown offline. */
-export const readSavedCode = (uid: string) => readJson<LinkCode>(codeKey(uid));
-export const clearSavedCode = (uid: string) => AsyncStorage.removeItem(codeKey(uid)).catch(() => undefined);
-
-export async function approveChild(code: string): Promise<void> {
-  const error = approvalError(await call('approve_child_with_code', { p_code: code }));
-  if (error) throw new Error(error);
-}
-
-export async function listMyChildren(): Promise<Child[]> {
-  return parseChildren(await call('list_my_children'));
-}
-
-export async function revokeChildConsent(childId: string): Promise<void> {
-  await call('revoke_child_consent', { p_child_id: childId });
-}
-
-export async function requestChildDeletion(childId: string): Promise<void> {
-  await call('request_child_deletion', { p_child_id: childId });
 }
 
 export async function rememberRefusal(uid: string | null): Promise<void> {
@@ -158,5 +117,5 @@ export async function deleteUnderAgeAccount(uid: string): Promise<void> {
     // never block deletion on storage cleanup
   }
   await call('delete_my_account');
-  await AsyncStorage.multiRemove([statusKey(uid), codeKey(uid), pendingKey(uid)]).catch(() => undefined);
+  await AsyncStorage.multiRemove([statusKey(uid), pendingKey(uid)]).catch(() => undefined);
 }

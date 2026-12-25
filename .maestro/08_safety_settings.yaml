@@ -1,0 +1,21 @@
+# Me → Settings → Safety & content: the controls are there and the language filter toggles.
+#
+# Requirements: an adult test account (see subflows/login.yaml), migration 0021 on the Supabase
+# project, English device language.
+appId: com.abhiram35.vinq
+---
+- runFlow: subflows/login.yaml
+- tapOn: "Me"
+- scrollUntilVisible:
+    element:
+      text: "Safety & content"
+    direction: DOWN
+- tapOn: "Safety & content"
+- extendedWaitUntil:
+    visible: "Who can message me"
+    timeout: 15000
+- assertVisible: "Show sensitive content.*"
+- tapOn:
+    id: "safety-filter"
+- tapOn:
+    id: "safety-filter"

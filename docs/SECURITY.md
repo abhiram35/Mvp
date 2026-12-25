@@ -52,7 +52,7 @@ Error shape: message exactly `rate_limited`, SQLSTATE `P0001`, `hint` `rate_limi
   contain a letter, so `455` or `5v5` are untouched.
 - Terms (`gg_blocked_terms`) match **whole words or phrases only**, with stretched letters and an optional plural `s`.
   `class`, `assassin`, `Scunthorpe`, `Essex`, `Niger`, `Niki Lauda` pass (tests).
-- `gg_clean_text` (used by every RPC and masking trigger since 0009) now runs the check before masking, so messages, LFG,
+- `gg_clean_text` (used by every RPC and masking trigger since 0009) runs the check first, so messages, LFG,
   community posts / replies, profile names and bios, clips, clip comments, team / scrim / tournament / organiser text are all
   covered without changing those functions. Extra guard triggers cover `username`, team names, scrim notes / requests,
   tournament text, organiser applications and theme renames. Steam display names are only masked (they come from Steam and must
@@ -60,8 +60,9 @@ Error shape: message exactly `rate_limited`, SQLSTATE `P0001`, `hint` `rate_limi
 - Severity `block` rejects; severity `flag` (e.g. "kys") is allowed and written to `content_flags` for moderators
   (`content_flag_offenders` lists repeat offenders). Only moderators can read or edit `gg_blocked_terms` and `content_flags`.
 - Limits you should know about: a rejected write rolls back its whole transaction, including any log row, so **rejected attempts
-  are logged to the Postgres log** (`blocked_content user=… source=… category=…`), not to a table. Devanagari-script abuse is
-  still only masked (0009 list), not rejected. Moderators writing a review note that quotes a slur will also be refused.
+  are logged to the Postgres log** (`blocked_content user=… source=… category=…`), not to a table. **Since 0021 mild words are
+  stored as typed**; only the severe entries of the 0009 list (slurs, Devanagari abuse the term list cannot express) are still
+  masked, and the app hides mild words on screen (`get_filter_words()`). Moderators writing a review note that quotes a slur will also be refused.
   There is no separate blog table: blogs are community posts and are covered.
 
 ## Open items (not fixed by SQL)
@@ -122,87 +123,54 @@ again at the callback, so a request stored while the flag was on is not honoured
 Weekly encrypted `pg_dump` (GitHub Actions artifact, 90 days). The repository is public, so the dump is GPG-encrypted before upload:
 `docs/BACKUPS.md`.
 
-## Age and parental consent (migration 0021)
+## Age and content settings (migration 0021)
 
-Minimum age 13; players aged 13–17 need a parent's approval. All of it is enforced in the database, not only in the app.
+Minimum age 13, self-declared. Teens (13–17) and adults share one community; the rules below are common teen-safety
+defaults, enforced in the database.
 
-### Data
-- `profiles.birth_month` (first day of the month; the day is never asked), `age_band`, `consent_status`, `terms_version`,
-  `terms_accepted_at`, `consent_locked_by`. **Private**: not in any column grant, so players can neither read nor write
-  them. The owner reads them through `get_my_profile()` / `get_my_consent()`. `find_squadmates` strips them.
-- A teen counts as an adult as soon as `birth_month` says so (computed on read); `get_my_consent()` updates the columns.
-- Age is conservative: a birthday counts only after the whole birth month has passed, on the clock of UTC−12.
-- Existing players have no birth month and are treated as "must complete the age step" (`age_required`).
+### Age step
+- `profiles.birth_month` (first day of the month; the day is never asked), `age_band` (`adult` / `teen`), `terms_version`,
+  `terms_accepted_at`. **Private**: not in any column grant. The owner reads them through `get_my_profile()`;
+  `get_safety_prefs().age_band` is the band in force (a teen counts as an adult as soon as `birth_month` says so).
+- Under 13 is refused (`under_13`) and nothing is stored. The month is set once; only
+  `moderator_set_birth_month(player, year, month, reason)` corrects it (audited, never your own).
+- Until the step is done, social writes are refused with `age_required` (triggers `<table>_a0_age_gate`, plus
+  `get_or_create_dm` and `find_squadmates`). Reading, blocking, reporting, deleting and declining stay open.
 
-### The gate
-`gg_require_social` (band known, and adult or approved teen) is applied by `BEFORE` triggers named `<table>_a0_…` and inside
-`get_or_create_dm` and `find_squadmates`: clips, comments, GGs, community posts / replies (and edits), messages, lobbies and
-join requests, friend requests, parties, teams, scrims, tournaments, organiser applications, teammate ratings and the text /
-link fields of those. Blocks, reports, feedback, deletes and declines are not gated. Bans keep their own existing checks.
-Server code without a player JWT (service role) is not gated.
+### Settings (`user_safety_prefs`, read-only to its owner; written by `set_safety_prefs`)
+| Setting | Adult default | Teen default |
+| --- | --- | --- |
+| `filter_language` | on | on (can be switched off) |
+| `show_sensitive` | off (can be switched on) | off, cannot be switched on |
+| `dm_policy` | `everyone` | `friends` (can be changed) |
 
-### Teens and adults are separate communities
-- **Reads** (restrictive RLS policies plus the same filter inside the `SECURITY DEFINER` read RPCs): posts, replies, clips and
-  comments are visible to their author, to players of the same band (when the author is an adult or an approved teen) and to
-  moderators. Player cards, games, lobbies, teams, rosters, tournaments and scrims follow the same rule, and are also visible
-  to accepted friends and, for a child's card, to the parent. A player who has not done the age step sees only their own
-  things and friends' cards, and nobody else sees theirs.
-- **Writes**: no comment, reply, GG or rating across bands (the refusal for content is the ordinary "not found"); no new
-  friend request, DM, party or team invite or lobby request across bands. A tournament takes only teams whose every player is
-  approved and in the organiser's band; a match chat holds only that band; a scrim needs both rosters in one band when it is
-  requested and again when it is accepted. In-game IDs and Steam are not revealed across bands by a shared chat.
-- **Friends from before** keep their DM, player cards and in-game IDs, and may share a party or lobby chat if the newcomer is
-  friends with everyone of the other band. They do not see each other's posts or clips.
-- **Old chats and shared groups**: in the chat list and party, someone you may not see is just "Player" (no name, picture,
-  preview or unread badge), and team stats of a hidden team are "not found". Nobody outside the teen community can read
-  messages a teen wrote (friends, the parent and moderators excepted); a teen can still read what an adult sent, to report it.
-- **Notifications**: none are created or shown between a teen and an adult who are not friends (moderation notices
-  excepted).
-- **No minor-status oracle**: the visibility helpers live in schema `gg_private`, which the API does not expose. Contact
-  RPCs answer `age_band_mismatch` identically for a teen, an unapproved player, a player without an age, a block and an
-  unknown id. Forged ids on telemetry inserts get the ordinary RLS refusal.
-- **Losing approval** (or finishing the age step as a teen without it) removes the player from parties, teams, group chats,
-  open tournament rosters and lobby requests, closes their lobbies and cancels pending invites and friend requests.
-- `app_events` rows for under-18s are dropped and earlier ones deleted; crash reports are stored without the account id.
+- **Friends-only DMs** (`dm_not_allowed`): a non-friend cannot open a thread, or write in one the player has never written
+  in. Once the player has written, the thread stays open until they block. Group chats are not affected.
+- **Sensitive content** (`is_sensitive` on clips, posts, replies): not returned to teens, or to players without the age step,
+  by the feed and list RPCs or by direct table reads (restrictive RLS). Adults get it with the flag and the app blurs it.
+  Authors set the flag; moderators set or clear it with `set_content_sensitive` (audited), and a flag they set cannot be
+  removed by the author.
+- **Language filter** is applied by the app; severe language is blocked for everyone (above).
 
-### Parental consent
-- Code: 10 characters from 31 symbols (31^10 ≈ 8.2 × 10^14), from `gen_random_uuid()` randomness with rejection sampling,
-  stored as SHA-256, valid 48 hours, single use, one per teen, 5 new codes per hour.
-- Guessing: 10 attempts an hour per parent and 300 an hour across all accounts (wrong codes return `{ok:false}` so the
-  attempt is counted). With 10,000 codes open at once, the chance of anyone hitting any of them is under 1 in 5 million.
-- The approving account must be in the adult band, not paused, **at least 7 days old** and have a **confirmed email**. Its age
-  in days is recorded with the consent. "Confirm email" must be on in Supabase Auth, or the email check means nothing.
-- A parent can approve up to 4 children, list them, withdraw approval and delete their account. These rights belong to the
-  parent of the single active consent and end at 18.
-- **After a withdrawal only that parent can approve again** (also if their account is later deleted). Support can lift this
-  with `moderator_release_consent_lock(child, reason)` after checking who is asking. Older parents never regain control.
-- Moderator functions (`moderator_set_birth_month`, `moderator_release_consent_lock`) need a reason, are written to
-  `gg_moderation_actions`, and nobody can change their own birth month. A correction to adult closes the consent.
+### Data and clean-up
+- No `app_events` for under-18s (earlier ones are deleted at the age step); crash reports are stored without the account id.
+- `gg_delete_account` queues the avatar in `pending_storage_deletions`; the `maintenance` Edge Function deletes the files.
+- `purge_incomplete_signups(7)` (service role) removes sign-ups older than 7 days with no profile, or with no age step if
+  created after 0021 was applied. It never removes pre-existing profiles or moderators.
 
-### Deletion and clean-up
-- `gg_delete_account` (used by the player, a parent and the purge) queues the avatar in `pending_storage_deletions`; a
-  service-role job must delete those files through the Storage API and set `processed_at`. **Until that job runs, files stay.**
-- `purge_incomplete_signups(7)` (service role; schedule it daily) deletes sign-ups older than 7 days with no profile, or with
-  no age step if created after 0021 was applied. It never removes pre-existing profiles or moderators. Schedule it only once
-  the released app has the age step, or people on an older build will be removed.
-
-### Known limits (not solved by SQL)
-1. **This is not "verifiable consent".** Age is self-declared and the parent is not identity-checked: a child can lie, or make
-   a second "adult" account, confirm its email, wait 7 days and approve themselves. A DigiLocker or manual verification step
-   is still needed before the DPDP obligations apply (about May 2027): see [launch/README.md](launch/README.md).
-2. A teen can delete the account and register again, which drops a withdrawal lock; an under-13 answer is deliberately not
-   recorded, so the same person can retry with another date. The app should remember a refusal on the device.
-3. The 300-an-hour limit is shared: someone with about 30 week-old accounts could use it up and delay other parents' approvals.
-4. A locked teen can still read DMs they already had; they cannot send. Someone who turns 18 stays in the parties,
-   teams and group chats they were in, and teens there can still read what they write.
-5. Card edits by an unapproved teen are not gated (others cannot see the card, friends excepted). Steam linking, in-game IDs
-   and AI themes are not gated: the app should hide them until approval.
-6. Account deletion still removes the whole DM thread, including the other person's messages (unchanged, disclosed in the
-   privacy policy; open decision in [launch/README.md](launch/README.md)).
+### Known limits
+1. Age is self-declared: anyone can enter another birth month, or delete the account and register again. An under-13 answer
+   is not recorded, so the app should remember a refusal on the device.
+2. There is **no parental consent**. India's DPDP obligations (about May 2027) need this revisited:
+   see [launch/README.md](launch/README.md).
+3. Adults can see teens' public profiles and content, send them friend requests and party or team invites, and share group
+   chats. Protection is blocking, reporting and the friends-only DM default.
+4. Being refused with `dm_not_allowed` suggests, but does not prove, that a player is under 18 (adults can choose it too).
+5. Account deletion still removes the whole DM thread, including the other person's messages (open decision in
+   [launch/README.md](launch/README.md)).
 
 ## How to check it yourself
 `supabase/tests/run.sh` (needs a local PostgreSQL 16) applies `0001` → `0021`, applies `0021` a second time, runs
 `hardening_test.sql` (regression on the final schema), `round2_test.sql` (pagination, profile privacy, notification preferences,
-moderator tools) and `age_consent_test.sql` (age step, consent, teen safety, visibility, parent rules, telemetry, deletion,
-purge). `hardening_test.sql` covers: rate limits, slurs (including leetspeak, spaced, accented and zero-width variants), clean words that must
+moderator tools) and `age_content_test.sql` (age step, settings, DMs, words, sensitive content, telemetry, deletion, privileges). `hardening_test.sql` covers: rate limits, slurs (including leetspeak, spaced, accented and zero-width variants), clean words that must
 pass, clip availability, anonymous access, RLS / grants / `search_path` / view audits, and the app requests (voice link, event names).

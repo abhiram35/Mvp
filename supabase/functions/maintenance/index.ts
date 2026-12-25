@@ -1,7 +1,7 @@
 // Vinq Edge Function: maintenance
 // Called on a schedule with POST and the header x-gg-cron-secret: <MAINTENANCE_SECRET>.
-//  1. Deletes storage files queued in pending_storage_deletions (e.g. the avatar of an account a
-//     parent deleted). SQL can't delete Storage objects, so this uses the Storage API.
+//  1. Deletes storage files queued in pending_storage_deletions (e.g. the avatar of a deleted
+//     account). SQL can't delete Storage objects, so this uses the Storage API.
 //  2. If PURGE_INCOMPLETE_SIGNUPS=true: purge_incomplete_signups(PURGE_AFTER_DAYS) removes sign-ups
 //     that never finished the age step (under-13s who closed the app, abandoned accounts).
 //     Leave it off until the app build with the age step is the one people use.

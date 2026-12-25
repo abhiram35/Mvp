@@ -1,7 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
-import { createAgeAwareFetch, getAgeStatus, isConsentBlocked, openConsentSheet } from './ageGate';
+import { createAgeAwareFetch } from './ageGate';
 import { friendlyServerCode } from './serverErrors';
 import { secureSessionStorage } from './secureStorage';
 
@@ -26,7 +26,7 @@ export const supabase = createClient(
       // Social sign-in (OAuth) uses PKCE: the redirect carries a one-time code, never a token.
       flowType: 'pkce',
     },
-    // One place for the parental-consent gate (see lib/ageGate).
+    // Notices 'age_required' refusals so the age step is shown (see lib/ageGate).
     global: { fetch: createAgeAwareFetch((input, init) => fetch(input, init)) },
   },
 );
@@ -71,10 +71,6 @@ export function pausedMessageFor(err: unknown): string | null {
 export function errorMessage(err: unknown): string {
   const known = friendlyServerCode(err); // 'rate_limited', 'blocked_content', …
   if (known) return known;
-  if (isRlsRefusal(err) && isConsentBlocked(getAgeStatus())) {
-    openConsentSheet();
-    return friendlyServerCode('consent_required') as string;
-  }
   if (isRlsRefusal(err)) return pausedMessageFor(err) ?? "You can't do that right now.";
   if (err && typeof err === 'object' && 'message' in err && typeof (err as { message: unknown }).message === 'string') {
     return (err as { message: string }).message;

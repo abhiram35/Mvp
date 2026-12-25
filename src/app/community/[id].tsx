@@ -28,7 +28,9 @@ import { useLatestRef, useNow } from '../../lib/hooks';
 import { COMMUNITY_KIND_LABELS, type CommunityPostSummary, type CommunityReplyItem } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
 import { useT } from '../../lib/i18n';
-import { isHiddenPlayer, playerName } from '../../lib/players';
+import { isHiddenPlayer } from '../../lib/players';
+import { useFilteredText, usePlayerName, useSensitive, type Cover } from '../../lib/safety';
+import { SensitiveCover } from '../../features/safety/SensitiveCover';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
 
 interface MenuState {
@@ -42,6 +44,8 @@ export default function CommunityThreadScreen() {
   const myId = useUserId();
   const t = useTheme();
   const T = useT();
+  const clean = useFilteredText();
+  const playerLabel = usePlayerName();
   const s = useStyles();
   const headerHeight = useHeaderHeight();
   const listRef = useRef<FlatList<CommunityReplyItem>>(null);
@@ -87,6 +91,8 @@ export default function CommunityThreadScreen() {
   const isQuestion = post?.kind === 'question';
   // Spoiler posts hide the body and the replies until the reader taps. Authors always see theirs.
   const spoilerHidden = !!post?.is_spoiler && !revealed && !isAuthor;
+  // Sensitive posts keep title, body, replies and composer out of sight until the reader asks.
+  const { cover, reveal } = useSensitive(post?.id ?? '', post?.is_sensitive, isAuthor);
 
   const openPostMenu = () => {
     if (!post) return;
@@ -117,7 +123,7 @@ export default function CommunityThreadScreen() {
           },
         ]
       : [{ label: `Report ${kindLabel.toLowerCase()}`, icon: 'flag-outline', destructive: true, onPress: () => openReport('community_post', post.id) }];
-    setMenu({ title: post.title, actions });
+    setMenu({ title: cover === 'shown' ? clean(post.title) : T('safety.sensitive.title'), actions });
   };
 
   const openReplyMenu = useCallback(
@@ -161,7 +167,7 @@ export default function CommunityThreadScreen() {
           icon: 'trash-outline',
           destructive: true,
           onPress: () =>
-            Alert.alert('Delete this reply?', mine ? undefined : `${playerName(item.author, T)}'s reply will be removed for everyone.`, [
+            Alert.alert('Delete this reply?', mine ? undefined : `${playerLabel(item.author)}'s reply will be removed for everyone.`, [
               { text: 'Keep', style: 'cancel' },
               {
                 text: 'Delete',
@@ -181,9 +187,9 @@ export default function CommunityThreadScreen() {
       if (!mine) {
         actions.push({ label: 'Report reply', icon: 'flag-outline', destructive: true, onPress: () => openReport('community_reply', item.reply.id) });
       }
-      setMenu({ title: mine ? 'Your reply' : `Reply by ${playerName(item.author, T)}`, actions });
+      setMenu({ title: mine ? 'Your reply' : `Reply by ${playerLabel(item.author)}`, actions });
     },
-    [post, myId, isAuthor, isQuestion, refreshAll, T],
+    [post, myId, isAuthor, isQuestion, refreshAll, playerLabel],
   );
 
   const sendReply = useCallback(
@@ -250,7 +256,7 @@ export default function CommunityThreadScreen() {
       >
         <FlatList
           ref={listRef}
-          data={spoilerHidden ? [] : replies}
+          data={spoilerHidden || cover !== 'shown' ? [] : replies}
           keyExtractor={(r) => r.reply.id}
           renderItem={({ item }) => <ReplyRow item={item} mine={item.reply.author_id === myId} now={now} onMenu={openReplyMenu} />}
           keyboardShouldPersistTaps="handled"
@@ -267,12 +273,14 @@ export default function CommunityThreadScreen() {
               now={now}
               onMenu={openPostMenu}
               spoilerHidden={spoilerHidden}
+              cover={cover}
+              onViewSensitive={reveal}
               onReveal={() => setRevealed(true)}
               onHide={!isAuthor && post.is_spoiler && revealed ? () => setRevealed(false) : undefined}
             />
           }
           ListEmptyComponent={
-            spoilerHidden ? (
+            cover !== 'shown' ? undefined : spoilerHidden ? (
               post.reply_count > 0 ? (
                 <View style={s.state}>
                   <Text variant="label" style={{ textAlign: 'center' }}>
@@ -314,7 +322,7 @@ export default function CommunityThreadScreen() {
         />
         {banned ? (
           <BannedBanner force />
-        ) : (
+        ) : cover !== 'shown' ? null : (
           <ReplyComposer onSend={sendReply} placeholder={isQuestion ? 'Share a fix or a tip' : 'Add your reply'} />
         )}
       </KeyboardAvoidingView>
@@ -329,6 +337,8 @@ function PostBlock({
   now,
   onMenu,
   spoilerHidden,
+  cover,
+  onViewSensitive,
   onReveal,
   onHide,
 }: {
@@ -337,6 +347,8 @@ function PostBlock({
   now: number;
   onMenu: () => void;
   spoilerHidden: boolean;
+  cover: Cover;
+  onViewSensitive: () => void;
   onReveal: () => void;
   /** Set once a reader revealed a spoiler post, to cover it again. */
   onHide?: () => void;
@@ -348,7 +360,8 @@ function PostBlock({
   const { post, author, is_solved } = summary;
   const game = byId(post.game_id);
   const hidden = isHiddenPlayer(author);
-  const name = playerName(author, T);
+  const clean = useFilteredText();
+  const name = usePlayerName()(author);
   const own = post.author_id === myId;
 
   return (
@@ -363,7 +376,7 @@ function PostBlock({
       </View>
 
       <Text variant="display" style={s.title} accessibilityRole="header">
-        {post.title}
+        {cover === 'shown' ? clean(post.title) : T('safety.sensitive.title')}
       </Text>
 
       <View style={s.authorRow}>
@@ -380,7 +393,7 @@ function PostBlock({
               {name}
             </Text>
             <Text variant="caption" numberOfLines={1}>
-              {author.username ? `@${author.username} · ` : ''}
+              {author.username ? `@${clean(author.username)} · ` : ''}
               {timeAgo(post.created_at, now)}
               {wasEdited(post) ? ' · edited' : ''}
             </Text>
@@ -388,7 +401,9 @@ function PostBlock({
         </Pressable>
       </View>
 
-      {spoilerHidden ? (
+      {cover !== 'shown' ? (
+        <SensitiveCover cover={cover} onReveal={onViewSensitive} style={{ marginTop: spacing.md }} />
+      ) : spoilerHidden ? (
         <Pressable
           onPress={onReveal}
           accessibilityRole="button"
@@ -405,7 +420,7 @@ function PostBlock({
       ) : (
         <>
           <Text style={s.body} selectable>
-            {post.body}
+            {clean(post.body)}
           </Text>
           {onHide ? (
             <Pressable

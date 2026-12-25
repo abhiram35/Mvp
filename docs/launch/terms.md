@@ -8,9 +8,9 @@ and runs Vinq ("we", "us"). By creating an account or using Vinq you agree to th
 
 ## 1. Who can use Vinq
 
-- You must be at least 13 years old. If you are under 18, a parent or lawful guardian must approve your account from
-  their own adult Vinq account (Me → Settings → Family) before you can post, chat or join players, and they agree to
-  these terms for you. Players under 18 are only matched with other players under 18.
+- You must be at least 13 years old. If you are under 18, you confirm that your parent or lawful guardian has agreed to
+  you using Vinq under these terms. We ask your birth month and year; your age is self-declared. Parents are encouraged to
+  supervise (see the safety defaults in the [Privacy Policy](privacy.html), section 10).
 - You must not use Vinq if we have banned you before, or if the law where you live does not allow you to.
 - One person, one account. Keep your password and sign-in methods safe; you are responsible for what happens on your account.
 - Give honest information. Do not impersonate another person, team, organiser or brand.
@@ -49,7 +49,12 @@ lobbies, chats, posts, replies, clips, comments, team, scrim and tournament page
    else's copyright or trademark.
 10. **Abusing Vinq**: no bots, scraping, trying to break our security, creating accounts to evade a ban, or false reports.
 
-Some everyday swearing is masked automatically. Slurs and severe abuse are blocked before they are posted.
+Slurs, hate and threats are blocked before they are posted. Milder swearing is allowed; a language filter (on by default)
+hides it on your screen.
+
+**Sensitive content:** mark mature material (for example very graphic game violence) as sensitive when you post it. It is
+hidden from players under 18 and blurred for adults. Moderators can add the mark. Marking something sensitive never makes
+content that breaks the rules above allowed.
 
 **If you see something wrong:** use **Report** on the profile, message, post, reply, lobby, clip or comment, and **Block**
 anyone you do not want to hear from. Blocked players cannot message you or send you requests, and you are hidden from each other in lobbies and feeds.

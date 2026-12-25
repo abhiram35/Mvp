@@ -9,7 +9,6 @@ import { ActionRow } from '../../features/profile/ActionRow';
 import { openDiscord } from '../../lib/links';
 import { openPrivacyPolicy, openTerms } from '../../lib/legalLinks';
 import { useGames } from '../../features/games/useGames';
-import { isConsentBlocked } from '../../lib/ageGate';
 import { useT } from '../../lib/i18n';
 import { ProfileGamesList } from '../../features/profile/ProfileGamesList';
 import { SteamCard } from '../../features/steam/SteamCard';
@@ -25,10 +24,8 @@ export default function MyProfileScreen() {
   const t = useTheme();
   const styles = useStyles();
   const userId = useUserId();
-  const { signOut, age } = useAuth();
+  const { signOut } = useAuth();
   const T = useT();
-  // Steam linking and in-game IDs stay hidden for teens until a parent approves.
-  const restricted = isConsentBlocked(age);
   const { profile, games, gameIds, steam, steamError, loading, error, reload } = useProfile(userId);
   const { byId } = useGames();
   const nowPlaying = byId(games.find((g) => g.play_status === 'playing')?.game_id) ?? null;
@@ -133,8 +130,8 @@ export default function MyProfileScreen() {
       </ProfileHeader>
 
       <View style={styles.section}>
-        <ProfileGamesList games={games} gameIds={restricted ? {} : gameIds} own profileId={userId ?? undefined} onChanged={() => void reload()} />
-        {userId && !restricted ? (
+        <ProfileGamesList games={games} gameIds={gameIds} own profileId={userId ?? undefined} onChanged={() => void reload()} />
+        {userId ? (
           <SteamCard
             account={steam}
             own
@@ -153,7 +150,7 @@ export default function MyProfileScreen() {
         <ActionRow icon="options-outline" label="Notification settings" onPress={() => router.push('/settings/notifications')} />
         <ActionRow icon="color-palette-outline" label="Theme" value={t.name} onPress={() => router.push('/settings/theme')} />
         <ActionRow icon="people-outline" label="Friends" onPress={() => router.push('/friends')} />
-        {age.band === 'adult' ? <ActionRow icon="home-outline" label={T('parent.family.row')} onPress={() => router.push('/settings/family')} /> : null}
+        <ActionRow icon="shield-outline" label={T('safety.title')} onPress={() => router.push('/settings/safety')} />
         <ActionRow icon="shield-half-outline" label="My teams" value="Scrims" onPress={() => router.push('/teams')} />
         <ActionRow icon="ban-outline" label="Blocked players" onPress={() => router.push('/settings/blocked')} />
         <ActionRow icon="shield-checkmark-outline" label="Community guidelines" onPress={showCommunityGuidelines} />

@@ -1,8 +1,7 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ui';
-import { useT } from '../../lib/i18n';
-import { playerName } from '../../lib/players';
+import { useFilteredText, usePlayerName } from '../../lib/safety';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { formatDayLabel, formatMessageTime } from './format';
 import type { ChatMessage } from './useMessages';
@@ -28,10 +27,10 @@ export const MessageBubble = memo(function MessageBubble({
   onLongPress?: (message: ChatMessage) => void;
 }) {
   const t = useTheme();
-  const T = useT();
   const s = useStyles();
   const time = formatMessageTime(message.created_at);
-  const senderName = playerName(message.sender, T);
+  const senderName = usePlayerName()(message.sender);
+  const body = useFilteredText()(message.body);
   return (
     <View>
       {layout.showDay ? (
@@ -49,7 +48,7 @@ export const MessageBubble = memo(function MessageBubble({
           onLongPress={onLongPress ? () => onLongPress(message) : undefined}
           delayLongPress={350}
           accessibilityRole="text"
-          accessibilityLabel={`${mine ? 'You' : senderName}: ${message.body}. ${time}${message.pending ? '. Sending' : ''}`}
+          accessibilityLabel={`${mine ? 'You' : senderName}: ${body}. ${time}${message.pending ? '. Sending' : ''}`}
           accessibilityHint={onLongPress ? 'Long press for options' : undefined}
           style={({ pressed }) => [
             s.bubble,
@@ -59,7 +58,7 @@ export const MessageBubble = memo(function MessageBubble({
           ]}
         >
           <Text style={mine ? s.bodyMine : s.bodyTheirs} selectable={false}>
-            {message.body}
+            {body}
           </Text>
         </Pressable>
         {layout.showTime ? (

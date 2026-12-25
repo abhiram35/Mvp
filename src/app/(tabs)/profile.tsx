@@ -7,6 +7,7 @@ import { BannedBanner } from '../../features/moderation/BannedBanner';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { ActionRow } from '../../features/profile/ActionRow';
 import { openDiscord } from '../../lib/links';
+import { openPrivacyPolicy, openTerms } from '../../lib/legalLinks';
 import { useGames } from '../../features/games/useGames';
 import { ProfileGamesList } from '../../features/profile/ProfileGamesList';
 import { SteamCard } from '../../features/steam/SteamCard';
@@ -149,7 +150,9 @@ export default function MyProfileScreen() {
         <ActionRow icon="people-outline" label="Friends" onPress={() => router.push('/friends')} />
         <ActionRow icon="shield-half-outline" label="My teams" value="Scrims" onPress={() => router.push('/teams')} />
         <ActionRow icon="ban-outline" label="Blocked players" onPress={() => router.push('/settings/blocked')} />
-        <ActionRow icon="shield-checkmark-outline" label="Community guidelines" onPress={showCommunityGuidelines} last={!isModerator} />
+        <ActionRow icon="shield-checkmark-outline" label="Community guidelines" onPress={showCommunityGuidelines} />
+        <ActionRow icon="document-text-outline" label="Terms of service" onPress={() => void openTerms()} />
+        <ActionRow icon="lock-closed-outline" label="Privacy policy" onPress={() => void openPrivacyPolicy()} last={!isModerator} />
         {isModerator ? <ActionRow icon="hammer-outline" label="Moderation" onPress={() => router.push('/moderation')} last /> : null}
       </View>
 

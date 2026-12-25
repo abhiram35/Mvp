@@ -5,7 +5,8 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Button, Screen, Text, TextField } from '../../components/ui';
 import { Checkbox } from '../../features/profile/Checkbox';
 import { AuthHero } from '../../features/profile/AuthHero';
-import { showCommunityGuidelines, showTerms } from '../../features/safety/guidelines';
+import { showCommunityGuidelines } from '../../features/safety/guidelines';
+import { openPrivacyPolicy, openTerms } from '../../lib/legalLinks';
 import { errorMessage, supabase } from '../../lib/supabase';
 import { makeStyles, spacing, useTheme } from '../../theme';
 
@@ -215,13 +216,15 @@ export default function SignUpScreen() {
           checked={termsOk}
           onChange={setTermsOk}
           testID="signup-terms-checkbox"
-          accessibilityLabel="I accept the Terms and Community Guidelines"
+          accessibilityLabel="I accept the Terms and Community Guidelines and have read the Privacy Policy"
           error={errors.terms}
           label={
             <Text>
               I accept the{' '}
-              <Text style={styles.link} onPress={showTerms} accessibilityRole="link">Terms</Text> and{' '}
+              <Text style={styles.link} onPress={() => void openTerms()} accessibilityRole="link">Terms</Text> and{' '}
               <Text style={styles.link} onPress={showCommunityGuidelines} accessibilityRole="link">Community Guidelines</Text>
+              {' '}and have read the{' '}
+              <Text style={styles.link} onPress={() => void openPrivacyPolicy()} accessibilityRole="link">Privacy Policy</Text>
             </Text>
           }
         />

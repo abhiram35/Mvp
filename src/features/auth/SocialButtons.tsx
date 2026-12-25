@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from '../../components/ui';
 import type { SocialProvider } from '../../lib/authLinks';
+import { openPrivacyPolicy, openTerms } from '../../lib/legalLinks';
 import { spacing, useTheme } from '../../theme';
 import { enabledSocialProviders, isAppleSignInAvailable, signInWithApple, signInWithOAuthProvider } from './oauth';
 
@@ -83,6 +84,13 @@ export function SocialButtons({ onError, disabled }: { onError: (message: string
           />
         ),
       )}
+      {/* Social sign-up skips the sign-up form's checkboxes, so state the terms here (Play UGC policy). */}
+      <Text variant="caption" style={styles.legal}>
+        By continuing you agree to the{' '}
+        <Text variant="caption" style={{ color: t.colors.primary }} onPress={() => void openTerms()} accessibilityRole="link">Terms</Text>
+        {' '}and confirm you have read the{' '}
+        <Text variant="caption" style={{ color: t.colors.primary }} onPress={() => void openPrivacyPolicy()} accessibilityRole="link">Privacy Policy</Text>.
+      </Text>
     </View>
   );
 }
@@ -94,4 +102,5 @@ const styles = StyleSheet.create({
   btn: { marginBottom: spacing.sm },
   apple: { marginBottom: spacing.sm },
   appleInner: { width: '100%', height: 48 },
+  legal: { textAlign: 'center', marginTop: spacing.sm },
 });

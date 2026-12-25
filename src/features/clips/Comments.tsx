@@ -17,10 +17,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Text } from '../../components/ui';
+import { ensureConsent } from '../../lib/ageGate';
 import { useNow } from '../../lib/hooks';
 import { PAUSED_MESSAGE } from '../../lib/supabase';
 import { useMyStatus } from '../moderation/useMyStatus';
 import { useReducedMotion } from '../duo/motion';
+import { useT } from '../../lib/i18n';
+import { isHiddenPlayer, playerName } from '../../lib/players';
 import { fontSize, makeStyles, spacing, useDesign, useTheme } from '../../theme';
 import { addClipComment, clipErrorMessage, deleteClipComment, useClipComments, useLiveClip } from './api';
 import { CLIP_LIMITS, formatCount, timeAgo, validateComment } from './logic';
@@ -45,21 +48,25 @@ const CommentRow = memo(function CommentRow({
   now: number;
 }) {
   const t = useTheme();
+  const T = useT();
+  const hidden = isHiddenPlayer(comment.author);
+  const name = playerName(comment.author, T);
   const s = useStyles();
   return (
     <View style={s.row}>
       <Pressable
         onPress={() => router.push({ pathname: '/user/[id]', params: { id: comment.author_id } })}
-        accessibilityRole="button"
-        accessibilityLabel={`${comment.author.display_name}'s profile`}
+        disabled={hidden}
+        accessibilityRole={hidden ? undefined : 'button'}
+        accessibilityLabel={hidden ? name : `${name}'s profile`}
         hitSlop={6}
       >
-        <Avatar uri={comment.author.avatar_url} name={comment.author.display_name} size={36} backdrop={t.colors.surface} />
+        <Avatar uri={comment.author.avatar_url} name={name} size={36} backdrop={t.colors.surface} icon={hidden ? 'person' : undefined} />
       </Pressable>
-      <View style={{ flex: 1, marginLeft: spacing.md }} accessible accessibilityLabel={`${comment.author.display_name}, ${timeAgo(comment.created_at, now)}: ${comment.body}`}>
+      <View style={{ flex: 1, marginLeft: spacing.md }} accessible accessibilityLabel={`${name}, ${timeAgo(comment.created_at, now)}: ${comment.body}`}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           <Text variant="strong" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {comment.author.display_name}
+            {name}
           </Text>
           <Text variant="caption" style={{ marginLeft: spacing.sm }}>
             {timeAgo(comment.created_at, now)}
@@ -119,7 +126,7 @@ export const CommentsPanel = forwardRef<
   const canSend = !banned && !sending && validateComment(draft) === null;
 
   const send = async () => {
-    if (!canSend) return;
+    if (!canSend || !ensureConsent()) return;
     setSending(true);
     try {
       await addClipComment(clip, draft);

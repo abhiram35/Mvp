@@ -19,6 +19,8 @@ begin
       values (v, 'rtwo' || lpad(i::text, 2, '0'), 'Round2 ' || i, 'india_north');
     end if;
   end loop;
+  -- 0021: these fixtures are adults who finished the age step (the gate itself is tested in age_consent_test.sql)
+  update public.profiles set birth_month = '1995-01-01', age_band = 'adult', consent_status = 'not_required';
   insert into public.moderators (profile_id) values ('00000000-0000-0000-0000-000000000203');
   delete from public.gg_rate_events;
 end $$;
@@ -670,7 +672,8 @@ begin
   perform t.check('profiles: every other column is readable',
     (select bool_and(has_column_privilege('authenticated', 'public.profiles', a.attname, 'select'))
        from pg_attribute a where a.attrelid = 'public.profiles'::regclass and a.attnum > 0 and not a.attisdropped
-        and a.attname <> 'banned_until'));
+        and a.attname not in ('banned_until', 'birth_month', 'age_band', 'consent_status', 'terms_version',
+                              'terms_accepted_at', 'consent_locked_by')));   -- private since 0021
 end $$;
 
 -- ── Summary ─────────────────────────────────────────────────────────────────────────────────────────

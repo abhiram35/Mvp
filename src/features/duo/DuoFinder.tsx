@@ -20,6 +20,7 @@ import { REGIONS, regionLabel } from '../lfg/format';
 import { useBlockedIds } from '../safety/blocks';
 import { fetchMyGameIds, findSquadmates } from '../squad/api';
 import { SquadmateCard } from '../squad/SquadmateCard';
+import { ensureConsent } from '../../lib/ageGate';
 import { openDm } from '../../lib/actions';
 import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
 import { LANGUAGES, type Game, type PlayStyle, type Region, type SquadmateMatch } from '../../lib/types';
@@ -114,7 +115,7 @@ export function DuoFinder({
   const current = queue.phase === 'found' ? visible[queue.index % Math.max(1, visible.length)] : undefined;
 
   const runSearch = async () => {
-    if (!gameId) return;
+    if (!gameId || !ensureConsent()) return;
     const id = ++reqId.current;
     setShowAll(false);
     dispatch({ type: 'queue' });

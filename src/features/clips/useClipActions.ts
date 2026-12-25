@@ -2,6 +2,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
+import { ensureConsent } from '../../lib/ageGate';
 import { useLatestRef } from '../../lib/hooks';
 import { PAUSED_MESSAGE } from '../../lib/supabase';
 import { useMyStatus } from '../moderation/useMyStatus';
@@ -9,6 +10,8 @@ import { fetchMyParty } from '../party/api';
 import { logPartyCreated } from '../telemetry';
 import { nextSentExpiry, reconcileSentInvites } from '../party/logic';
 import { INVITE_TTL_MS } from '../party/types';
+import { useT } from '../../lib/i18n';
+import { isHiddenPlayer, playerName } from '../../lib/players';
 import { useTheme } from '../../theme';
 import { clipErrorMessage, deleteClip, inviteToParty, shareClip, toggleClipGg } from './api';
 import { firstName, PLATFORM_LABELS } from './logic';
@@ -22,6 +25,7 @@ export type SquadUpState = 'sending' | 'sent';
 
 export function useClipActions(toast: (m: ToastMessage) => void, opts: { onDeleted?: (clip: Clip) => void } = {}) {
   const t = useTheme();
+  const T = useT();
   const { banned } = useMyStatus();
   /** Invites in flight, per author id. */
   const [sending, setSending] = useState<ReadonlySet<string>>(() => new Set());
@@ -81,6 +85,7 @@ export function useClipActions(toast: (m: ToastMessage) => void, opts: { onDelet
         toast({ text: PAUSED_MESSAGE, tone: 'error' });
         return;
       }
+      if (!ensureConsent()) return;
       try {
         await toggleClipGg(clip);
       } catch (e) {
@@ -104,7 +109,7 @@ export function useClipActions(toast: (m: ToastMessage) => void, opts: { onDelet
   const squadUp = useCallback(
     async (clip: Clip) => {
       const authorId = clip.author_id;
-      if (squadRef.current[authorId]) return;
+      if (squadRef.current[authorId] || !ensureConsent()) return;
       if (banned) {
         toast({ text: PAUSED_MESSAGE, tone: 'error' });
         return;
@@ -127,13 +132,13 @@ export function useClipActions(toast: (m: ToastMessage) => void, opts: { onDelet
         if (creating) logPartyCreated();
         setSent((s) => ({ ...s, [authorId]: Date.now() + INVITE_TTL_MS }));
         setSendingFor(false);
-        toast({ text: `Invite sent to ${firstName(clip.author.display_name, 24)}. They'll find it in their Lobby.`, icon: 'people' });
+        toast({ text: `Invite sent to ${firstName(playerName(clip.author, T), 24)}. They'll find it in their Lobby.`, icon: 'people' });
       } catch (e) {
         setSendingFor(false);
         toast({ text: clipErrorMessage(e), tone: 'error' });
       }
     },
-    [squadRef, banned, toast],
+    [squadRef, banned, toast, T],
   );
 
   const more = useCallback(
@@ -158,7 +163,9 @@ export function useClipActions(toast: (m: ToastMessage) => void, opts: { onDelet
     [toast, onDeleted],
   );
 
-  const openAuthor = useCallback((clip: Clip) => router.push({ pathname: '/user/[id]', params: { id: clip.author_id } }), []);
+  const openAuthor = useCallback((clip: Clip) => {
+    if (!isHiddenPlayer(clip.author)) router.push({ pathname: '/user/[id]', params: { id: clip.author_id } });
+  }, []);
 
   return { play, gg, share, squadUp, more, openAuthor, squad, banned };
 }

@@ -8,6 +8,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, View } from '
 import { Avatar } from '../../components/ui';
 import { useT } from '../../lib/i18n';
 import type { Game } from '../../lib/types';
+import { isHiddenPlayer, playerName } from '../../lib/players';
 import { spacing, useTheme } from '../../theme';
 import { useLiveClip } from './api';
 import { ClipMedia, ON_MEDIA, ON_MEDIA_MUTED, TEXT_SHADOW, useMediaPalette } from './ClipMedia';
@@ -60,7 +61,8 @@ export const ClipPage = memo(function ClipPage({
   const clip = useLiveClip(baseClip);
   if (!clip) return <View style={{ height, backgroundColor: base }} />;
 
-  const name = clip.author.display_name;
+  const hidden = isHiddenPlayer(clip.author);
+  const name = playerName(clip.author, T);
   const ago = agoLabel(clip.created_at, now, (time) => T('clips.ago', { time }));
 
   return (
@@ -103,25 +105,25 @@ export const ClipPage = memo(function ClipPage({
         <View style={styles.authorRow}>
           <Pressable
             onPress={() => actions.openAuthor(clip)}
-            accessibilityRole="button"
-            accessibilityLabel={`${name}, @${clip.author.username}, posted ${timeAgo(clip.created_at, now)}`}
-            accessibilityHint="Opens their profile"
+            disabled={hidden}
+            accessibilityRole={hidden ? undefined : 'button'}
+            accessibilityLabel={`${name}${hidden ? '' : `, @${clip.author.username}`}, posted ${timeAgo(clip.created_at, now)}`}
+            accessibilityHint={hidden ? undefined : 'Opens their profile'}
             style={styles.author}
             hitSlop={4}
           >
-            <Avatar uri={clip.author.avatar_url} name={name} size={36} backdrop={base} />
+            <Avatar uri={clip.author.avatar_url} name={name} size={36} backdrop={base} icon={hidden ? 'person' : undefined} />
             <View style={{ marginLeft: 10, flexShrink: 1 }}>
               <RNText style={[styles.name, { fontFamily: t.fonts.bodyBold }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                 {name}
               </RNText>
               <RNText style={[styles.sub, { fontFamily: t.fonts.body }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-                @{clip.author.username || 'player'}
-                {game ? ` · ${game.name}` : ''}
+                {hidden ? (game?.name ?? '') : `@${clip.author.username}${game ? ` · ${game.name}` : ''}`}
               </RNText>
             </View>
           </Pressable>
 
-          {!mine ? (
+          {!mine && !hidden ? (
             <Pressable
               onPress={() => actions.squadUp(clip)}
               disabled={!!squadState}

@@ -27,3 +27,31 @@ describe('friendlyServerCode', () => {
     expect(friendlyServerCode({ code: '42501', message: 'permission denied' })).toBeNull();
   });
 });
+
+describe('age and consent codes', () => {
+  it('maps the age gate refusals', () => {
+    expect(friendlyServerCode({ message: 'age_band_mismatch', hint: 'age_band_mismatch' })).toBe(
+      "You can't contact this player.",
+    );
+    expect(friendlyServerCode({ message: 'consent_required' })).toMatch(/parent/i);
+    expect(friendlyServerCode({ message: 'age_required' })).toMatch(/birth month/i);
+    expect(friendlyServerCode({ message: 'under_13' })).toMatch(/13 and up/);
+  });
+
+  it('maps the parent approval refusals', () => {
+    expect(friendlyServerCode(new Error('invalid_code'))).toMatch(/wrong or has expired/);
+    expect(friendlyServerCode({ message: 'adult_required' })).toMatch(/adult/i);
+    expect(friendlyServerCode({ message: 'cannot_approve_self' })).toMatch(/own account/);
+    expect(friendlyServerCode({ message: 'child_limit' })).toMatch(/4 children/);
+    for (const code of ['not_a_teen', 'already_approved', 'child_not_found', 'birth_month_locked', 'invalid_birth_date', 'invalid_terms_version']) {
+      expect(friendlyServerCode({ message: code })).toEqual(expect.any(String));
+    }
+  });
+
+  it('maps the new parent account checks', () => {
+    expect(friendlyServerCode({ message: 'parent_account_too_new', hint: 'parent_account_too_new' })).toBe(
+      'Parent accounts must be at least 7 days old before they can approve a child.',
+    );
+    expect(friendlyServerCode({ message: 'email_not_confirmed' })).toBe('Confirm your email address first, then try again.');
+  });
+});

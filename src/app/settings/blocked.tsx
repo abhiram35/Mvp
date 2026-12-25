@@ -3,6 +3,8 @@ import { useCallback, useState } from 'react';
 import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, EmptyState, ErrorState, LoadingState, Screen, Text } from '../../components/ui';
 import { unblockUser } from '../../features/safety/blocks';
+import { useT } from '../../lib/i18n';
+import { isHiddenPlayer, playerName } from '../../lib/players';
 import { PROFILE_CARD_COLUMNS } from '../../lib/profileColumns';
 import { errorMessage, supabase } from '../../lib/supabase';
 import type { Profile } from '../../lib/types';
@@ -13,6 +15,7 @@ type BlockedRow = { blocked_id: string; profile: Pick<Profile, 'id' | 'username'
 
 export default function BlockedPlayersScreen() {
   const me = useUserId();
+  const T = useT();
   const [rows, setRows] = useState<BlockedRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -91,10 +94,10 @@ export default function BlockedPlayersScreen() {
           <EmptyState icon="shield-checkmark-outline" title="No blocked players" message="Players you block will show up here." />
         }
         renderItem={({ item }) => {
-          const name = item.profile?.display_name ?? 'Deleted player';
+          const name = playerName(item.profile, T);
           return (
             <Card style={styles.row}>
-              <Avatar uri={item.profile?.avatar_url} name={name} />
+              <Avatar uri={item.profile?.avatar_url} name={name} icon={isHiddenPlayer(item.profile) ? 'person' : undefined} />
               <View style={styles.names}>
                 <Text variant="heading" numberOfLines={1}>{name}</Text>
                 {item.profile ? <Text muted numberOfLines={1}>@{item.profile.username}</Text> : null}

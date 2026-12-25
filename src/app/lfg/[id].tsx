@@ -25,10 +25,13 @@ import { usePlayerStats } from '../../features/reputation/api';
 import { RateSquadButton } from '../../features/reputation/RateSquadButton';
 import { TrustStrip } from '../../features/reputation/TrustStrip';
 import { useBlockedIds } from '../../features/safety/blocks';
+import { ensureConsent } from '../../lib/ageGate';
 import { openDm, openReport } from '../../lib/actions';
 import { errorMessage } from '../../lib/supabase';
 import type { LfgPostWithAuthor, RequestStatus } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
+import { useT } from '../../lib/i18n';
+import { isHiddenPlayer, playerName } from '../../lib/players';
 import { fontSize, makeStyles, spacing, useTheme, type AppTheme } from '../../theme';
 
 function openChat(conversationId: string) {
@@ -132,6 +135,7 @@ function RequesterPanel({
   const [busy, setBusy] = useState(false);
 
   const send = async () => {
+    if (!ensureConsent()) return;
     setBusy(true);
     try {
       await requestToJoin(post.id, myId, message.trim() ? message.trim().slice(0, LFG_LIMITS.requestMessage) : null);
@@ -259,22 +263,26 @@ function RequestRow({
   canAccept: boolean;
 }) {
   const styles = useStyles();
-  const name = req.requester?.display_name || req.requester?.username || 'Player';
+  const T = useT();
+  const hidden = isHiddenPlayer(req.requester);
+  const name = playerName(req.requester, T);
   return (
     <View style={styles.requestRow}>
       <Pressable
         onPress={() => openProfile(req.requester_id)}
-        accessibilityRole="button"
-        accessibilityLabel={`View ${name}'s profile`}
+        disabled={hidden}
+        accessibilityRole={hidden ? undefined : 'button'}
+        accessibilityLabel={hidden ? name : `View ${name}'s profile`}
         style={styles.requesterTap}
       >
-        <Avatar uri={req.requester?.avatar_url} name={name} size={40} />
+        <Avatar uri={req.requester?.avatar_url} name={name} size={40} icon={hidden ? 'person' : undefined} />
         <View style={{ marginLeft: spacing.md, flex: 1 }}>
           <Text variant="strong" numberOfLines={1}>
             {name}
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            @{req.requester?.username ?? 'unknown'} · {timeAgo(req.created_at)}
+            {hidden ? '' : `@${req.requester?.username} · `}
+            {timeAgo(req.created_at)}
           </Text>
         </View>
         {req.status !== 'pending' ? <StatusBadge status={req.status} /> : null}
@@ -317,6 +325,7 @@ function AuthorPanel({ post, joinable, onChanged }: { post: LfgPostWithAuthor; j
   const acceptedCount = visible.filter((r) => r.status === 'accepted').length;
 
   const accept = async (req: LfgRequestWithRequester) => {
+    if (!ensureConsent()) return;
     setBusyId(req.id);
     try {
       await acceptLfgRequest(req.id);
@@ -455,6 +464,7 @@ function AuthorPanel({ post, joinable, onChanged }: { post: LfgPostWithAuthor; j
 // ── Screen ──────────────────────────────────────────────────────────────────
 export default function LfgPostScreen() {
   const t = useTheme();
+  const T = useT();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const myId = useUserId();
@@ -481,7 +491,8 @@ export default function LfgPostScreen() {
     const isAuthor = post.author_id === myId;
     const expired = isExpired(post);
     const joinable = post.status === 'open' && !expired;
-    const authorName = post.author?.display_name || post.author?.username || 'Player';
+    const hostHidden = isHiddenPlayer(post.author);
+    const authorName = playerName(post.author, T);
     const discordInvite = extractDiscordInvite(post.description);
     const description = stripDiscordInvite(post.description);
 
@@ -548,20 +559,21 @@ export default function LfgPostScreen() {
           </Text>
           <Pressable
             onPress={() => openProfile(post.author_id)}
-            accessibilityRole="button"
-            accessibilityLabel={`Posted by ${authorName}. View profile.`}
+            disabled={hostHidden}
+            accessibilityRole={hostHidden ? undefined : 'button'}
+            accessibilityLabel={hostHidden ? `Posted by ${authorName}.` : `Posted by ${authorName}. View profile.`}
             style={({ pressed }) => [styles.authorRow, pressed && { backgroundColor: t.colors.surfaceRaised }]}
           >
-            <Avatar uri={post.author?.avatar_url} name={authorName} size={44} />
+            <Avatar uri={post.author?.avatar_url} name={authorName} size={44} icon={hostHidden ? 'person' : undefined} />
             <View style={{ marginLeft: spacing.md, flex: 1 }}>
               <Text variant="strong">
                 {authorName}
                 {isAuthor ? ' (you)' : ''}
               </Text>
-              <Text variant="caption">@{post.author?.username ?? 'unknown'}</Text>
+              {hostHidden ? null : <Text variant="caption">@{post.author?.username}</Text>}
               <HostTrust authorId={post.author_id} />
             </View>
-            <Ionicons name="chevron-forward" size={18} color={t.colors.textFaint} />
+            {hostHidden ? null : <Ionicons name="chevron-forward" size={18} color={t.colors.textFaint} />}
           </Pressable>
         </View>
 

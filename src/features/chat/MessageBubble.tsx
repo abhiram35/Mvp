@@ -1,6 +1,8 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ui';
+import { useT } from '../../lib/i18n';
+import { playerName } from '../../lib/players';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { formatDayLabel, formatMessageTime } from './format';
 import type { ChatMessage } from './useMessages';
@@ -26,9 +28,10 @@ export const MessageBubble = memo(function MessageBubble({
   onLongPress?: (message: ChatMessage) => void;
 }) {
   const t = useTheme();
+  const T = useT();
   const s = useStyles();
   const time = formatMessageTime(message.created_at);
-  const senderName = message.sender?.display_name ?? 'Player';
+  const senderName = playerName(message.sender, T);
   return (
     <View>
       {layout.showDay ? (

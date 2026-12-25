@@ -1,0 +1,44 @@
+# Calls the `maintenance` edge function daily (deletes queued avatar files; purges unfinished sign-ups when enabled).
+# Secrets: SUPABASE_URL, MAINTENANCE_SECRET (must match the function's secret of the same
+# value, sent as the x-gg-cron-secret header).
+name: Maintenance
+
+on:
+  schedule:
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maintenance
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Run maintenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      MAINTENANCE_SECRET: ${{ secrets.MAINTENANCE_SECRET }}
+    steps:
+      - name: Check secrets
+        id: secrets
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$MAINTENANCE_SECRET" ]; then
+            echo "::warning::SUPABASE_URL / MAINTENANCE_SECRET secrets are not set; skipping."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: POST functions/v1/maintenance
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          curl -fsS --retry 2 --retry-delay 15 --max-time 300 -X POST "$SUPABASE_URL/functions/v1/maintenance" \
+            -H "x-gg-cron-secret: $MAINTENANCE_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo

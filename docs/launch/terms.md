@@ -8,9 +8,9 @@ and runs Vinq ("we", "us"). By creating an account or using Vinq you agree to th
 
 ## 1. Who can use Vinq
 
-- [AGE RULE — choose one before launch, see docs/launch/README.md. **Option A:** "You must be at least 18 years old."
-  **Option B:** "You must be at least 13 years old. If you are under 18, a parent or lawful guardian must give verifiable
-  consent before you use Vinq and must agree to these terms for you."]
+- You must be at least 13 years old. If you are under 18, a parent or lawful guardian must approve your account from
+  their own adult Vinq account (Me → Settings → Family) before you can post, chat or join players, and they agree to
+  these terms for you. Players under 18 are only matched with other players under 18.
 - You must not use Vinq if we have banned you before, or if the law where you live does not allow you to.
 - One person, one account. Keep your password and sign-in methods safe; you are responsible for what happens on your account.
 - Give honest information. Do not impersonate another person, team, organiser or brand.

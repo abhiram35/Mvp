@@ -3,8 +3,11 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Avatar, Button, EmptyState, ErrorState, LiveDot, LoadingState, Screen, SegmentedControl, Text } from '../components/ui';
 import { openDm } from '../lib/actions';
+import { useT } from '../lib/i18n';
+import { isHiddenPlayer, playerName } from '../lib/players';
 import { errorMessage } from '../lib/supabase';
 import { acceptFriendRequest, deleteFriendship } from '../features/friends/api';
+import { ensureConsent } from '../lib/ageGate';
 import { useFriendships, type FriendshipWithProfile } from '../features/friends/hooks';
 import { useNowPlaying } from '../features/profile/nowPlaying';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../theme';
@@ -15,6 +18,7 @@ export default function FriendsScreen() {
   // One shared load for all three tabs.
   const { myId, items, loading, error, reload } = useFriendships();
   const t = useTheme();
+  const T = useT();
   const styles = useStyles();
   const [segment, setSegment] = useState<Segment>('friends');
   const [refreshing, setRefreshing] = useState(false);
@@ -44,18 +48,25 @@ export default function FriendsScreen() {
   const renderItem = ({ item }: { item: FriendshipWithProfile }) => {
     const { friendship, profile } = item;
     const busy = busyId === friendship.id;
+    const hidden = isHiddenPlayer(profile);
+    const name = playerName(profile, T);
     let actions: ReactNode = null;
     if (segment === 'friends') {
       actions = <Button size="sm" variant="secondary" icon="chatbubble-outline" title="Message" onPress={() => void openDm(profile.id)} />;
     } else if (segment === 'requests') {
       actions = (
         <View style={styles.actions}>
-          <Button
-            size="sm"
-            title="Accept"
-            loading={busy}
-            onPress={() => void act(friendship.id, () => acceptFriendRequest(friendship.id), "Couldn't accept request")}
-          />
+          {/* The server refuses a request from a player we can't see: only offer Decline. */}
+          {hidden ? null : (
+            <Button
+              size="sm"
+              title="Accept"
+              loading={busy}
+              onPress={() => {
+                if (ensureConsent()) void act(friendship.id, () => acceptFriendRequest(friendship.id), "Couldn't accept request");
+              }}
+            />
+          )}
           <Button
             size="sm"
             variant="ghost"
@@ -73,7 +84,7 @@ export default function FriendsScreen() {
           title="Cancel"
           loading={busy}
           onPress={() =>
-            Alert.alert('Cancel friend request?', `Cancel your request to ${profile.display_name}?`, [
+            Alert.alert('Cancel friend request?', `Cancel your request to ${name}?`, [
               { text: 'Keep', style: 'cancel' },
               {
                 text: 'Cancel request',
@@ -88,14 +99,15 @@ export default function FriendsScreen() {
     return (
       <View style={styles.row}>
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`View ${profile.display_name}'s profile`}
+          accessibilityRole={hidden ? undefined : 'button'}
+          accessibilityLabel={hidden ? name : `View ${name}'s profile`}
+          disabled={hidden}
           onPress={() => router.push({ pathname: '/user/[id]', params: { id: profile.id } })}
           style={({ pressed }) => [styles.person, pressed && { opacity: 0.7 }]}
         >
-          <Avatar uri={profile.avatar_url} name={profile.display_name} size={44} />
+          <Avatar uri={profile.avatar_url} name={name} size={44} icon={hidden ? 'person' : undefined} />
           <View style={styles.names}>
-            <Text style={styles.name} numberOfLines={1}>{profile.display_name}</Text>
+            <Text style={styles.name} numberOfLines={1}>{name}</Text>
             {nowPlaying[profile.id] ? (
               <LiveDot label={`Playing ${nowPlaying[profile.id].name}`} numberOfLines={1} />
             ) : profile.username ? (

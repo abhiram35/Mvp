@@ -63,6 +63,12 @@ export interface Profile {
   has_mic: boolean;
   play_times: PlayTime[];
   created_at: ISODate;
+  // Private, only on my own row from get_my_profile() (migration 0021).
+  age_band?: 'adult' | 'teen' | null;
+  consent_status?: 'not_required' | 'pending' | 'granted' | 'revoked' | null;
+  terms_version?: string | null;
+  terms_accepted_at?: ISODate | null;
+  birth_month?: ISODate | null; // first day of the birth month
 }
 
 /** table: profile_games — games a user plays. PK (profile_id, game_id) */

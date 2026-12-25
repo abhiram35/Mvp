@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { memo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import { Avatar } from '../../components/ui';
+import { isHiddenPlayer } from '../../lib/players';
 import { spacing, useDesign, useTheme } from '../../theme';
 import { useFriends, type FriendshipWithProfile } from '../friends';
 import { firstName } from './logic';
@@ -23,7 +24,9 @@ export const FRIENDS_ROW_HEIGHT = RING + 4 + Math.ceil(NAME_LINE * NAME_SCALE) +
 export const FriendsRings = memo(function FriendsRings({ onlineIds }: { onlineIds?: ReadonlySet<string> }) {
   const t = useTheme();
   const d = useDesign();
-  const { friends, loading } = useFriends();
+  const { friends: all, loading } = useFriends();
+  // A ring is only a shortcut to a profile, so players we can't see are left out.
+  const friends = all.filter((f) => !isHiddenPlayer(f.profile));
   if (loading && friends.length === 0) return <View style={styles.row} />;
 
   const round = !!t.shape.round || d.lang.corner === 'soft';

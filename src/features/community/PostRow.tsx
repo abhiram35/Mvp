@@ -3,6 +3,8 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, displayLineHeight, Kicker, Text } from '../../components/ui';
 import { COMMUNITY_KIND_LABELS, type CommunityPostSummary, type Game } from '../../lib/types';
+import { useT } from '../../lib/i18n';
+import { playerName } from '../../lib/players';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { useGgState, wasEdited } from './api';
 import { compactCount, plural, timeAgo } from './format';
@@ -26,11 +28,12 @@ export const PostRow = memo(function PostRow({
   featured?: boolean;
 }) {
   const t = useTheme();
+  const T = useT();
   const s = useStyles();
   const d = designTokens(t);
   const { post, author, is_solved } = item;
   const gg = useGgState('post', post.id, { has_gg: item.has_gg, gg_count: post.gg_count });
-  const name = author.display_name || author.username || 'Player';
+  const name = playerName(author, T);
   const ago = timeAgo(post.created_at, now) + (wasEdited(post) ? ' · edited' : '');
   const preview = post.is_spoiler ? '' : post.body.replace(/\s+/g, ' ').trim();
 

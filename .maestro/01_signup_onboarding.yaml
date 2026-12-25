@@ -1,4 +1,4 @@
-# Sign up → onboarding (tag, prefs, games, about, theme) → land on the Clips home tab.
+# Sign up → age & terms → onboarding (tag, prefs, games, about, theme) → land on the Clips home tab.
 #
 # Requirements:
 # - The Supabase project the build points at must have "Confirm email" turned OFF
@@ -40,7 +40,6 @@ env:
     element:
       text: "I accept the Terms and Community Guidelines"
     direction: DOWN
-- tapOn: "I am 18 or older, or 13 to 17 with a parent's permission"
 # The terms row's label contains tappable "Terms" / "Community Guidelines" links. A tap that
 # lands on a link opens an alert instead of ticking the box: dismiss it and tap again.
 # (needs testID on the checkbox box itself, see docs/TESTING.md)
@@ -58,9 +57,38 @@ env:
 
 # Email confirmation must be off for E2E (see header).
 - extendedWaitUntil:
-    visible: "Pick your gamer tag|Enter the 6-digit code we emailed you"
+    visible: "Before you play|Enter the 6-digit code we emailed you"
     timeout: 30000
 - assertNotVisible: "Enter the 6-digit code we emailed you"
+
+# ── Age & terms (src/app/age.tsx): an adult, so no parent approval is needed ──
+# English device language assumed. Needs migration 0021 on the Supabase project.
+- tapOn:
+    id: "age-month"
+- tapOn: "January"
+- tapOn:
+    id: "age-year"
+- scrollUntilVisible:
+    element:
+      text: "2000"
+    direction: DOWN
+- tapOn: "2000"
+- tapOn:
+    id: "age-terms-checkbox"
+# A tap that lands on a link opens an alert instead of ticking the box (see above).
+- runFlow:
+    when:
+      visible: "Community guidelines"
+    commands:
+      - tapOn: "OK"
+      - tapOn:
+          id: "age-terms-checkbox"
+- tapOn:
+    id: "age-continue"
+- tapOn: "Yes, that.s right"
+- extendedWaitUntil:
+    visible: "Pick your gamer tag"
+    timeout: 30000
 
 # ── Onboarding step 1: identity (src/app/onboarding.tsx + ProfileFormFields.tsx) ──
 - assertVisible: "Step 1 of 5"

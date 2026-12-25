@@ -30,7 +30,7 @@ function friendlyAuthError(err: unknown): string {
   return raw;
 }
 
-type Errors = Partial<Record<'email' | 'password' | 'confirm' | 'age' | 'terms' | 'form', string>>;
+type Errors = Partial<Record<'email' | 'password' | 'confirm' | 'terms' | 'form', string>>;
 
 export default function SignUpScreen() {
   const t = useTheme();
@@ -38,7 +38,6 @@ export default function SignUpScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [ageOk, setAgeOk] = useState(false);
   const [termsOk, setTermsOk] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [loading, setLoading] = useState(false);
@@ -60,7 +59,6 @@ export default function SignUpScreen() {
     if (!EMAIL_RE.test(email.trim())) e.email = 'Enter a valid email';
     if (password.length < MIN_PASSWORD) e.password = `At least ${MIN_PASSWORD} characters`;
     if (confirm !== password) e.confirm = "Passwords don't match";
-    if (!ageOk) e.age = 'Please confirm your age';
     if (!termsOk) e.terms = 'You need to accept to continue';
     setErrors(e);
     if (Object.keys(e).length) return;
@@ -204,14 +202,6 @@ export default function SignUpScreen() {
           error={errors.confirm}
         />
 
-        <Checkbox
-          checked={ageOk}
-          onChange={setAgeOk}
-          testID="signup-age-checkbox"
-          label="I am 18+, or 13–17 with a parent's permission"
-          accessibilityLabel="I am 18 or older, or 13 to 17 with a parent's permission"
-          error={errors.age}
-        />
         <Checkbox
           checked={termsOk}
           onChange={setTermsOk}

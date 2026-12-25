@@ -1,4 +1,4 @@
--- Minimal Supabase stand-ins so migrations 0001-0019 run on a plain PostgreSQL 16.
+-- Minimal Supabase stand-ins so migrations 0001-0021 run on a plain PostgreSQL 16.
 -- Test-only: never applied to a real project.
 
 do $$
@@ -26,7 +26,9 @@ alter default privileges in schema public grant all on sequences to anon, authen
 create table if not exists auth.users (
   id    uuid primary key default gen_random_uuid(),
   email text unique,
-  raw_user_meta_data jsonb default '{}'::jsonb
+  raw_user_meta_data jsonb default '{}'::jsonb,
+  created_at timestamptz default now(),
+  email_confirmed_at timestamptz
 );
 
 create or replace function auth.uid() returns uuid language sql stable as $$

@@ -3,6 +3,7 @@
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { canIdentifyForTelemetry } from '../../lib/ageGate';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { AppErrorReport } from '../../lib/types';
 
@@ -93,7 +94,9 @@ export function reportError(error: unknown, { context, isFatal = false }: Report
       try {
         // getSession reads the stored session; it does not hit the network.
         const { data } = await supabase.auth.getSession();
-        const profileId = data.session?.user.id ?? null;
+        const uid = data.session?.user.id;
+        // Crash reports from under-18s (or unknown ages) are anonymous.
+        const profileId = uid && canIdentifyForTelemetry(uid) ? uid : null;
         const { error: insertError } = await supabase.from('app_errors').insert({ ...row, profile_id: profileId });
         // A signed-in player without a profile row yet (mid-onboarding) may fail a profiles FK: retry anonymously.
         if (insertError && profileId) await supabase.from('app_errors').insert({ ...row, profile_id: null });

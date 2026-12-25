@@ -1,10 +1,15 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { EmptyState, LoadingState, Screen } from '../components/ui';
-import { initI18n, useI18nReady } from '../lib/i18n';
+import { ConsentGateSheet } from '../features/age/ConsentGate';
+import type { Gate } from '../features/age/logic';
+import { UnderAgeScreen } from '../features/age/UnderAgeScreen';
+import { isConsentBlocked, underAge } from '../lib/ageGate';
+import { initI18n, useI18nReady, useT } from '../lib/i18n';
 import { initSentry, wrapRoot } from '../lib/sentry';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { NotificationsBridge } from '../features/notifications/NotificationsBridge';
@@ -30,7 +35,9 @@ function AppOpenTracker() {
 }
 
 function RootNavigator() {
-  const { initializing, session, profile } = useAuth();
+  const { initializing, gate, age } = useAuth();
+  const T = useT();
+  const tooYoung = useSyncExternalStore(underAge.subscribe, underAge.get, underAge.get);
   const t = useTheme();
   const { ready: themeReady } = useThemeSwitcher();
   const i18nReady = useI18nReady();
@@ -55,11 +62,14 @@ function RootNavigator() {
     );
   }
 
-  const signedIn = !!session;
-  const onboarded = signedIn && !!profile;
+  if (tooYoung) return <UnderAgeScreen />;
+
   // Explicit redirect targets for guarded routes. Without these, Expo Router falls back
   // to the first unguarded route group (e.g. "/(auth)"), which has no index screen.
-  const home = !signedIn ? '/sign-in' : !onboarded ? '/onboarding' : '/';
+  const home = HOME[gate];
+  const onboarded = gate === 'app';
+  // Teens without a parent's OK can read, but the compose screens send them to the approval screen.
+  const canPost = !isConsentBlocked(age);
 
   return (
     <Stack
@@ -76,12 +86,17 @@ function RootNavigator() {
       <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
 
       {/* Signed out: sign in / sign up (owned by the Auth & Profile agent) */}
-      <Stack.Protected guard={!signedIn} redirectTo={home}>
+      <Stack.Protected guard={gate === 'signedOut'} redirectTo={home}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>
 
+      {/* Every account without an age band: birth month/year + terms, before anything else */}
+      <Stack.Protected guard={gate === 'age'} redirectTo={home}>
+        <Stack.Screen name="age" options={{ headerShown: false }} />
+      </Stack.Protected>
+
       {/* Signed in but no profile yet: onboarding (owned by the Auth & Profile agent) */}
-      <Stack.Protected guard={signedIn && !onboarded} redirectTo={home}>
+      <Stack.Protected guard={gate === 'onboarding'} redirectTo={home}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack.Protected>
 
@@ -96,9 +111,7 @@ function RootNavigator() {
         <Stack.Screen name="chats" options={{ title: 'Chats', headerShown: false }} />
         {/* Clips (owned by the Clips engineer; screens may override these options) */}
         <Stack.Screen name="clips/[id]" options={{ title: 'Clip' }} />
-        <Stack.Screen name="clips/new" options={{ title: 'Share a clip', presentation: 'modal' }} />
         {/* LFG agent */}
-        <Stack.Screen name="lfg/new" options={{ title: 'Host lobby', presentation: 'modal' }} />
         <Stack.Screen name="lfg/[id]" options={{ title: 'Lobby' }} />
         {/* Auth & Profile agent */}
         <Stack.Screen name="user/[id]" options={{ title: 'Player' }} />
@@ -107,7 +120,6 @@ function RootNavigator() {
         <Stack.Screen name="report" options={{ title: 'Report', presentation: 'modal' }} />
         {/* Theme picker */}
         <Stack.Screen name="settings/theme" options={{ title: 'Theme' }} />
-        <Stack.Screen name="steam-linked" options={{ headerShown: false, animation: 'none' }} />
         {/* Chat & Friends agent */}
         <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
         <Stack.Screen name="friends" options={{ title: 'Friends' }} />
@@ -117,24 +129,35 @@ function RootNavigator() {
         {/* Safety agent: moderators only (screen checks get_my_status) */}
         <Stack.Screen name="moderation" options={{ title: 'Moderation' }} />
         {/* Community agent */}
-        <Stack.Screen name="community/new" options={{ title: 'New post', presentation: 'modal' }} />
         <Stack.Screen name="community/[id]" options={{ title: 'Post' }} />
         {/* Scrims (Phase 1) */}
         <Stack.Screen name="scrims/index" options={{ title: 'Scrims' }} />
-        <Stack.Screen name="scrims/new" options={{ title: 'Post a scrim', presentation: 'modal' }} />
         <Stack.Screen name="scrims/[id]" options={{ title: 'Scrim' }} />
         <Stack.Screen name="teams/index" options={{ title: 'My teams' }} />
-        <Stack.Screen name="teams/new" options={{ title: 'Create a team', presentation: 'modal' }} />
         <Stack.Screen name="teams/[id]" options={{ title: 'Team' }} />
         {/* Tournaments (Phase 2) */}
-        <Stack.Screen name="tournaments/new" options={{ title: 'Host a tournament', presentation: 'modal' }} />
         <Stack.Screen name="tournaments/[id]" options={{ title: 'Tournament' }} />
         <Stack.Screen name="tournaments/match/[id]" options={{ title: 'Match' }} />
-        <Stack.Screen name="organisers/apply" options={{ title: 'Apply to host', presentation: 'modal' }} />
+        {/* Age & parental consent */}
+        <Stack.Screen name="parent-approval" options={{ title: T('parent.ask.title') }} />
+        <Stack.Screen name="settings/family" options={{ title: T('parent.family.title') }} />
+        <Stack.Protected guard={canPost} redirectTo="/parent-approval">
+          <Stack.Screen name="clips/new" options={{ title: 'Share a clip', presentation: 'modal' }} />
+          <Stack.Screen name="lfg/new" options={{ title: 'Host lobby', presentation: 'modal' }} />
+          <Stack.Screen name="community/new" options={{ title: 'New post', presentation: 'modal' }} />
+          <Stack.Screen name="scrims/new" options={{ title: 'Post a scrim', presentation: 'modal' }} />
+          <Stack.Screen name="teams/new" options={{ title: 'Create a team', presentation: 'modal' }} />
+          <Stack.Screen name="tournaments/new" options={{ title: 'Host a tournament', presentation: 'modal' }} />
+          <Stack.Screen name="organisers/apply" options={{ title: 'Apply to host', presentation: 'modal' }} />
+          {/* Completing a Steam link */}
+          <Stack.Screen name="steam-linked" options={{ headerShown: false, animation: 'none' }} />
+        </Stack.Protected>
       </Stack.Protected>
     </Stack>
   );
 }
+
+const HOME = { signedOut: '/sign-in', age: '/age', onboarding: '/onboarding', app: '/' } as const satisfies Record<Gate, string>;
 
 function ThemedStatusBar() {
   const t = useTheme();
@@ -150,6 +173,7 @@ function RootLayout() {
           <AuthProvider>
             <ThemedStatusBar />
             <NotificationsBridge />
+            <ConsentGateSheet />
             <View style={{ flex: 1 }}>
               <OfflineBanner />
               <RootNavigator />

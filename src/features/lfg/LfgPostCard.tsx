@@ -2,6 +2,8 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { displayLineHeight, SegmentBar, Text } from '../../components/ui';
 import type { Game, LfgPostWithAuthor } from '../../lib/types';
+import { useT } from '../../lib/i18n';
+import { playerName } from '../../lib/players';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { expiresSoon, isExpired, regionLabel, timeAgo, timeLeftShort } from './format';
 
@@ -27,13 +29,14 @@ export const LfgPostCard = memo(function LfgPostCard({
   taken?: number;
 }) {
   const t = useTheme();
+  const T = useT();
   const s = useStyles();
   const d = designTokens(t);
   const expired = isExpired(post, now);
   const live = post.status === 'open' && !expired;
   const soon = post.status === 'open' && expiresSoon(post, now);
   const left = timeLeftShort(post.expires_at, now);
-  const authorName = post.author?.display_name || post.author?.username || 'Player';
+  const authorName = playerName(post.author, T);
   const slotsLabel = `${post.slots_needed} ${post.slots_needed === 1 ? 'slot' : 'slots'}`;
   const timeLabel = post.status !== 'open' ? post.status : expired || !left ? 'expired' : left;
   const timeColor = soon ? d.primaryText : live ? t.colors.text : t.colors.textFaint;

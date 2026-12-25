@@ -26,9 +26,9 @@ function channelName(base: string): string {
 }
 
 export function NotificationsBridge() {
-  const { session, profile } = useAuth();
+  const { session, gate, refreshProfile } = useAuth();
   const userId = session?.user.id ?? null;
-  const ready = !!userId && !!profile; // signed in AND onboarded
+  const ready = !!userId && gate === 'app'; // signed in, age step done AND onboarded
   const readyRef = useRef(ready);
   useEffect(() => {
     readyRef.current = ready;
@@ -124,7 +124,12 @@ export function NotificationsBridge() {
     };
     const channel = supabase
       .channel(channelName(`notifications-${userId}`))
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${userId}` }, schedule)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${userId}` }, (change) => {
+        schedule();
+        // A parent approved or withdrew approval (0021): re-read it at once.
+        const action = (change.new as { data?: { action?: unknown } }).data?.action;
+        if (action === 'consent_granted' || action === 'consent_revoked') void refreshProfile();
+      })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${userId}` }, schedule)
       .subscribe();
     const appState = AppState.addEventListener('change', (state) => {
@@ -135,7 +140,7 @@ export function NotificationsBridge() {
       appState.remove();
       void supabase.removeChannel(channel);
     };
-  }, [ready, userId]);
+  }, [ready, userId, refreshProfile]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;

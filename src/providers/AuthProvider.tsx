@@ -1,5 +1,10 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { completeAge, loadAgeStatus } from '../features/age/api';
+import { gateFor, type Gate } from '../features/age/logic';
+import { getAgeStatus, registerAgeRefresh, setAgeStatus, UNKNOWN_AGE, type AgeStatus } from '../lib/ageGate';
+import { onReconnect } from '../lib/network';
 import { isMissingFunction } from '../lib/paging';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -11,8 +16,14 @@ interface AuthState {
   session: Session | null;
   /** null when signed out OR when signed in but onboarding is not finished */
   profile: Profile | null;
-  /** Re-fetch the current user's profile row (call after onboarding / edits). */
+  /** Age band and parental consent (server-enforced; see lib/ageGate). */
+  age: AgeStatus;
+  /** Which part of the app the player may reach. */
+  gate: Gate;
+  /** Re-fetch the current user's profile row and age status (call after onboarding / edits). */
   refreshProfile: () => Promise<void>;
+  /** The age step (birth month + year). Throws 'under_13' or a network error. */
+  completeAgeStep: (year: number, month: number) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -21,7 +32,12 @@ const AuthContext = createContext<AuthState | null>(null);
 interface Snapshot {
   session: Session | null;
   profile: Profile | null;
+  age: AgeStatus;
 }
+
+const SIGNED_OUT: Snapshot = { session: null, profile: null, age: UNKNOWN_AGE };
+/** How often returning to the app re-reads a teen's consent (a parent may have turned access off). */
+const TEEN_RECHECK_MS = 60_000;
 
 /** get_my_profile() returns the caller's whole row as jsonb (object, JSON string or one-element array). */
 export function parseMyProfile(data: unknown): Profile | null {
@@ -56,11 +72,17 @@ async function fetchProfile(userId: string): Promise<Profile | null> {
   return (data as Profile | null) ?? null;
 }
 
+/** Profile and age status together, and publish the latter for code outside React. */
+async function fetchAccount(userId: string): Promise<{ profile: Profile | null; age: AgeStatus }> {
+  const profile = await fetchProfile(userId);
+  return { profile, age: await loadAgeStatus(userId, profile) };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   // undefined = still loading the stored session. Session and profile are published
   // together, so the router guard never sees "signed in, no profile" for a user who
   // already has one (which would flash onboarding).
-  const [snap, setSnap] = useState<Snapshot | undefined>(isSupabaseConfigured ? undefined : { session: null, profile: null });
+  const [snap, setSnap] = useState<Snapshot | undefined>(isSupabaseConfigured ? undefined : SIGNED_OUT);
   const currentUserId = useRef<string | null>(null);
   const latestSession = useRef<Session | null>(null);
   /** The user id whose profile has finished loading into `snap`. */
@@ -74,20 +96,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     latestSession.current = next;
     if (!uid) {
       readyFor.current = null;
-      setSnap({ session: null, profile: null });
+      setAgeStatus(null, UNKNOWN_AGE);
+      setSnap(SIGNED_OUT);
       return;
     }
     if (!changedUser) {
       // Token refresh / duplicate event: swap the session, keep the profile. If the
       // profile is still loading, the pending load publishes latestSession itself.
-      if (readyFor.current === uid) setSnap((prev) => ({ session: next, profile: prev?.profile ?? null }));
+      if (readyFor.current === uid) setSnap((prev) => ({ session: next, profile: prev?.profile ?? null, age: prev?.age ?? UNKNOWN_AGE }));
       return;
     }
     readyFor.current = null;
-    const profile = await fetchProfile(uid);
+    setAgeStatus(uid, UNKNOWN_AGE); // never carry the previous player's status over
+    const account = await fetchAccount(uid);
     if (currentUserId.current !== uid) return; // signed out / switched meanwhile
     readyFor.current = uid;
-    setSnap({ session: latestSession.current, profile });
+    setAgeStatus(uid, account.age);
+    setSnap({ session: latestSession.current, ...account });
   }, []);
 
   useEffect(() => {
@@ -116,10 +141,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(async () => {
     const uid = currentUserId.current;
     if (!uid) return;
-    const profile = await fetchProfile(uid);
+    const account = await fetchAccount(uid);
     if (currentUserId.current !== uid) return;
-    setSnap((prev) => (prev ? { ...prev, profile } : prev));
+    // A failed re-read (offline) must not throw away what we already know.
+    const age = account.age.source === 'unknown' ? getAgeStatus() : account.age;
+    setAgeStatus(uid, age);
+    setSnap((prev) => (prev ? { ...prev, profile: account.profile ?? prev.profile, age } : prev));
   }, []);
+
+  const completeAgeStep = useCallback(
+    async (year: number, month: number) => {
+      const uid = currentUserId.current;
+      if (!uid) return;
+      const age = await completeAge(uid, year, month);
+      if (currentUserId.current !== uid) return;
+      setAgeStatus(uid, age);
+      setSnap((prev) => (prev ? { ...prev, age } : prev));
+      await refreshProfile();
+    },
+    [refreshProfile],
+  );
+
+  // Re-read when the server refuses something for age reasons, when the network returns after we
+  // couldn't find out, and (teens only) when the app comes back to the foreground.
+  const age = snap?.age ?? UNKNOWN_AGE;
+  useEffect(() => registerAgeRefresh(() => void refreshProfile()), [refreshProfile]);
+  useEffect(() => {
+    if (age.source !== 'unknown' && age.source !== 'cache' && age.source !== 'local') return;
+    return onReconnect(() => void refreshProfile());
+  }, [age.source, refreshProfile]);
+  useEffect(() => {
+    if (age.band !== 'teen') return;
+    let last = Date.now();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || Date.now() - last < TEEN_RECHECK_MS) return;
+      last = Date.now();
+      void refreshProfile();
+    });
+    return () => sub.remove();
+  }, [age.band, refreshProfile]);
 
   const signOut = useCallback(async () => {
     // Sign out locally even if the network request fails.
@@ -132,10 +192,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       initializing: snap === undefined,
       session: snap?.session ?? null,
       profile: snap?.profile ?? null,
+      age: snap?.age ?? UNKNOWN_AGE,
+      gate: gateFor({ signedIn: !!snap?.session, hasProfile: !!snap?.profile, age: snap?.age ?? UNKNOWN_AGE }),
       refreshProfile,
+      completeAgeStep,
       signOut,
     }),
-    [snap, refreshProfile, signOut],
+    [snap, refreshProfile, completeAgeStep, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

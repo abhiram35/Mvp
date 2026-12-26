@@ -95,6 +95,21 @@ describe('normalisePostSummaries', () => {
     expect(s.is_solved).toBe(false);
     expect(s.author).toEqual({ id: 'u1', username: '', display_name: 'Player', avatar_url: null });
   });
+
+  it('keeps events, their images (max 4, strings only) and the linked tournament', () => {
+    const imgs = ['u1/a.jpg', 7, '', 'u1/b.jpg', 'u1/c.jpg', 'u1/d.jpg', 'u1/e.jpg'];
+    const [s] = normalisePostSummaries([{ post: { ...post, kind: 'event', images: imgs, tournament_id: 't9' }, author: null }]);
+    expect(s.post.kind).toBe('event');
+    expect(s.post.images).toEqual(['u1/a.jpg', 'u1/b.jpg', 'u1/c.jpg', 'u1/d.jpg']);
+    expect(s.post.tournament_id).toBe('t9');
+    expect(s.is_solved).toBe(false);
+  });
+
+  it('defaults missing images and tournament (posts from before 0026)', () => {
+    const [s] = normalisePostSummaries([{ post, author: null }]);
+    expect(s.post.images).toEqual([]);
+    expect(s.post.tournament_id).toBeNull();
+  });
 });
 
 describe('normaliseReplyItems', () => {

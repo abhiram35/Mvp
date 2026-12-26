@@ -51,11 +51,13 @@ export const LEGACY_TAB_REDIRECTS = {
   lobby: playHref('lobby'),
   squad: playHref('duo'),
   duo: playHref('duo'),
+  // Community became the home tab ("/") on 26 Dec 2026.
+  community: '/',
 } as const;
 
 /** Routes that still exist as stack screens (not part of the tab bar) and are opened from Play. */
 export const PLAY_STACK_ROUTES = ['/scrims', '/lfg', '/teams'] as const;
 
-/** Tab route names in tab-bar order, with their e2e testIDs ("tab-<name>"). */
-export const TAB_ORDER = ['index', 'play', 'community', 'profile'] as const;
+/** Tab route names in tab-bar order, with their e2e testIDs ("tab-<name>"). `index` is Community (home). */
+export const TAB_ORDER = ['index', 'clips', 'play', 'profile'] as const;
 export const tabTestId = (name: (typeof TAB_ORDER)[number]) => `tab-${name}` as const;

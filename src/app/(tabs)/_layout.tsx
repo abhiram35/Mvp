@@ -9,7 +9,7 @@ import { useT } from '../../lib/i18n';
 import { useDesign, useTheme } from '../../theme';
 
 /**
- * Four plain tabs: Clips · Play · Community · Me. Stroke icons, 12px labels, selected = ink +
+ * Four plain tabs: Community (home) · Clips · Play · Me. Stroke icons, 12px labels, selected = ink +
  * bold, unselected = muted; the bar is the theme background with a hairline top border. On
  * routes listed in VIDEO_BAR_ROUTES (Clips) the bar is a solid dark bar with no border so it
  * sits on the full-bleed video. See docs/DESIGN_SYSTEM.md.
@@ -54,12 +54,21 @@ export default function TabsLayout() {
             };
           }}
         >
-          {/* Clips feed (opens first) */}
+          {/* Community (home, opens first): takes, questions and events; the theme can rename it (Scrolls) */}
           <Tabs.Screen
             name="index"
             options={{
-              title: T('tab.clips'),
+              title: community,
               tabBarButtonTestID: tabTestId('index'),
+              tabBarButton: (props) => <BarTab {...props} icon="people-outline" label={community} />,
+            }}
+          />
+          {/* Clips feed */}
+          <Tabs.Screen
+            name="clips"
+            options={{
+              title: T('tab.clips'),
+              tabBarButtonTestID: tabTestId('clips'),
               tabBarButton: (props) => <BarTab {...props} icon="film-outline" label={T('tab.clips')} />,
             }}
           />
@@ -73,15 +82,6 @@ export default function TabsLayout() {
               tabBarButton: (props) => <PlayTabButton {...props} badge={partyInvites} />,
             }}
           />
-          {/* Community: takes (opinions) and questions; the theme can rename it (Scrolls) */}
-          <Tabs.Screen
-            name="community"
-            options={{
-              title: community,
-              tabBarButtonTestID: tabTestId('community'),
-              tabBarButton: (props) => <BarTab {...props} icon="people-outline" label={community} />,
-            }}
-          />
           <Tabs.Screen
             name="profile"
             options={{
@@ -91,6 +91,7 @@ export default function TabsLayout() {
             }}
           />
           {/* Old tab routes, kept as hidden redirects into the Play hub (deep links, notifications, e2e). */}
+          <Tabs.Screen name="community" options={{ href: null }} />
           <Tabs.Screen name="lobby" options={{ href: null }} />
           <Tabs.Screen name="squad" options={{ href: null }} />
           <Tabs.Screen name="duo" options={{ href: null }} />

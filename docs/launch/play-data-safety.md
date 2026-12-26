@@ -60,7 +60,7 @@ All **Not collected**.
 ### Photos and videos
 | Type | Collected | Shared | Ephemeral | Required? | Purposes |
 | --- | --- | --- | --- | --- | --- |
-| Photos (profile picture) | Yes | No | No | Optional | App functionality |
+| Photos (profile picture; images attached to community posts, visible to signed-in players) | Yes | No | No | Optional | App functionality |
 | Videos | **No** (clips are links to YouTube/Twitch/Medal; no video is uploaded) | | | | |
 
 ### Audio files, Files and docs, Calendar, Contacts

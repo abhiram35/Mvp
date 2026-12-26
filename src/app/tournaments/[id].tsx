@@ -294,6 +294,16 @@ export default function TournamentScreen() {
               ) : null}
             </Card>
           ) : null}
+
+          {registrationOpen && !banned ? (
+            <Button
+              title={isOrganiser ? 'Invite players on Community' : 'Share on Community'}
+              icon="megaphone-outline"
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push({ pathname: '/community/new', params: { kind: 'event', tournament: tour.id } })}
+            />
+          ) : null}
         </View>
 
         {/* ── Tabs ───────────────────────────────────────────────────── */}

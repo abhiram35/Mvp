@@ -1,10 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Button, EmptyState, ErrorState, LoadingState, Screen, Text, TextField, type IconName } from '../../components/ui';
 import { communityErrorMessage, createPost, updatePost, useCommunityPost } from '../../features/community/api';
 import { COMMUNITY_LIMITS, spoilerForGame } from '../../features/community/format';
+import { MAX_POST_IMAGES, pickPostImages, removePostImages, uploadPostImages, type LocalImage } from '../../features/community/media';
+import { TournamentInviteCard, useTournamentInfo } from '../../features/community/PostMedia';
+import { fetchTournaments } from '../../features/tournaments/api';
+import { tournamentPhase } from '../../features/tournaments/logic';
+import type { Tournament } from '../../features/tournaments/types';
 import { useGames } from '../../features/games/useGames';
 import { Checkbox } from '../../features/profile/Checkbox';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
@@ -19,6 +25,7 @@ import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
 const KIND_OPTIONS: { kind: CommunityPostKind; title: string; hint: string; icon: IconName }[] = [
   { kind: 'take', title: 'Share a take', hint: 'Opinions, reviews, tier lists, patch rants', icon: 'megaphone-outline' },
   { kind: 'question', title: 'Ask a question', hint: 'Get help from players: lag, settings, ranked tips', icon: 'help-circle-outline' },
+  { kind: 'event', title: 'Post an event', hint: 'Tournaments, scrims, LAN meetups, watch parties', icon: 'calendar-outline' },
 ];
 
 const PLACEHOLDERS: Record<CommunityPostKind, { title: string; body: string }> = {
@@ -30,16 +37,41 @@ const PLACEHOLDERS: Record<CommunityPostKind, { title: string; body: string }> =
     title: 'e.g. Ping jumps to 200+ every evening on BGMI',
     body: 'Include your device or PC specs, the game mode, and what you already tried. The more detail, the faster someone can help.',
   },
+  event: {
+    title: 'e.g. 5v5 Valorant cup this Saturday, 8 teams',
+    body: 'When it is, who can join, the format and how to sign up. Add a poster below if you have one.',
+  },
 };
+
+function isKind(v: string | undefined): v is CommunityPostKind {
+  return v === 'take' || v === 'question' || v === 'event';
+}
+
+/** Open tournaments to link from an event post: registration still open, soonest first. */
+function useOpenTournaments(enabled: boolean): Tournament[] {
+  const [list, setList] = useState<Tournament[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    fetchTournaments(null)
+      .then((all) => live && setList(all.filter((x) => tournamentPhase(x) === 'registration').slice(0, 12)))
+      .catch(() => live && setList([]));
+    return () => {
+      live = false;
+    };
+  }, [enabled]);
+  return enabled ? list : [];
+}
 
 function single(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
 }
 
 export default function NewCommunityPostScreen() {
-  const params = useLocalSearchParams<{ edit?: string; kind?: string }>();
+  const params = useLocalSearchParams<{ edit?: string; kind?: string; tournament?: string }>();
   const editId = single(params.edit);
   const presetKind = single(params.kind);
+  const presetTournament = single(params.tournament);
   const editing = !!editId;
   const t = useTheme();
   const s = useStyles();
@@ -49,8 +81,13 @@ export default function NewCommunityPostScreen() {
   const existing = useCommunityPost(editId);
 
   const [kind, setKind] = useState<CommunityPostKind | null>(
-    presetKind === 'take' || presetKind === 'question' ? presetKind : null,
+    presetTournament && !editId ? 'event' : isKind(presetKind) ? presetKind : null,
   );
+  const [tournamentId, setTournamentId] = useState<string | null>(editId ? null : (presetTournament ?? null));
+  const [images, setImages] = useState<LocalImage[]>([]);
+  const [picking, setPicking] = useState(false);
+  /** The linked tournament filled the title and game once. */
+  const [tourPrefilled, setTourPrefilled] = useState(false);
   const [gameId, setGameId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -64,6 +101,16 @@ export default function NewCommunityPostScreen() {
   const { banned } = useMyStatus();
   // Paused players can still edit their own posts, but not create new ones.
   const blockedByBan = banned && !editing;
+  const tournament = useTournamentInfo(tournamentId);
+  const openTournaments = useOpenTournaments(!editing && kind === 'event' && !tournamentId);
+
+  // A linked tournament fills an empty title and the game once it has loaded.
+  if (!editing && tournament?.tour && !tourPrefilled) {
+    const tour = tournament.tour;
+    if (!title.trim()) setTitle(`Join ${tour.name}`.slice(0, COMMUNITY_LIMITS.titleMax));
+    if (!gameId) setGameId(tour.game_id);
+    setTourPrefilled(true);
+  }
 
   // Editing: fill the form once the post has loaded (state adjusted during render, not in an effect).
   if (editing && !prefilled && existing.summary) {
@@ -90,7 +137,9 @@ export default function NewCommunityPostScreen() {
     touched && trimmedBody.length < COMMUNITY_LIMITS.bodyMin
       ? kind === 'question'
         ? 'Describe the problem'
-        : 'Write something'
+        : kind === 'event'
+          ? 'Say when and how to join'
+          : 'Write something'
       : trimmedBody.length > COMMUNITY_LIMITS.bodyMax
         ? `Keep it under ${COMMUNITY_LIMITS.bodyMax} characters`
         : null;
@@ -112,7 +161,23 @@ export default function NewCommunityPostScreen() {
         if (router.canGoBack()) router.back();
         else router.replace({ pathname: '/community/[id]', params: { id: editId } });
       } else {
-        const id = await createPost({ kind, game_id: gameId, title: trimmedTitle, body: trimmedBody, is_spoiler: spoiler, is_sensitive: sensitive });
+        const paths = images.length > 0 && myId ? await uploadPostImages(myId, images) : [];
+        let id: string;
+        try {
+          id = await createPost({
+            kind,
+            game_id: gameId,
+            title: trimmedTitle,
+            body: trimmedBody,
+            is_spoiler: spoiler,
+            is_sensitive: sensitive,
+            images: paths,
+            tournament_id: kind === 'event' ? tournamentId : null,
+          });
+        } catch (e) {
+          void removePostImages(paths);
+          throw e;
+        }
         router.replace({ pathname: '/community/[id]', params: { id } });
       }
     } catch (e) {
@@ -121,7 +186,25 @@ export default function NewCommunityPostScreen() {
     }
   };
 
-  const screenTitle = editing ? 'Edit post' : kind === 'question' ? 'Ask a question' : kind === 'take' ? 'Share a take' : 'New post';
+  const addImages = async () => {
+    if (picking) return;
+    setPicking(true);
+    try {
+      const picked = await pickPostImages(MAX_POST_IMAGES - images.length);
+      if (picked === null) Alert.alert('Permission needed', 'Allow photo access in Settings to add images.');
+      else if (picked.length > 0) setImages((cur) => [...cur, ...picked].slice(0, MAX_POST_IMAGES));
+    } catch {
+      Alert.alert("Couldn't open photos", 'Please try again.');
+    } finally {
+      setPicking(false);
+    }
+  };
+
+  const screenTitle = editing
+    ? 'Edit post'
+    : kind
+      ? (KIND_OPTIONS.find((o) => o.kind === kind)?.title ?? 'New post')
+      : 'New post';
   const header = <Stack.Screen options={{ title: screenTitle }} />;
 
   if (gamesLoading || (editing && existing.loading && !existing.summary)) {
@@ -155,7 +238,7 @@ export default function NewCommunityPostScreen() {
   }
 
   const placeholders = PLACEHOLDERS[kind ?? 'take'];
-  const submitLabel = editing ? 'Save changes' : kind === 'question' ? 'Ask question' : 'Post take';
+  const submitLabel = editing ? 'Save changes' : kind === 'question' ? 'Ask question' : kind === 'event' ? 'Post event' : 'Post take';
 
   return (
     <>
@@ -185,13 +268,20 @@ export default function NewCommunityPostScreen() {
                       pressed && !selected && { backgroundColor: t.colors.surfaceRaised },
                     ]}
                   >
-                    <Ionicons name={o.icon} size={26} color={selected ? t.colors.primary : t.colors.textMuted} />
-                    <Text variant="heading" style={s.kindTitle}>
-                      {o.title}
-                    </Text>
-                    <Text variant="caption" style={s.kindHint}>
-                      {o.hint}
-                    </Text>
+                    <Ionicons name={o.icon} size={24} color={selected ? t.colors.primary : t.colors.textMuted} />
+                    <View style={{ flex: 1 }}>
+                      <Text variant="heading" style={s.kindTitle}>
+                        {o.title}
+                      </Text>
+                      <Text variant="caption" style={s.kindHint}>
+                        {o.hint}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name={selected ? 'radio-button-on' : 'radio-button-off'}
+                      size={20}
+                      color={selected ? t.colors.primary : t.colors.textMuted}
+                    />
                   </Pressable>
                 );
               })}
@@ -203,6 +293,36 @@ export default function NewCommunityPostScreen() {
             ) : null}
           </View>
         )}
+
+        {!editing && kind === 'event' ? (
+          <View style={s.section}>
+            <Text variant="label" style={s.sectionLabel}>
+              Tournament (optional)
+            </Text>
+            {tournamentId ? (
+              <TournamentInviteCard info={tournament} onRemove={() => setTournamentId(null)} />
+            ) : openTournaments.length > 0 ? (
+              <>
+                <Text variant="caption" style={s.sectionHint}>
+                  Link one so players can see the details and join from your post.
+                </Text>
+                <HorizontalChips
+                  options={openTournaments.map((x) => ({ value: x.id, label: `🏆 ${x.name}` }))}
+                  value={null}
+                  onChange={(id) => {
+                    if (!id) return;
+                    setTournamentId(id);
+                    setTourPrefilled(false);
+                  }}
+                />
+              </>
+            ) : (
+              <Text variant="caption">
+                No tournaments are open for sign-ups right now. Create one from Play, then post it here.
+              </Text>
+            )}
+          </View>
+        ) : null}
 
         <View style={s.section}>
           <Text variant="label" style={s.sectionLabel}>
@@ -239,7 +359,7 @@ export default function NewCommunityPostScreen() {
         />
 
         <TextField
-          label={kind === 'question' ? 'Details' : 'Your take'}
+          label={kind === 'question' ? 'Details' : kind === 'event' ? 'Event details' : 'Your take'}
           placeholder={placeholders.body}
           value={body}
           onChangeText={setBody}
@@ -249,6 +369,45 @@ export default function NewCommunityPostScreen() {
           hint={`${body.length}/${COMMUNITY_LIMITS.bodyMax}`}
           style={s.bodyInput}
         />
+
+        {editing ? null : (
+          <View style={s.section}>
+            <Text variant="label" style={s.sectionLabel}>
+              {`Images (optional) · ${images.length}/${MAX_POST_IMAGES}`}
+            </Text>
+            <View style={s.images}>
+              {images.map((img, i) => (
+                <View key={img.uri} style={s.imageTile}>
+                  <Image source={{ uri: img.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                  <Pressable
+                    onPress={() => setImages((cur) => cur.filter((_, j) => j !== i))}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove image ${i + 1}`}
+                    hitSlop={8}
+                    style={s.imageRemove}
+                  >
+                    <Ionicons name="close" size={14} color="#fff" />
+                  </Pressable>
+                </View>
+              ))}
+              {images.length < MAX_POST_IMAGES ? (
+                <Pressable
+                  onPress={() => void addImages()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add images"
+                  disabled={picking}
+                  style={({ pressed }) => [s.imageTile, s.imageAdd, pressed && { backgroundColor: t.colors.surfaceRaised }]}
+                >
+                  <Ionicons name="image-outline" size={22} color={t.colors.textMuted} />
+                  <Text variant="caption">{picking ? 'Opening…' : 'Add'}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <Text variant="caption" style={s.sectionHint}>
+              Posters, screenshots, brackets. Images can&apos;t be changed after posting.
+            </Text>
+          </View>
+        )}
 
         <Checkbox
           checked={spoiler}
@@ -288,20 +447,49 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
     section: { marginBottom: spacing.lg },
     sectionLabel: { marginBottom: spacing.sm },
-    kinds: { flexDirection: 'row', gap: spacing.md },
+    sectionHint: { marginTop: spacing.sm },
+    kinds: { gap: spacing.sm },
     kind: {
-      flex: 1,
-      minHeight: 120,
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 64,
       padding: spacing.md,
-      gap: spacing.xs,
+      gap: spacing.md,
       borderWidth: 1,
       borderColor: t.colors.border,
       borderRadius: t.radius.lg,
       backgroundColor: t.colors.surface,
     },
     kindSelected: { borderColor: t.colors.primary, borderWidth: 2, padding: spacing.md - 1, backgroundColor: t.colors.surfaceRaised },
-    kindTitle: { fontSize: fontSize.lg, marginTop: spacing.xs },
-    kindHint: { color: t.colors.textMuted, lineHeight: 16 },
+    kindTitle: { fontSize: fontSize.md },
+    kindHint: { color: t.colors.textMuted, lineHeight: 16, marginTop: 2 },
+    images: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    imageTile: {
+      width: 76,
+      height: 76,
+      borderRadius: t.radius.md,
+      overflow: 'hidden',
+      backgroundColor: t.colors.surface,
+    },
+    imageAdd: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: t.colors.border,
+    },
+    imageRemove: {
+      position: 'absolute',
+      top: 4,
+      right: 4,
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(0,0,0,0.6)',
+    },
     error: { color: t.colors.danger, marginTop: spacing.xs },
     bodyInput: { minHeight: 180 },
     guideline: { marginBottom: spacing.lg },

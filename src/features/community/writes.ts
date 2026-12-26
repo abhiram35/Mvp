@@ -1,6 +1,7 @@
 // Community writes: posts, replies, solutions. Counters are server-maintained.
 import { supabase } from '../../lib/supabase';
 import type { CommunityPost, CommunityPostKind, UUID } from '../../lib/types';
+import { removePostImages } from './media';
 import { requireUserId } from './shared';
 
 // ── Writes ──────────────────────────────────────────────────────────────────
@@ -12,6 +13,9 @@ export interface NewCommunityPost {
   body: string;
   is_spoiler: boolean;
   is_sensitive?: boolean;
+  /** Paths already uploaded with uploadPostImages. */
+  images?: string[];
+  tournament_id?: UUID | null;
 }
 
 /** Creates a post and returns its id. */
@@ -27,6 +31,8 @@ export async function createPost(input: NewCommunityPost): Promise<UUID> {
       body: input.body,
       is_spoiler: input.is_spoiler,
       ...(input.is_sensitive ? { is_sensitive: true } : {}),
+      ...(input.images && input.images.length > 0 ? { images: input.images } : {}),
+      ...(input.tournament_id ? { tournament_id: input.tournament_id } : {}),
     })
     .select('id')
     .single();
@@ -48,9 +54,11 @@ export async function updatePost(id: UUID, patch: Partial<EditablePost>): Promis
   if (error) throw error;
 }
 
-export async function deletePost(id: UUID): Promise<void> {
+/** Deletes a post. Its images are removed now when they're mine (the server also queues them). */
+export async function deletePost(id: UUID, images: string[] = []): Promise<void> {
   const { error } = await supabase.from('community_posts').delete().eq('id', id);
   if (error) throw error;
+  void removePostImages(images);
 }
 
 export async function createReply(postId: UUID, body: string): Promise<UUID> {

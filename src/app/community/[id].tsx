@@ -17,6 +17,7 @@ import {
 } from '../../features/community/api';
 import { plural, timeAgo } from '../../features/community/format';
 import { GgButton } from '../../features/community/GgButton';
+import { PostGallery, TournamentInviteCard, useTournamentInfo } from '../../features/community/PostMedia';
 import { BannedBanner } from '../../features/moderation/BannedBanner';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { ReplyComposer } from '../../features/community/ReplyComposer';
@@ -111,7 +112,7 @@ export default function CommunityThreadScreen() {
                   style: 'destructive',
                   onPress: async () => {
                     try {
-                      await deletePost(post.id);
+                      await deletePost(post.id, post.images ?? []);
                       if (router.canGoBack()) router.back();
                       else router.replace('/community');
                     } catch (e) {
@@ -363,6 +364,16 @@ function PostBlock({
   const clean = useFilteredText();
   const name = usePlayerName()(author);
   const own = post.author_id === myId;
+  const tournament = useTournamentInfo(post.tournament_id);
+  const images = post.images ?? [];
+  // The tournament (the post's call to action) comes before the images; it stays visible even
+  // while a spoiler or sensitive cover hides the text and images.
+  const tourCard = post.tournament_id ? (
+    <View style={s.media}>
+      <TournamentInviteCard info={tournament} />
+    </View>
+  ) : null;
+  const contentShown = cover === 'shown' && !spoilerHidden;
 
   return (
     <View style={s.post}>
@@ -422,6 +433,12 @@ function PostBlock({
           <Text style={s.body} selectable>
             {clean(post.body)}
           </Text>
+          {tourCard}
+          {images.length > 0 ? (
+            <View style={s.media}>
+              <PostGallery images={images} />
+            </View>
+          ) : null}
           {onHide ? (
             <Pressable
               onPress={onHide}
@@ -435,6 +452,8 @@ function PostBlock({
           ) : null}
         </>
       )}
+
+      {contentShown ? null : tourCard}
 
       <View style={s.actionBar}>
         <GgButton target="post" id={post.id} base={{ has_gg: summary.has_gg, gg_count: post.gg_count }} own={own} />
@@ -493,6 +512,7 @@ const useStyles = makeStyles((t) =>
       backgroundColor: t.colors.surface,
       minHeight: 44,
     },
+    media: { marginTop: spacing.lg },
     hideSpoilers: {
       flexDirection: 'row',
       alignItems: 'center',

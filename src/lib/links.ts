@@ -70,6 +70,7 @@ const INTERNAL_ROUTES: readonly RegExp[] = [
   '/lobby',
   '/squad',
   '/community',
+  '/clips',
   '/profile',
   '/chats',
   '/friends',

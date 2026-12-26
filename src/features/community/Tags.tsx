@@ -10,7 +10,9 @@ function tagColors(t: AppTheme) {
   const info = tint(t.colors.info);
   const accent = tint(t.colors.accent);
   const warning = tint(t.colors.warning);
+  const primary = tint(t.colors.primary);
   return {
+    event: { bg: primary, fg: ensureContrast(t.colors.primary, [primary], 4.5) },
     question: { bg: info, fg: ensureContrast(t.colors.info, [info], 4.5) },
     take: { bg: designTokens(t).chip.bg, fg: t.colors.textMuted },
     solved: { bg: accent, fg: ensureContrast(t.colors.accent, [accent], 4.5) },
@@ -19,10 +21,10 @@ function tagColors(t: AppTheme) {
 }
 const useTagColors = makeStyles(tagColors);
 
-/** Small tinted tag: Question (info), Take (muted). */
+/** Small tinted tag: Question (info), Event (primary), Take (muted). */
 export function KindTag({ kind }: { kind: CommunityPostKind }) {
   const s = useStyles();
-  const c = useTagColors()[kind === 'question' ? 'question' : 'take'];
+  const c = useTagColors()[kind];
   return (
     <View style={[s.tag, { backgroundColor: c.bg }]}>
       <Text style={[s.text, { color: c.fg }]}>{COMMUNITY_KIND_LABELS[kind]}</Text>

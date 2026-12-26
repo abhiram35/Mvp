@@ -59,8 +59,8 @@ describe('parsePlayView', () => {
 });
 
 describe('legacy tab redirects', () => {
-  it('maps the old tab paths into the Play hub', () => {
-    expect(LEGACY_TAB_REDIRECTS).toEqual({ lobby: '/play?section=lobby', squad: '/play?section=duo', duo: '/play?section=duo' });
+  it('maps the old tab paths into the Play hub, and /community to the home tab', () => {
+    expect(LEGACY_TAB_REDIRECTS).toEqual({ lobby: '/play?section=lobby', squad: '/play?section=duo', duo: '/play?section=duo', community: '/' });
   });
 
   it.each(Object.entries(LEGACY_TAB_REDIRECTS))('src/app/(tabs)/%s.tsx redirects to %s', (name, href) => {
@@ -79,8 +79,8 @@ describe('route files', () => {
   });
 
   it('has exactly four tabs in the bar, with e2e testIDs tab-<name>', () => {
-    expect(TAB_ORDER).toEqual(['index', 'play', 'community', 'profile']);
-    expect(TAB_ORDER.map(tabTestId)).toEqual(['tab-index', 'tab-play', 'tab-community', 'tab-profile']);
+    expect(TAB_ORDER).toEqual(['index', 'clips', 'play', 'profile']);
+    expect(TAB_ORDER.map(tabTestId)).toEqual(['tab-index', 'tab-clips', 'tab-play', 'tab-profile']);
   });
 
   it('keeps every stack screen that Play opens', () => {
@@ -92,7 +92,7 @@ describe('route files', () => {
 
 describe('deep links and notifications still resolve', () => {
   it('accepts the old tab paths (they redirect)', () => {
-    for (const p of ['/', '/lobby', '/squad', '/community', '/profile', '/scrims', '/lfg', '/teams']) {
+    for (const p of ['/', '/clips', '/lobby', '/squad', '/community', '/profile', '/scrims', '/lfg', '/teams']) {
       expect(parseInternalRoute(p)).toBe(p);
     }
   });

@@ -23,7 +23,7 @@ export type BarTone = 'default' | 'video';
  * Routes whose screen is full-bleed video, so the bar turns solid dark there. To give another
  * tab the dark bar, add its route name (file name in src/app/(tabs)) here.
  */
-export const VIDEO_BAR_ROUTES: readonly string[] = ['index'];
+export const VIDEO_BAR_ROUTES: readonly string[] = ['clips'];
 
 export const barToneFor = (routeName: string): BarTone => (VIDEO_BAR_ROUTES.includes(routeName) ? 'video' : 'default');
 

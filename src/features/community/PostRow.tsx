@@ -10,6 +10,7 @@ import { SensitiveCover } from '../safety/SensitiveCover';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { useGgState, wasEdited } from './api';
 import { compactCount, plural, timeAgo } from './format';
+import { PostImageThumb } from './PostMedia';
 import { KindTag, SolvedTag, SpoilerTag } from './Tags';
 
 /**
@@ -43,9 +44,11 @@ export const PostRow = memo(function PostRow({
   const name = playerLabel(author);
   const ago = timeAgo(post.created_at, now) + (wasEdited(post) ? ' · edited' : '');
   const preview = post.is_spoiler ? '' : clean(post.body.replace(/\s+/g, ' ').trim());
+  // Images stay hidden in the feed on spoiler posts, as the text does.
+  const images = post.is_spoiler ? [] : (post.images ?? []);
 
   const a11y = [
-    `${COMMUNITY_KIND_LABELS[post.kind]}${is_solved ? ', solved' : ''}${post.is_spoiler ? ', contains spoilers' : ''}${game ? `, ${game.name}` : ''}`,
+    `${COMMUNITY_KIND_LABELS[post.kind]}${is_solved ? ', solved' : ''}${post.is_spoiler ? ', contains spoilers' : ''}${game ? `, ${game.name}` : ''}${images.length ? `, ${plural(images.length, 'image', 'images')}` : ''}${post.tournament_id ? ', tournament invite' : ''}`,
     title,
     `By ${name}, ${ago}`,
     `${gg.gg_count} ${t.words.gg}, ${plural(post.reply_count, 'reply', 'replies')}`,
@@ -93,6 +96,7 @@ export const PostRow = memo(function PostRow({
               Spoilers hidden. Open to read.
             </Text>
           ) : null}
+          <PostImageThumb images={images} />
         </>
       ) : (
         <SensitiveCover cover={cover} style={s.cover} />
@@ -111,6 +115,14 @@ export const PostRow = memo(function PostRow({
             {compactCount(gg.gg_count)} {t.words.gg}
           </Text>
         </View>
+        {post.tournament_id ? (
+          <View style={s.stat}>
+            <Ionicons name="trophy-outline" size={14} color={d.primaryText} />
+            <Text variant="label" style={{ color: d.primaryText }}>
+              Join
+            </Text>
+          </View>
+        ) : null}
         <View style={s.stat}>
           <Ionicons name="chatbubble-outline" size={14} color={t.colors.textMuted} />
           <Text variant="label">{compactCount(post.reply_count)}</Text>

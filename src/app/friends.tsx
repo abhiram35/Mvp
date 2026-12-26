@@ -10,6 +10,8 @@ import type { Friendship } from '../lib/types';
 import { acceptFriendRequest, deleteFriendship } from '../features/friends/api';
 import { FindPlayers } from '../features/friends/FindPlayers';
 import { useFriendships, type FriendshipWithProfile } from '../features/friends/hooks';
+import { SuggestedFriends } from '../features/friends/SuggestedFriends';
+import { useFriendSuggestions } from '../features/friends/suggestions';
 import { useNowPlaying } from '../features/profile/nowPlaying';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../theme';
 
@@ -28,6 +30,7 @@ export default function FriendsScreen() {
   const [segment, setSegment] = useState<Segment>(() => (SEGMENTS as readonly string[]).includes(tab ?? '') ? (tab as Segment) : 'friends');
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const suggestions = useFriendSuggestions(myId);
 
   const friends = items
     .filter((i) => i.friendship.status === 'accepted')
@@ -130,7 +133,11 @@ export default function FriendsScreen() {
       <EmptyState
         icon="people-outline"
         title="No friends yet"
-        message="Find players on Vinq and send them a friend request."
+        message={
+          suggestions.items.length > 0
+            ? 'Add someone from the suggestions above, or find more players on Vinq.'
+            : 'Find players on Vinq and send them a friend request.'
+        }
         action={<Button title="Find players" icon="person-add-outline" onPress={() => setSegment('find')} />}
       />
     ) : segment === 'requests' ? (
@@ -177,14 +184,26 @@ export default function FriendsScreen() {
           keyExtractor={(i) => i.friendship.id}
           renderItem={renderItem}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
-          contentContainerStyle={data.length === 0 ? { flexGrow: 1 } : { paddingBottom: spacing.xl }}
+          contentContainerStyle={data.length === 0 ? { flexGrow: 1, paddingBottom: spacing.xl } : { paddingBottom: spacing.xl }}
           ListEmptyComponent={empty}
+          ListHeaderComponent={
+            segment === 'friends' ? (
+              <SuggestedFriends
+                myId={myId}
+                items={suggestions.items}
+                friendships={friendshipsById}
+                reloadFriendships={reload}
+                onDismiss={suggestions.dismiss}
+                onSeeAll={() => setSegment('find')}
+              />
+            ) : undefined
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={async () => {
                 setRefreshing(true);
-                await reload();
+                await Promise.all([reload(), segment === 'friends' ? suggestions.reload() : Promise.resolve()]);
                 setRefreshing(false);
               }}
               tintColor={t.colors.primary}

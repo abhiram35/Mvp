@@ -39,6 +39,7 @@ export const COMMUNITY_LIMITS = {
 export const KIND_FILTER_OPTIONS: readonly { value: CommunityPostKind; label: string }[] = [
   { value: 'take', label: 'Takes' },
   { value: 'question', label: 'Questions' },
+  { value: 'event', label: 'Events' },
 ];
 
 /**

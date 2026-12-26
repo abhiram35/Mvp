@@ -37,7 +37,7 @@ export default function ClipScreen() {
   const { show: toast, node: toastNode } = useToast();
   const onDeleted = useCallback(() => {
     if (router.canGoBack()) router.back();
-    else router.replace('/');
+    else router.replace('/clips');
   }, []);
   const { play, gg, share, squadUp, more, openAuthor, squad } = useClipActions(toast, { onDeleted });
   const comments = useCallback(() => panel.current?.focusComposer(), []);
@@ -72,7 +72,7 @@ export default function ClipScreen() {
           icon="film-outline"
           title="Clip not available"
           message="It may have been deleted or removed by a moderator."
-          action={<Button title="Back to clips" variant="secondary" onPress={() => router.replace('/')} />}
+          action={<Button title="Back to clips" variant="secondary" onPress={() => router.replace('/clips')} />}
         />
       </Screen>
     );

@@ -11,9 +11,9 @@ where it is kept, who helps us process it, how long we keep it and what you can 
 
 Vinq is made and run by an individual developer in India:
 
-- **Name:** [FULL LEGAL NAME OF THE DEVELOPER]
+- **Name:** P Abhiram
 - **Postal address:** [POSTAL ADDRESS, INDIA]
-- **Email:** [CONTACT EMAIL]
+- **Email:** v1nqverse@gmail.com
 - **App:** Vinq (Android package `com.abhiram35.vinq`)
 
 Under India's Digital Personal Data Protection Act, 2023 ("DPDP Act") the developer is the **Data Fiduciary** for your data.
@@ -100,7 +100,7 @@ We do not sell or rent your data. We use these service providers, who process da
 | **Valve (Steam Web API)** | Only if you link Steam: we fetch your public Steam profile and games | United States |
 | **Discord, Google, Apple** | Only if you use them to sign in | United States / global |
 | **GitHub (Microsoft)** | Stores encrypted weekly database backups for 90 days | United States |
-| **[EMAIL PROVIDER, e.g. Supabase's built-in email or your SMTP provider]** | Sends sign-up and password-reset codes to your email | [REGION] |
+| **Supabase (built-in email service)** | Sends sign-up and password-reset codes to your email | United States |
 
 Other services you choose to open from Vinq have their own privacy policies. In particular: clips are links to
 **YouTube, Twitch or Medal**, and when the app shows a YouTube clip's preview picture your phone loads it directly from
@@ -144,15 +144,15 @@ Under the DPDP Act (and similar laws where you live) you have the right to:
 - **Nominate** another person to exercise your rights if you die or become unable to.
 - **Complain to the Data Protection Board of India** if you are not satisfied with our response.
 
-Email [CONTACT EMAIL] from the address linked to your account (or include your Vinq username) so we can confirm it is you.
+Email v1nqverse@gmail.com from the address linked to your account (or include your Vinq username) so we can confirm it is you.
 We reply as soon as we can and within 90 days at most. We do not charge for these requests.
 
 ## 9. Deleting your account
 
 **In the app:** **Me** tab → scroll to **Account** → **Delete account** → **Continue** → **Delete forever**.
 
-**Without the app:** email [CONTACT EMAIL] with the subject "Delete my Vinq account" from the email address you signed up
-with. Full details, including what is deleted and what is kept, are at [LEGAL BASE URL]/delete-account.html.
+**Without the app:** email v1nqverse@gmail.com with the subject "Delete my Vinq account" from the email address you signed up
+with. Full details, including what is deleted and what is kept, are at https://abhiram35.github.io/Mvp/delete-account.html.
 
 Deleting your account permanently removes your sign-in, profile and profile picture, games and in-game IDs, linked Steam
 account, posts, replies, clips and comments, messages you sent (including in group chats), your direct-message
@@ -184,7 +184,7 @@ together. These settings are how Vinq treats younger players differently:
 - No advertising (Vinq has none) and no profiling for advertising.
 
 **Parents and guardians:** please look at your child's settings with them and show them how to **Block** and **Report**.
-You can email [CONTACT EMAIL] to ask what we hold about your child, or to correct or delete it. If we learn that we hold
+You can email v1nqverse@gmail.com to ask what we hold about your child, or to correct or delete it. If we learn that we hold
 data of a child that the law does not allow us to hold (including anyone under 13), we will delete it.
 
 ## 11. Security
@@ -206,7 +206,7 @@ or a new purpose), we will tell you in the app before it applies and, where the 
 
 ## 13. Contact and Grievance Officer
 
-- **Privacy questions and requests:** [CONTACT EMAIL]
-- **Grievance Officer:** [GRIEVANCE OFFICER NAME], [CONTACT EMAIL], [POSTAL ADDRESS, INDIA]. We acknowledge complaints
+- **Privacy questions and requests:** v1nqverse@gmail.com
+- **Grievance Officer:** P Abhiram, v1nqverse@gmail.com, [POSTAL ADDRESS, INDIA]. We acknowledge complaints
   within 24 hours and aim to resolve them within 15 days.
 - **Community:** <https://discord.gg/sQa6fnPhw> (please do not post personal data or deletion requests in public channels).

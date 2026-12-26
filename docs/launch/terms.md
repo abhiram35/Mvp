@@ -2,7 +2,7 @@
 
 **Effective date:** [EFFECTIVE DATE]
 
-These terms are an agreement between you and [FULL LEGAL NAME OF THE DEVELOPER], an individual developer in India who makes
+These terms are an agreement between you and P Abhiram, an individual developer in India who makes
 and runs Vinq ("we", "us"). By creating an account or using Vinq you agree to these terms, the Community Rules below and our
 [Privacy Policy](privacy.html). If you do not agree, do not use Vinq.
 
@@ -70,7 +70,7 @@ anyone you do not want to hear from. Blocked players cannot message you or send 
   that platform, under that platform's terms. Only share clips you made or have the right to share. If the video is
   removed from that platform, it disappears from Vinq.
 - You are responsible for your content and must have the rights to it. Do not post content that breaks these terms.
-- **Copyright complaints:** email [CONTACT EMAIL] with the link or location of the content, proof that you own the rights,
+- **Copyright complaints:** email v1nqverse@gmail.com with the link or location of the content, proof that you own the rights,
   and your contact details. We will remove infringing content and may ban repeat infringers.
 
 ## 5. Moderation and enforcement
@@ -80,7 +80,7 @@ anyone you do not want to hear from. Blocked players cannot message you or send 
 - We may remove content, hide clips whose video is no longer available, issue warnings, pause an account for a period (for
   example 1 or 7 days) or permanently ban an account, depending on how serious the breach is and whether it is repeated. We
   may act without warning for serious breaches (for example sexual content involving minors, credible threats or scams).
-- If you think we made a mistake, email [CONTACT EMAIL] or use **Send feedback** in the app (it works while your account is
+- If you think we made a mistake, email v1nqverse@gmail.com or use **Send feedback** in the app (it works while your account is
   paused). We will review it.
 - We are not required to monitor everything, and we cannot catch everything. Please report what you see.
 
@@ -127,7 +127,7 @@ Nothing in these terms limits liability that cannot legally be limited, or your 
 
 ## 11. Governing law and disputes
 
-These terms are governed by the laws of India. Please contact us first at [CONTACT EMAIL] so we can try to resolve any
+These terms are governed by the laws of India. Please contact us first at v1nqverse@gmail.com so we can try to resolve any
 problem informally. If we cannot, the courts at [CITY], India have exclusive jurisdiction, subject to any consumer rights
 you have to bring a claim where you live.
 
@@ -138,7 +138,7 @@ Vinq after a change applies, the new terms apply to you. If you do not agree, yo
 
 ## 13. Contact and Grievance Officer
 
-- **Email:** [CONTACT EMAIL]
-- **Grievance Officer:** [GRIEVANCE OFFICER NAME], [CONTACT EMAIL], [POSTAL ADDRESS, INDIA]. Complaints about content or
+- **Email:** v1nqverse@gmail.com
+- **Grievance Officer:** P Abhiram, v1nqverse@gmail.com, [POSTAL ADDRESS, INDIA]. Complaints about content or
   accounts are acknowledged within 24 hours and resolved within 15 days.
 - **Community Discord:** <https://discord.gg/sQa6fnPhw>

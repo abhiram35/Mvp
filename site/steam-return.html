@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Return to Vinq</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #1A1C1A; color: #E9E4D4;
+         font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { width: min(420px, 100% - 40px); text-align: center; }
+  h1 { font-size: 28px; line-height: 1.15; margin: 0 0 10px; }
+  p { color: #B5AF9C; margin: 0 0 26px; }
+  a.btn { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 14px;
+          background: #D9A23A; color: #141614; font-weight: 700; font-size: 18px; text-decoration: none; }
+  a.btn:focus-visible { outline: 3px solid #E9E4D4; outline-offset: 3px; }
+  small { display: block; margin-top: 18px; color: #B5AF9C; font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div id="ok" hidden>
+    <h1>Steam sign-in done</h1>
+    <p>Tap the button to go back to Vinq and finish linking.</p>
+    <a class="btn" id="open" href="#">Return to Vinq</a>
+    <small>Nothing happens? Make sure the Vinq app is installed on this phone.</small>
+  </div>
+  <div id="bad">
+    <h1>This link has expired</h1>
+    <p>Go back to the Vinq app and tap <strong>Sign in through Steam</strong> again.</p>
+  </div>
+</main>
+<script src="steam-return.js"></script>
+</body>
+</html>

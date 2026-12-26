@@ -42,7 +42,19 @@ export interface Deps {
   getUserId: (token: string) => Promise<string | null>;
   /** Accept exp:// and exps:// redirects (Expo Go / dev server). Off in production (env STEAM_ALLOW_EXPO_REDIRECTS). */
   allowExpoRedirects?: boolean;
+  /**
+   * Optional https page that hands the result to the app (env STEAM_RETURN_PAGE). Chrome on Android can
+   * refuse a server redirect straight to vinq://, leaving the player on Steam's page; that page opens the
+   * app from a button tap instead. The app URL travels in the #fragment, so it never reaches that server.
+   */
+  returnPage?: string;
   now?: () => number;
+}
+
+/** The browser's next stop: the app URL itself, or the return page with the app URL in its fragment. */
+export function viaReturnPage(returnPage: string | undefined, appUrl: string): string {
+  if (!returnPage || !/^https:\/\/[^\s#?]+$/.test(returnPage)) return appUrl;
+  return `${returnPage}#to=${encodeURIComponent(appUrl)}`;
 }
 
 /** Steam did not answer (timeout, non-2xx, unreadable body). Message never contains a URL. */
@@ -218,7 +230,7 @@ async function handleCallback(req: Request, deps: Deps): Promise<Response> {
   const back = (q: Record<string, string>) =>
     new Response(null, {
       status: 302,
-      headers: { Location: withQuery(reqRow.redirect_to, q), 'Cache-Control': 'no-store' },
+      headers: { Location: viaReturnPage(deps.returnPage, withQuery(reqRow.redirect_to, q)), 'Cache-Control': 'no-store' },
     });
   const fail = async (reason: string) => {
     await deps.admin.from('steam_link_requests').delete().eq('nonce', nonce);

@@ -27,7 +27,7 @@ const OFFLINE = "Couldn't reach the server. Check your connection.";
 export const REASON_MESSAGES: Record<string, string> = {
   expired: 'That took too long. Please try again.',
   invalid: "Steam couldn't confirm the sign-in. Please try again.",
-  already_linked: 'That Steam account is already linked to another Vinq profile.',
+  already_linked: 'That Steam account is already linked to another Vinq profile. Sign in to that profile, tap Unlink Steam, then try again here.',
   steam_unavailable: 'Steam is not responding right now. Try again in a few minutes.',
   internal: GENERIC_SERVER,
 };
@@ -39,7 +39,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   not_linked: 'No Steam account is linked any more. Link it again.',
   invalid_request: 'Something went wrong with that request. Please try again.',
   invalid_code: 'That Steam sign-in expired or was already used. Please try again.',
-  already_linked: 'That Steam account is already linked to another Vinq profile.',
+  already_linked: 'That Steam account is already linked to another Vinq profile. Sign in to that profile, tap Unlink Steam, then try again here.',
   steam_unavailable: 'Steam is not responding right now. Try again in a few minutes.',
   not_configured: "Steam linking isn't set up on the server yet.",
   internal: GENERIC_SERVER,

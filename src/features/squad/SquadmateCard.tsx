@@ -9,16 +9,23 @@ import { TrustStrip } from '../reputation/TrustStrip';
 import { trustSummary } from '../reputation/trust';
 import { OpenInDiscordButton } from '../party/DiscordButton';
 import { extractDiscordInvite } from '../party/discord';
+import type { SquadInviteState } from '../party/useSquadInvites';
 
 /** Player card in the Duo finder: identity, big match %, shared languages, actions. */
 export const SquadmateCard = memo(function SquadmateCard({
   match,
   onPress,
   onMessage,
+  onSquadUp,
+  squad,
 }: {
   match: SquadmateMatch;
   onPress: () => void;
   onMessage: () => void;
+  /** Invite them to my party. */
+  onSquadUp: () => void;
+  /** Invite in flight, or already sent (button shows "Invited"). */
+  squad?: SquadInviteState;
 }) {
   const t = useTheme();
   const s = useStyles();
@@ -112,13 +119,16 @@ export const SquadmateCard = memo(function SquadmateCard({
           </View>
         ) : null}
         <Button
-          title={t.words.squadUp}
-          icon="flash"
+          title={squad === 'sent' ? 'Invited' : t.words.squadUp}
+          icon={squad === 'sent' ? 'checkmark' : 'flash'}
+          variant={squad === 'sent' ? 'secondary' : 'primary'}
           size="sm"
-          onPress={onMessage}
+          loading={squad === 'sending'}
+          disabled={squad === 'sent'}
+          onPress={onSquadUp}
           style={s.action}
           backdrop={t.colors.surface}
-          accessibilityLabel={`${t.words.squadUp} with ${name}`}
+          accessibilityLabel={squad === 'sent' ? `Invited ${name} to your party` : `${t.words.squadUp} with ${name}: invite them to your party`}
         />
       </View>
     </Card>

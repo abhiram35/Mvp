@@ -6,6 +6,7 @@ import { unregisterPush } from '../../features/notifications/push';
 import { BannedBanner } from '../../features/moderation/BannedBanner';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { ActionRow } from '../../features/profile/ActionRow';
+import { useUnreadChats } from '../../features/chat/useUnreadChats';
 import { openDiscord } from '../../lib/links';
 import { openPrivacyPolicy, openTerms } from '../../lib/legalLinks';
 import { useGames } from '../../features/games/useGames';
@@ -23,6 +24,7 @@ import { RIOT_NOTICE, VALVE_NOTICE } from '../../lib/legalNotices';
 
 export default function MyProfileScreen() {
   const t = useTheme();
+  const unreadChats = useUnreadChats();
   const styles = useStyles();
   const userId = useUserId();
   const { signOut } = useAuth();
@@ -150,6 +152,12 @@ export default function MyProfileScreen() {
         <ActionRow icon="notifications-outline" label="Notifications" onPress={() => router.push('/notifications')} />
         <ActionRow icon="options-outline" label="Notification settings" onPress={() => router.push('/settings/notifications')} />
         <ActionRow icon="color-palette-outline" label="Theme" value={t.name} onPress={() => router.push('/settings/theme')} />
+        <ActionRow
+          icon="paper-plane-outline"
+          label="Messages"
+          value={unreadChats > 0 ? `${unreadChats} unread` : undefined}
+          onPress={() => router.push('/chats')}
+        />
         <ActionRow icon="people-outline" label="Friends" onPress={() => router.push('/friends')} />
         <ActionRow icon="person-add-outline" label="Find players" onPress={() => router.push('/friends?tab=find')} />
         <ActionRow icon="shield-outline" label={T('safety.title')} onPress={() => router.push('/settings/safety')} />

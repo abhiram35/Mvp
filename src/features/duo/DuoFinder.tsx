@@ -22,6 +22,7 @@ import { REGIONS, regionLabel } from '../lfg/format';
 import { useBlockedIds } from '../safety/blocks';
 import { fetchMyGameIds, findSquadmates } from '../squad/api';
 import { SquadmateCard } from '../squad/SquadmateCard';
+import { useSquadInvites } from '../party/useSquadInvites';
 import { openDm } from '../../lib/actions';
 import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
 import { LANGUAGES, type Game, type PlayStyle, type Region, type SquadmateMatch } from '../../lib/types';
@@ -58,6 +59,7 @@ export function DuoFinder({
   const { profile } = useAuth();
   const { games, loading: gamesLoading, byId } = useGames();
   const { blockedIds } = useBlockedIds();
+  const squadInvites = useSquadInvites();
 
   const [pickedGameId, setGameId] = useState<string | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
@@ -263,6 +265,8 @@ export function DuoFinder({
             revealKey={queue.revealKey}
             gameName={gameName}
             onMessage={() => void openDm(current.profile.id)}
+            onSquadUp={() => void squadInvites.invite(current.profile.id, current.profile.display_name || current.profile.username)}
+            squad={squadInvites.states[current.profile.id]}
             onProfile={() => openProfile(current.profile.id)}
             onRescan={() => void runSearch()}
             onBack={() => leave('back')}
@@ -284,7 +288,16 @@ export function DuoFinder({
                   <Button title={T('duo.backToReveal')} variant="secondary" icon="arrow-back" size="sm" onPress={() => setShowAll(false)} />
                 </View>
               }
-              renderItem={({ item }) => <SquadmateCard match={item} onPress={() => openProfile(item.profile.id)} onMessage={() => void openDm(item.profile.id)} />}
+              extraData={squadInvites.states}
+              renderItem={({ item }) => (
+                <SquadmateCard
+                  match={item}
+                  onPress={() => openProfile(item.profile.id)}
+                  onMessage={() => void openDm(item.profile.id)}
+                  onSquadUp={() => void squadInvites.invite(item.profile.id, item.profile.display_name || item.profile.username)}
+                  squad={squadInvites.states[item.profile.id]}
+                />
+              )}
             />
           </View>
         ) : null}

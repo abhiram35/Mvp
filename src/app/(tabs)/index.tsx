@@ -30,6 +30,7 @@ import { StartHereCard } from '../../features/startHere/StartHereCard';
 import { useStartHere } from '../../features/startHere/useStartHere';
 import type { Clip, ClipFeed } from '../../features/clips/types';
 import { useClipActions } from '../../features/clips/useClipActions';
+import { useUnreadChats } from '../../features/chat/useUnreadChats';
 import { useReducedMotion } from '../../features/duo/motion';
 import { useGames } from '../../features/games/useGames';
 import { useT } from '../../lib/i18n';
@@ -43,6 +44,7 @@ export default function ClipsScreen() {
   const t = useTheme();
   const T = useT();
   const s = styles;
+  const unreadChats = useUnreadChats();
   const myId = useUserId();
   const reduced = useReducedMotion();
   const online = useOnline();
@@ -203,9 +205,15 @@ export default function ClipsScreen() {
           what still overlaps, instead of the raw inset. */}
       <SafeAreaView edges={['top']} style={s.topBar} pointerEvents="box-none">
         <View style={s.topRow} pointerEvents="box-none">
-          <TopIconButton icon="add" label={T('clips.post')} onPress={post} />
+          {/* Same width on both sides keeps the title centred. */}
+          <View style={s.side}>
+            <TopIconButton icon="add" label={T('clips.post')} onPress={post} />
+          </View>
           <FeedTitle />
-          <TopIconButton icon="search" label={T('clips.search')} onPress={search} />
+          <View style={[s.side, s.sideRight]}>
+            <TopIconButton icon="search" label={T('clips.search')} onPress={search} />
+            <TopIconButton icon="paper-plane-outline" label="Messages" badge={unreadChats} onPress={() => router.push('/chats')} />
+          </View>
         </View>
       </SafeAreaView>
 
@@ -218,6 +226,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: NIGHT_BG },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingTop: 6 },
+  side: { width: 88, flexDirection: 'row' },
+  sideRight: { justifyContent: 'flex-end' },
   moreHost: { position: 'absolute', left: 0, right: 0, bottom: 28, alignItems: 'center' },
   morePill: { minHeight: 36, minWidth: 36, borderRadius: 18, paddingHorizontal: spacing.sm, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
 });

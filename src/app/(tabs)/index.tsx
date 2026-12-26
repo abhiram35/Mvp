@@ -1,5 +1,5 @@
 // Clips tab (the app opens here): the "Night" feed, one full-screen clip per page, like Reels.
-// The media fills the screen; the top bar (post, feed switch, search) floats on a dark scrim.
+// The media fills the screen; the top bar (post, title, search) floats on a dark scrim.
 // Always dark (it's video) whatever the theme; the accent and fonts still come from the theme.
 // The friends row and the Chats shortcut left this screen (Chats lives in the Play hub's player bar).
 import { router } from 'expo-router';
@@ -22,7 +22,7 @@ import { useClipFeed } from '../../features/clips/api';
 import { ClipPage, type ClipPageActions } from '../../features/clips/ClipPage';
 import { NIGHT_BG, ON_MEDIA } from '../../features/clips/ClipMedia';
 import { CommentsSheet } from '../../features/clips/Comments';
-import { FeedLoading, FeedMessage, FeedSwitch, TopIconButton, useOnline } from '../../features/clips/FeedChrome';
+import { FeedLoading, FeedMessage, FeedTitle, TopIconButton, useOnline } from '../../features/clips/FeedChrome';
 import { DEFAULT_FEED, emptyFeedCopy } from '../../features/clips/logic';
 import { useToast } from '../../features/clips/Toast';
 import { emptyClipsCta } from '../../features/startHere/logic';
@@ -50,7 +50,8 @@ export default function ClipsScreen() {
   const { byId } = useGames();
   const { state: startHere, mainGameName, dismiss: dismissStartHere } = useStartHere();
 
-  const [feed, setFeed] = useState<ClipFeed>(DEFAULT_FEED);
+  // One feed: "For you" already includes friends' and tournament clips (the Squad / Cups tabs were removed).
+  const feed: ClipFeed = DEFAULT_FEED;
   const { clips, loading, refreshing, loadingMore, hasMore, error, moreError, refresh, retry, loadMore } = useClipFeed(feed);
   const [pageHeight, setPageHeight] = useState(0);
   const [active, setActive] = useState(0);
@@ -84,11 +85,6 @@ export default function ClipsScreen() {
   const onViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     const first = viewableItems.find((v) => v.isViewable && v.index != null);
     if (first?.index != null) setActive(first.index);
-  }, []);
-
-  const changeFeed = useCallback((f: ClipFeed) => {
-    setActive(0);
-    setFeed(f);
   }, []);
 
   const total = clips.length;
@@ -208,7 +204,7 @@ export default function ClipsScreen() {
       <SafeAreaView edges={['top']} style={s.topBar} pointerEvents="box-none">
         <View style={s.topRow} pointerEvents="box-none">
           <TopIconButton icon="add" label={T('clips.post')} onPress={post} />
-          <FeedSwitch value={feed} onChange={changeFeed} />
+          <FeedTitle />
           <TopIconButton icon="search" label={T('clips.search')} onPress={search} />
         </View>
       </SafeAreaView>

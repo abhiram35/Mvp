@@ -1,5 +1,7 @@
 // Shared form model + validation for onboarding and edit-profile.
-import type { PlayStatus, PlayStyle, PlayTime, Profile, ProfileGame, Region, SaveProfileGameInput } from '../../lib/types';
+import type { DuoWith, Gender, PlayStatus, PlayStyle, PlayTime, Profile, ProfileGame, Region, SaveProfileGameInput } from '../../lib/types';
+
+import { asDuoWith, asGender } from '../duo/gender';
 
 export const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 export const DISPLAY_NAME_MAX = 40;
@@ -30,6 +32,10 @@ export interface PrefsValues {
   play_style: PlayStyle | null;
   has_mic: boolean | null;
   play_times: PlayTime[];
+  /** Optional and private (null = not answered). */
+  gender: Gender | null;
+  /** Not edited in the profile form (the duo finder sets it); carried so a save keeps it. */
+  duo_with: DuoWith[];
 }
 
 export interface AboutValues {
@@ -54,6 +60,8 @@ export const emptyForm: ProfileFormValues = {
   play_style: null,
   has_mic: null,
   play_times: [],
+  gender: null,
+  duo_with: [],
   games: [],
   avatar_url: null,
   localAvatarUri: null,
@@ -73,6 +81,8 @@ export function formFromProfile(
     play_style: profile.play_style,
     has_mic: profile.has_mic,
     play_times: [...profile.play_times],
+    gender: asGender(profile.gender),
+    duo_with: asDuoWith(profile.duo_with),
     games: games.map((g) => ({
       game_id: g.game_id,
       rank: g.rank,

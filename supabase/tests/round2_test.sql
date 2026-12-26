@@ -673,7 +673,8 @@ begin
     (select bool_and(has_column_privilege('authenticated', 'public.profiles', a.attname, 'select'))
        from pg_attribute a where a.attrelid = 'public.profiles'::regclass and a.attnum > 0 and not a.attisdropped
         and a.attname not in ('banned_until', 'birth_month', 'age_band', 'terms_version',
-                              'terms_accepted_at')));   -- private since 0021
+                              'terms_accepted_at',       -- private since 0021
+                              'gender', 'duo_with')));   -- private since 0025
 end $$;
 
 -- ── Summary ─────────────────────────────────────────────────────────────────────────────────────────

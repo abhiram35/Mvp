@@ -210,8 +210,10 @@ begin
     insert into public.profile_games (profile_id, game_id) values (t.u(i)::uuid, 'cs2') on conflict do nothing;
   end loop;
   v := t.val(t11, $q$select coalesce(jsonb_agg(j), '[]'::jsonb) from public.find_squadmates('cs2', null, null, null, 100) j$q$)::jsonb;
-  perform t.check('squad finder returns every age and players who have not done the step',
-    (select count(*) from jsonb_array_elements(v) x where x -> 'profile' ->> 'id' in (a1, t.u(30))) = 2);
+  -- 0025: players who haven't done the age step are hidden (they can't accept an invite yet).
+  perform t.check('squad finder returns every age, but not players who have not done the step',
+    (select count(*) from jsonb_array_elements(v) x where x -> 'profile' ->> 'id' = a1) = 1
+    and (select count(*) from jsonb_array_elements(v) x where x -> 'profile' ->> 'id' = t.u(30)) = 0);
   perform t.check('squad finder never returns the private columns',
     not ((v -> 0 -> 'profile') ?| array['birth_month','age_band','terms_version','terms_accepted_at','banned_until']));
 end $$;

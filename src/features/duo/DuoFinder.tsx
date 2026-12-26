@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { BackHandler, FlatList, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, EmptyState, ErrorState, LiveDot, ScreenHeader, Text } from '../../components/ui';
+import { Alert, BackHandler, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Chip, ChipRow, EmptyState, ErrorState, LiveDot, ScreenHeader, Text } from '../../components/ui';
 import { DuoReveal } from './DuoReveal';
 import { GameCarousel } from './GameCarousel';
 import { LoadoutLine, type LoadoutOption } from './LoadoutLine';
@@ -10,6 +10,8 @@ import { useReducedMotion } from './motion';
 import { initialQueue, queueReducer, STYLE_STOPS, styleStopIndex } from './queue';
 import { QueueButton } from './QueueButton';
 import { RadarSearch } from './RadarSearch';
+import { asDuoWith, asGender, DUO_WITH_OPTIONS, duoWithLabel, hiddenFromChoosers, toggleDuoWith } from './gender';
+import { setDuoIdentity } from './genderApi';
 import { rotateMatches } from './rotation';
 import { readSeen, recordSeen } from './seen';
 import { StyleSlider } from './StyleSlider';
@@ -25,7 +27,8 @@ import { SquadmateCard } from '../squad/SquadmateCard';
 import { useSquadInvites } from '../party/useSquadInvites';
 import { openDm } from '../../lib/actions';
 import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
-import { LANGUAGES, type Game, type PlayStyle, type Region, type SquadmateMatch } from '../../lib/types';
+import { errorMessage } from '../../lib/supabase';
+import { LANGUAGES, type DuoWith, type Game, type PlayStyle, type Region, type SquadmateMatch } from '../../lib/types';
 import { useAuth, useUserId } from '../../providers/AuthProvider';
 import { makeStyles, spacing, useTheme } from '../../theme';
 
@@ -56,7 +59,7 @@ export function DuoFinder({
   const s = useStyles();
   const reduced = useReducedMotion();
   const myId = useUserId();
-  const { profile } = useAuth();
+  const { profile, refreshProfile } = useAuth();
   const { games, loading: gamesLoading, byId } = useGames();
   const { blockedIds } = useBlockedIds();
   const squadInvites = useSquadInvites();
@@ -65,6 +68,22 @@ export function DuoFinder({
   const [region, setRegion] = useState<Region | null>(null);
   const [language, setLanguage] = useState<string | null>(null);
   const [playStyle, setPlayStyle] = useState<PlayStyle | null>(null);
+  // "Duo with" lives on my profile (private, both ways on the server). Null = not changed here yet.
+  const [duoWithEdit, setDuoWithEdit] = useState<DuoWith[] | null>(null);
+  const duoWith = duoWithEdit ?? asDuoWith(profile?.duo_with);
+  const myGender = asGender(profile?.gender);
+  const duoSave = useRef<Promise<unknown> | null>(null);
+  const changeDuoWith = (next: DuoWith[]) => {
+    setDuoWithEdit(next);
+    // A search started right after waits for this save, so the server matches on the new choice.
+    duoSave.current = setDuoIdentity(myGender, next).then(
+      () => refreshProfile(),
+      (e: unknown) => {
+        setDuoWithEdit(null);
+        Alert.alert("Couldn't save who you duo with", errorMessage(e));
+      },
+    );
+  };
   const [results, setResults] = useState<SquadmateMatch[]>([]);
   /** This scan's players in reveal order: ones I haven't been shown first (see rotation.ts). */
   const [order, setOrder] = useState<SquadmateMatch[]>([]);
@@ -135,6 +154,7 @@ export function DuoFinder({
       if (left > 0) await new Promise((r) => setTimeout(r, left));
     };
     try {
+      await duoSave.current;
       const rows = await findSquadmates({ gameId, region, language, playStyle });
       const seen = myId ? await readSeen(myId, gameId) : [];
       await wait();
@@ -190,7 +210,13 @@ export function DuoFinder({
   );
 
   const gameName = game?.name ?? T('duo.thisGame');
-  const summary = [gameName, region ? regionLabel(region) : T('duo.anyRegion'), language ?? T('duo.anyLanguage'), STYLE_STOPS[styleStopIndex(playStyle)].a11y.toLowerCase()].join(' · ');
+  const summary = [
+    gameName,
+    region ? regionLabel(region) : T('duo.anyRegion'),
+    language ?? T('duo.anyLanguage'),
+    STYLE_STOPS[styleStopIndex(playStyle)].a11y.toLowerCase(),
+    ...(duoWith.length > 0 ? [duoWithLabel(duoWith).toLowerCase()] : []),
+  ].join(' · ');
   const art = gameArtUrl(game);
   const emptyDuo = {
     title: T('duo.emptyTitle'),
@@ -246,6 +272,23 @@ export function DuoFinder({
 
           <View style={{ marginTop: spacing.lg }}>
             <StyleSlider value={playStyle} onChange={setPlayStyle} reduced={reduced} />
+          </View>
+
+          <View style={{ marginTop: spacing.lg }}>
+            <Text variant="label" style={[s.kicker, { marginBottom: spacing.sm }]}>
+              Duo with
+            </Text>
+            <ChipRow>
+              <Chip label="Anyone" selected={duoWith.length === 0} onPress={() => changeDuoWith([])} />
+              {DUO_WITH_OPTIONS.map((o) => (
+                <Chip key={o.value} label={o.label} selected={duoWith.includes(o.value)} onPress={() => changeDuoWith(toggleDuoWith(duoWith, o.value))} />
+              ))}
+            </ChipRow>
+            <Text variant="caption" style={{ marginTop: spacing.sm }}>
+              {hiddenFromChoosers(myGender)
+                ? "Players who pick who they duo with won't see you until you add your gender in Edit profile."
+                : 'Matching works both ways: you only meet players who also want to duo with you.'}
+            </Text>
           </View>
 
           <View style={{ marginTop: spacing.xl }}>

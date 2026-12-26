@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image, Text as RNText, View, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
+import { Text as RNText, View, type ViewStyle } from 'react-native';
 import { useDesign, useTheme } from '../../theme';
 import type { IconName } from './base';
 import { reachableUrl } from '../../lib/reachableUrl';
@@ -7,7 +8,11 @@ import { reachableUrl } from '../../lib/reachableUrl';
 const API_BASE = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 
 // ── Avatar ──────────────────────────────────────────────────────────────────
-/** Always a plain circle: photo, or initials / icon on a tonal fill. No rings, no notches. */
+/**
+ * Always a plain circle: photo, or initials / icon on a tonal fill. No rings, no notches.
+ * Photos go through expo-image: cached in memory and on disk and decoded at the size shown, so
+ * long lists of avatars scroll without re-decoding full-size pictures.
+ */
 export function Avatar({
   uri,
   name,
@@ -45,7 +50,15 @@ export function Avatar({
     <View style={{ width: size, height: size }}>
       <View style={box}>
         {uri ? (
-          <Image source={{ uri: reachableUrl(uri, API_BASE) ?? uri }} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />
+          <Image
+            source={{ uri: reachableUrl(uri, API_BASE) ?? uri }}
+            style={{ width: size, height: size }}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            recyclingKey={uri}
+            transition={0}
+            accessibilityIgnoresInvertColors
+          />
         ) : icon ? (
           <Ionicons name={icon} size={size * 0.5} color={highlight ? t.colors.onPrimary : t.colors.text} />
         ) : (

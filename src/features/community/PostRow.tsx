@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Avatar, displayLineHeight, Kicker, Text } from '../../components/ui';
-import { COMMUNITY_KIND_LABELS, type CommunityPostSummary, type Game } from '../../lib/types';
+import { Avatar, displayLineHeight, Text } from '../../components/ui';
+import { COMMUNITY_KIND_LABELS, type CommunityPostKind, type CommunityPostSummary, type Game } from '../../lib/types';
 import { useT } from '../../lib/i18n';
 import { useFilteredText, usePlayerName, useSensitive } from '../../lib/safety';
 import { useUserId } from '../../providers/AuthProvider';
@@ -14,8 +14,9 @@ import { PostImageThumb } from './PostMedia';
 import { KindTag, SolvedTag, SpoilerTag } from './Tags';
 
 /**
- * One post in the Community feed: an editorial row divided by a hairline, not a card.
- * `featured` (the top post on Hot) gets a kicker, a display-size headline and a longer preview.
+ * One post in the Community feed: a row on the background divided by a hairline, no box.
+ * The top line is "TYPE · GAME · time"; with `onFilterKind` / `onFilterGame` the type and the game
+ * are buttons that filter the feed. `featured` (the top post on Hot) gets a bigger headline.
  */
 export const PostRow = memo(function PostRow({
   item,
@@ -23,12 +24,20 @@ export const PostRow = memo(function PostRow({
   onPress,
   now = Date.now(),
   featured,
+  onFilterKind,
+  onFilterGame,
+  activeKind,
+  activeGameId,
 }: {
   item: CommunityPostSummary;
   game: Game | undefined;
   onPress: () => void;
   now?: number;
   featured?: boolean;
+  onFilterKind?: (kind: CommunityPostKind) => void;
+  onFilterGame?: (gameId: string) => void;
+  activeKind?: CommunityPostKind | null;
+  activeGameId?: string | null;
 }) {
   const t = useTheme();
   const T = useT();
@@ -63,20 +72,38 @@ export const PostRow = memo(function PostRow({
       }}
       accessibilityRole="button"
       accessibilityLabel={a11y}
-      style={({ pressed }) => [s.row, featured && s.featuredRow, pressed && { backgroundColor: d.surface.high }]}
+      style={({ pressed }) => [s.row, pressed && { backgroundColor: d.surface.raised }]}
     >
-      {featured ? (
-        <Kicker index={1} style={s.featuredKicker}>
-          Top of the board
-        </Kicker>
-      ) : null}
       <View style={s.top}>
-        <KindTag kind={post.kind} />
+        <KindTag
+          kind={post.kind}
+          active={activeKind === post.kind}
+          onPress={onFilterKind ? () => onFilterKind(post.kind) : undefined}
+        />
         {is_solved ? <SolvedTag /> : null}
         {post.is_spoiler ? <SpoilerTag /> : null}
-        <Text style={s.game} numberOfLines={1}>
-          {game ? `${game.emoji} ${game.name}` : 'General'}
-        </Text>
+        {game ? (
+          <>
+            <Text style={s.sep}>·</Text>
+            {onFilterGame ? (
+              <Pressable
+                onPress={() => onFilterGame(game.id)}
+                hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
+                accessibilityRole="button"
+                accessibilityLabel={activeGameId === game.id ? `Showing ${game.name} only` : `Show only ${game.name} posts`}
+                style={s.gameWrap}
+              >
+                <Text style={[s.game, activeGameId === game.id && s.gameActive]} numberOfLines={1}>
+                  {game.name}
+                </Text>
+              </Pressable>
+            ) : (
+              <Text style={s.game} numberOfLines={1}>
+                {game.name}
+              </Text>
+            )}
+          </>
+        ) : null}
         <Text variant="caption" style={s.time} numberOfLines={1}>
           {ago}
         </Text>
@@ -140,8 +167,6 @@ const useStyles = makeStyles((t) =>
       paddingHorizontal: spacing.lg,
       minHeight: 44,
     },
-    featuredRow: { paddingTop: spacing.xl, paddingBottom: spacing.xl, backgroundColor: designTokens(t).surface.raised },
-    featuredKicker: { marginBottom: spacing.sm },
     featuredTitle: {
       fontFamily: t.fonts.display,
       fontSize: fontSize.title,
@@ -152,15 +177,19 @@ const useStyles = makeStyles((t) =>
       marginTop: spacing.sm,
     },
     divider: { position: 'absolute', left: spacing.lg, right: 0, bottom: 0, height: StyleSheet.hairlineWidth },
-    top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    top: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+    sep: { color: t.colors.textFaint, fontSize: fontSize.xs },
+    gameWrap: { flexShrink: 1 },
     game: {
       flexShrink: 1,
       fontFamily: t.fonts.heading,
-      fontSize: fontSize.sm,
+      fontSize: fontSize.xs,
+      lineHeight: fontSize.xs + 4,
       color: t.colors.textMuted,
-      letterSpacing: t.shape.headingLetterSpacing,
-      textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',
+      letterSpacing: Math.max(0.4, t.shape.headingLetterSpacing),
+      textTransform: 'uppercase',
     },
+    gameActive: { color: t.colors.text, textDecorationLine: 'underline' },
     time: { marginLeft: 'auto', paddingLeft: spacing.sm },
     title: {
       fontFamily: t.fonts.heading,

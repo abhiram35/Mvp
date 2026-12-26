@@ -1,4 +1,3 @@
-import type { CommunityPostKind } from '../../lib/types';
 import { gameCategory } from '../games/art';
 
 const MINUTE = 60_000;
@@ -35,12 +34,6 @@ export const COMMUNITY_LIMITS = {
   bodyMax: 5000,
   replyMax: 3000,
 } as const;
-
-export const KIND_FILTER_OPTIONS: readonly { value: CommunityPostKind; label: string }[] = [
-  { value: 'take', label: 'Takes' },
-  { value: 'question', label: 'Questions' },
-  { value: 'event', label: 'Events' },
-];
 
 /**
  * Spoiler box value after the author picks a game in the composer: story games are tagged by

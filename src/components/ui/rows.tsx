@@ -1,22 +1,21 @@
-// Clean building blocks: SectionHeader (kicker + plain title + "See all") and ListRow (a
-// divided row instead of a boxed card). Import from '../../components/ui'.
+// Clean building blocks: SectionHeader (plain title + "See all") and ListRow (a divided row with
+// a plain icon instead of a boxed card). Import from '../../components/ui'.
 import { Ionicons } from '@expo/vector-icons';
 import { memo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { scriptTextStyle, useLanguage } from '../../lib/i18n';
 import { fontSize, spacing, useDesign, useTheme } from '../../theme';
 import { Text, type IconName } from './base';
-import { Dot, GlyphTile, Kicker } from './decor';
+import { Dot } from './decor';
 
 // ── SectionHeader ───────────────────────────────────────────────────────────
 /**
- * Opens a section of a screen: optional small muted kicker, a plain sentence-case title and an
- * optional "See all" text button on the right. No index number, no rule.
- * `index` and `rule` are accepted for old call sites and ignored.
+ * Opens a section of a screen: a plain sentence-case title and an optional "See all" text button
+ * on the right. No kicker, index number or rule (`kicker`, `index`, `rule` are accepted for old
+ * call sites and ignored).
  */
 export function SectionHeader({
   title,
-  kicker,
   action,
   actionLabel,
   onAction,
@@ -25,7 +24,7 @@ export function SectionHeader({
   title: string;
   /** Ignored (the clean language has no section numbers). */
   index?: number | string;
-  /** Small uppercase label above the title. */
+  /** Ignored: section headers no longer show a kicker label. */
   kicker?: string;
   /** Custom right-side element (overrides actionLabel). */
   action?: ReactNode;
@@ -54,7 +53,6 @@ export function SectionHeader({
     ) : null);
   return (
     <View style={[{ marginTop: spacing.xl, marginBottom: spacing.md }, style]}>
-      {kicker ? <Kicker style={{ marginBottom: spacing.xs }}>{kicker}</Kicker> : null}
       <View style={s.titleRow}>
         <Text variant="heading" accessibilityRole="header" style={[{ flexShrink: 1 }, scriptTextStyle(lang, 20)]}>
           {title}
@@ -75,7 +73,7 @@ export interface ListRowProps {
   leading?: ReactNode;
   /** Width of `leading` (for the inset divider). Default 40. */
   leadingWidth?: number;
-  /** Shows a tonal GlyphTile on the left. */
+  /** A plain line icon on the left (no tile behind it). */
   icon?: IconName;
   /** Short value before the chevron (e.g. the active theme). */
   value?: string;
@@ -96,6 +94,7 @@ export interface ListRowProps {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 /**
@@ -123,6 +122,7 @@ export const ListRow = memo(function ListRow({
   accessibilityLabel,
   accessibilityHint,
   style,
+  testID,
 }: ListRowProps) {
   const t = useTheme();
   const d = useDesign();
@@ -130,11 +130,12 @@ export const ListRow = memo(function ListRow({
   const showChevron = chevron ?? (!!onPress && !danger);
   const titleColor = danger ? t.colors.danger : t.colors.text;
   const padX = flush ? 0 : spacing.lg;
-  const inset = divider === 'full' ? 0 : padX + (hasLead ? (leading ? leadingWidth : 40) + spacing.md : 0);
+  const inset = divider === 'full' ? 0 : padX + (hasLead ? (leading ? leadingWidth : ICON_SLOT) + spacing.md : 0);
+  const iconColor = danger ? t.colors.danger : highlight ? d.primaryText : t.colors.textMuted;
 
   const content = (
     <>
-      {leading ?? (icon ? <GlyphTile icon={icon} tone={danger ? 'danger' : 'muted'} active={highlight} /> : null)}
+      {leading ?? (icon ? <View style={s.icon}><Ionicons name={icon} size={22} color={iconColor} /></View> : null)}
       <View style={s.body}>
         <Text numberOfLines={titleLines} style={{ color: titleColor, fontFamily: highlight ? t.fonts.bodyBold : t.fonts.bodyMedium, fontSize: fontSize.md, lineHeight: 21 }}>
           {title}
@@ -161,7 +162,7 @@ export const ListRow = memo(function ListRow({
   const label = accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ');
   if (!onPress) {
     return (
-      <View style={[s.row, flush && s.flush, style]} accessible accessibilityLabel={label}>
+      <View style={[s.row, flush && s.flush, style]} accessible accessibilityLabel={label} testID={testID}>
         {content}
       </View>
     );
@@ -174,6 +175,7 @@ export const ListRow = memo(function ListRow({
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!disabled }}
+      testID={testID}
       style={({ pressed }) => [s.row, flush && s.flush, pressed && { backgroundColor: d.surface.raised }, disabled && { opacity: 0.5 }, style]}
     >
       {content}
@@ -181,14 +183,17 @@ export const ListRow = memo(function ListRow({
   );
 });
 
+const ICON_SLOT = 24;
+
 const s = StyleSheet.create({
+  icon: { width: ICON_SLOT, alignItems: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   action: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingLeft: spacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 56,
+    minHeight: 52,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
   },

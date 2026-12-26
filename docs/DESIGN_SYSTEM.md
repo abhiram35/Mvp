@@ -16,14 +16,28 @@ or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the s
 1. **Calm surfaces.** Screen background, plus ONE raised surface (`surface.raised`): cards have a
    20px radius, no border, no shadow, 16px padding (20 with `roomy`). Hairline dividers only
    between list rows. Custom themes may round their cards through their shape (clamped 12-24).
-2. **Type.** Screen titles are plain sentence case, 28px bold, left aligned. Section kickers are
-   12px, uppercase, letter-spaced, muted ink. Body is 14-16px. Muted ink must keep 4.5:1.
+2. **Type.** Screen titles are plain sentence case, 28px bold, left aligned. No kicker labels
+   above titles (`ScreenHeader` / `SectionHeader` ignore `kicker`). Body is 14-16px. Muted ink
+   must keep 4.5:1.
 3. **One accent.** The theme primary marks the main button, the selection underline and small dots
    (unread, ready, badges). Nothing else is loud.
 4. **No decoration.** No section numbers (`/01`, `[01]`, `No.01`), accent rules or brush strokes,
    dashed HUD lines, 45 degree notches, angled hero edges, grain or textures, hexagon tab.
-5. **Targets and motion.** Interactive targets are at least 44pt. Motion respects Reduce Motion.
-6. **Hindi.** Never fix a tight `lineHeight` or `letterSpacing` on text that can be Hindi: `Text`,
+5. **Fewer boxes (Dec 2026 pass).** A screen has at most one card, for its main action (Play: the
+   Duo card). Everything else sits on the background, split by hairlines and spacing:
+   - lists and settings use `ListRow` with a plain line icon (no tile or circle behind it);
+   - labels are coloured text, not pills (post type, Solved, Spoiler, "Playing");
+   - several short facts go on one line of text joined by " · " (profile preferences, praise),
+     not one chip each; chips are only for choices you tap (filters, pickers);
+   - controls that aren't used every visit hide behind an icon (Community search). Filters come
+     from the content: tapping a post's type or game filters the feed, shown as "Showing X ✕".
+   - no cards inside cards, no dark header bands.
+6. **Smooth by default.** Avatars and post images use `expo-image` (cached, decoded at display
+   size); uploads are shrunk first (`src/lib/images.ts`: avatars 512px, post images 1600px).
+   Tabs and stacked screens use `freezeOnBlur`, so hidden screens don't re-render. Long lists set
+   `initialNumToRender` / `windowSize` and `removeClippedSubviews` on Android.
+7. **Targets and motion.** Interactive targets are at least 44pt. Motion respects Reduce Motion.
+8. **Hindi.** Never fix a tight `lineHeight` or `letterSpacing` on text that can be Hindi: `Text`,
    `Button`, `SegmentedControl`, `ScreenHeader`, `SectionHeader` and the tab labels already apply
    `scriptTextStyle(lang, size)` from `src/lib/i18n`. For raw `RNText`, spread it last.
 

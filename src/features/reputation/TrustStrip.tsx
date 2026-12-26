@@ -17,7 +17,7 @@ function Item({ icon, label, color }: { icon: IconName; label: string; color: st
   );
 }
 
-export function TrustStrip({ onPanel, style, ...input }: TrustInput & { onPanel?: boolean; style?: object }) {
+export function TrustStrip({ onPanel, hideLevel, style, ...input }: TrustInput & { onPanel?: boolean; hideLevel?: boolean; style?: object }) {
   const t = useTheme();
   const d = useDesign();
   const sum = trustSummary(input);
@@ -32,7 +32,7 @@ export function TrustStrip({ onPanel, style, ...input }: TrustInput & { onPanel?
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
         <Item icon={sum.tone === 'good' ? 'shield-checkmark' : sum.tone === 'new' ? 'sparkles-outline' : 'shield-half-outline'} label={sum.score} color={strong} />
-        {sum.level != null ? <Item icon="trending-up-outline" label={`Lv ${sum.level}`} color={muted} /> : null}
+        {sum.level != null && !hideLevel ? <Item icon="trending-up-outline" label={`Lv ${sum.level}`} color={muted} /> : null}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' }}>
         {sum.rank ? <Item icon="ribbon-outline" label={sum.rank} color={onPanel ? t.colors.onPanel : t.colors.text} /> : null}

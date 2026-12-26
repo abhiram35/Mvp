@@ -1,0 +1,87 @@
+# Deploys the India relay (relay/worker.js) to Cloudflare Workers.
+# Runs when relay/ changes on main, or from GitHub → Actions → "Deploy relay" → Run workflow.
+# Secrets: CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template), CLOUDFLARE_ACCOUNT_ID.
+name: Deploy relay
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'relay/**'
+      - '.github/workflows/relay-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relay-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check secrets
+        id: secrets
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            echo "::warning::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to deploy the relay (relay/README.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ok == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.secrets.outputs.ok == 'true'
+        with:
+          node-version: 22
+
+      - name: Test the relay
+        if: steps.secrets.outputs.ok == 'true'
+        run: node --test relay/worker.test.mjs
+
+      - name: Deploy to Cloudflare
+        id: deploy
+        if: steps.secrets.outputs.ok == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: relay
+          command: deploy
+
+      - name: Check it answers
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          set -euo pipefail
+          URL="${URL%/}"
+          if [ -z "$URL" ]; then
+            echo "::error::Wrangler did not report the Worker address. Is a workers.dev subdomain set up (Workers & Pages)?"
+            exit 1
+          fi
+          for i in 1 2 3 4 5 6; do
+            if body=$(curl -fsS --max-time 15 "$URL/health"); then break; fi
+            sleep 10
+          done
+          echo "Health: ${body:-no answer}"
+          # Must reach Supabase through the relay, not just the Worker itself.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$URL/auth/v1/health")
+          echo "Supabase via relay: HTTP $code"
+          echo "::notice title=Relay URL::$URL"
+          {
+            echo "## Relay deployed"
+            echo
+            echo "Address: **$URL**  (health: ${body:-no answer}; Supabase through the relay: HTTP $code)"
+            echo
+            echo "Use it as the \`VINQ_API_URL\` secret and the app's \`EXPO_PUBLIC_SUPABASE_URL\`."
+          } >> "$GITHUB_STEP_SUMMARY"

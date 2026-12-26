@@ -1,0 +1,110 @@
+# Builds the Android app on Expo's cloud build service (EAS). Run it from
+# GitHub → Actions → "Android build" → Run workflow.
+#   preview    → an APK testers install directly (internal distribution)
+#   production → an AAB to upload to Google Play (closed testing or release)
+# Setup and secrets: docs/BETA.md
+name: Android build
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'preview = APK for testers, production = AAB for Google Play'
+        type: choice
+        options: [preview, production]
+        default: preview
+      allow_direct_supabase:
+        description: 'Build without the India relay (testers on Jio/Airtel will not connect)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ inputs.profile }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROFILE: ${{ inputs.profile }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      API_URL: ${{ secrets.VINQ_API_URL }}
+      DIRECT_URL: ${{ secrets.SUPABASE_URL }}
+      ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
+      AUTH_PROVIDERS: ${{ vars.EXPO_PUBLIC_AUTH_PROVIDERS }}
+      ALLOW_DIRECT: ${{ inputs.allow_direct_supabase }}
+    steps:
+      - name: Check secrets
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -n "$EXPO_TOKEN" ] || missing+=("EXPO_TOKEN")
+          [ -n "$ANON_KEY" ] || missing+=("SUPABASE_ANON_KEY")
+          if [ -z "$API_URL" ]; then
+            if [ "$ALLOW_DIRECT" = "true" ] && [ -n "$DIRECT_URL" ]; then
+              echo "::warning::Building without the relay. Testers on Indian ISPs that block supabase.co will not connect."
+            else
+              missing+=("VINQ_API_URL (the Cloudflare relay URL)")
+            fi
+          fi
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Add these repository secrets first (see docs/BETA.md): ${missing[*]}"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Link the EAS project (first run only)
+        run: |
+          set -euo pipefail
+          if ! node -e "process.exit(require('./app.json').expo?.extra?.eas?.projectId ? 0 : 1)"; then
+            echo "::notice::app.json has no EAS projectId yet; linking to the 'vinq' project on this Expo account."
+            eas init --non-interactive --force
+            eas update:configure --platform android --non-interactive
+          fi
+
+      - name: Save app settings to the EAS environment
+        run: |
+          set -euo pipefail
+          URL="${API_URL:-$DIRECT_URL}"
+          URL="${URL%/}"
+          put() {
+            eas env:create --environment "$PROFILE" --name "$1" --value "$2" \
+              --visibility plaintext --scope project --force --non-interactive >/dev/null
+            echo "Set $1"
+          }
+          put EXPO_PUBLIC_SUPABASE_URL "$URL"
+          put EXPO_PUBLIC_SUPABASE_ANON_KEY "$ANON_KEY"
+          if [ -n "$SENTRY_DSN" ]; then put EXPO_PUBLIC_SENTRY_DSN "$SENTRY_DSN"; fi
+          if [ -n "$AUTH_PROVIDERS" ]; then put EXPO_PUBLIC_AUTH_PROVIDERS "$AUTH_PROVIDERS"; fi
+
+      - name: Start the build
+        run: |
+          set -euo pipefail
+          eas build --platform android --profile "$PROFILE" --non-interactive --no-wait \
+            --message "${GITHUB_SHA::7} via GitHub Actions" | tee build.log
+          link=$(grep -oE 'https://expo\.dev/[^ ]*/builds/[0-9a-f-]+' build.log | head -1 || true)
+          {
+            echo "## Android $PROFILE build started"
+            echo
+            if [ -n "$link" ]; then echo "Follow it and download the file here: $link"; else echo "Open expo.dev → your vinq project → Builds."; fi
+            echo
+            echo "Builds take about 10–30 minutes on the free plan. Expo also emails you when it is done."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -233,3 +233,70 @@ export function publicApiBase(relay: string | undefined, supabaseUrl: string): s
     return supabaseUrl;
   }
 }
+
+// ── Counter-Strike lifetime stats ────────────────────────────────────────────
+export const CS2_APPID = 730;
+
+/** Lifetime Counter-Strike totals from Steam (may include CS:GO). All counts are whole numbers ≥ 0. */
+export interface Cs2Stats {
+  kills: number;
+  deaths: number;
+  headshots: number;
+  mvps: number;
+  rounds: number;
+  rounds_won: number;
+  matches_played: number;
+  matches_won: number;
+  shots_fired: number;
+  shots_hit: number;
+  hours: number;
+}
+
+/** Steam stat name → our field. Anything else Steam returns is ignored. */
+const CS2_FIELDS = new Map<string, keyof Cs2Stats | 'seconds'>([
+  ['total_kills', 'kills'],
+  ['total_deaths', 'deaths'],
+  ['total_kills_headshot', 'headshots'],
+  ['total_mvps', 'mvps'],
+  ['total_rounds_played', 'rounds'],
+  ['total_wins', 'rounds_won'],
+  ['total_matches_played', 'matches_played'],
+  ['total_matches_won', 'matches_won'],
+  ['total_shots_fired', 'shots_fired'],
+  ['total_shots_hit', 'shots_hit'],
+  ['total_time_played', 'seconds'],
+]);
+const MAX_STAT = 2_000_000_000;
+
+/**
+ * Reads a GetUserStatsForGame (appid 730) reply into Cs2Stats, or null when it has no usable
+ * kills/deaths (private stats, never played, or an unexpected shape).
+ */
+export function parseCs2Stats(body: unknown): Cs2Stats | null {
+  const stats = (body as { playerstats?: { stats?: unknown } } | null)?.playerstats?.stats;
+  if (!Array.isArray(stats)) return null;
+  const v = new Map<string, number>();
+  for (const s of stats) {
+    if (!s || typeof s !== 'object') continue;
+    const { name, value } = s as { name?: unknown; value?: unknown };
+    if (typeof name !== 'string' || typeof value !== 'number' || !Number.isFinite(value)) continue;
+    const field = CS2_FIELDS.get(name);
+    if (!field || value < 0) continue;
+    v.set(field, Math.min(Math.floor(value), MAX_STAT));
+  }
+  if (!v.has('kills') || !v.has('deaths')) return null;
+  const n = (k: string) => v.get(k) ?? 0;
+  return {
+    kills: n('kills'),
+    deaths: n('deaths'),
+    headshots: n('headshots'),
+    mvps: n('mvps'),
+    rounds: n('rounds'),
+    rounds_won: n('rounds_won'),
+    matches_played: n('matches_played'),
+    matches_won: n('matches_won'),
+    shots_fired: n('shots_fired'),
+    shots_hit: n('shots_hit'),
+    hours: Math.round((n('seconds') / 3600) * 10) / 10,
+  };
+}

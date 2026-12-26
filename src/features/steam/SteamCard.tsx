@@ -2,12 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { Avatar, Button, Card, Text } from '../../components/ui';
+import { Avatar, Button, Card, Stat, Text } from '../../components/ui';
 import { useLatestRef } from '../../lib/hooks';
 import { safeOpenUrl } from '../../lib/links';
 import type { SteamAccount } from '../../lib/types';
 import { errorMessage } from '../../lib/supabase';
-import { makeStyles, spacing, useTheme } from '../../theme';
+import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
 import { steamHeaderUrl } from '../games/art';
 import { useGames } from '../games/useGames';
 import {
@@ -21,6 +21,7 @@ import {
   syncSteam,
   unlinkSteam,
 } from './api';
+import { cs2Tiles, hasCs2Stats } from './cs2';
 
 const COLLAPSED_COUNT = 6;
 const STEAM_PROFILE_PREFIX = 'https://steamcommunity.com/';
@@ -244,6 +245,22 @@ export function SteamCard({
         </>
       )}
 
+      {hasCs2Stats(account.cs2_stats) ? (
+        <View style={s.cs2}>
+          <Text variant="kicker">Counter-Strike · lifetime</Text>
+          <View style={s.statGrid}>
+            {cs2Tiles(account.cs2_stats).map((tile) => (
+              <View key={tile.label} style={s.statCell}>
+                <Stat value={tile.value} label={tile.label} />
+              </View>
+            ))}
+          </View>
+          <Text variant="caption" muted>
+            From Steam: lifetime totals{account.cs2_stats.hours > 0 ? ` over ${formatHours(account.cs2_stats.hours)}` : ''}, which can include CS:GO matches.
+          </Text>
+        </View>
+      ) : null}
+
       {own ? (
         <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
           <Text variant="caption" muted>
@@ -311,5 +328,15 @@ const useStyles = makeStyles((t) =>
     art: { width: 64, height: 30, borderRadius: Math.min(t.radius.sm, 6), backgroundColor: t.colors.surfaceRaised },
     artFallback: { alignItems: 'center', justifyContent: 'center' },
     actions: { flexDirection: 'row', gap: spacing.sm },
+    // Counter-Strike stats: one tone above the card, 2 × 2 tiles (fits long numbers in every theme font).
+    cs2: {
+      marginTop: spacing.lg,
+      gap: spacing.sm,
+      padding: spacing.md,
+      borderRadius: designTokens(t).radius.control,
+      backgroundColor: designTokens(t).surface.high,
+    },
+    statGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md },
+    statCell: { width: '50%' },
   }),
 );

@@ -7,12 +7,15 @@ import { corsHeaders, json } from '../_shared/cors.ts';
 import {
   buildSteamLoginUrl,
   callbackReturnTo,
+  CS2_APPID,
+  type Cs2Stats,
   cleanPersonaName,
   isAllowedRedirect,
   isUuid,
   isValidAssertion,
   MAX_CALLBACK_URL_LENGTH,
   parseAssertion,
+  parseCs2Stats,
   safeAvatarUrl,
   safeProfileUrl,
   singleParam,
@@ -60,6 +63,10 @@ export function viaReturnPage(returnPage: string | undefined, appUrl: string): s
 /** Steam did not answer (timeout, non-2xx, unreadable body). Message never contains a URL. */
 class SteamError extends Error {
   override name = 'SteamError';
+  /** The HTTP status when Steam answered with an error; undefined when it could not be reached. */
+  constructor(message: string, readonly status?: number) {
+    super(message);
+  }
 }
 
 class BodyTooLarge extends Error {}
@@ -86,7 +93,7 @@ async function steamFetch(url: string, init?: RequestInit): Promise<Response> {
   }
   if (!res.ok) {
     await res.body?.cancel();
-    throw new SteamError(`steam status ${res.status}`);
+    throw new SteamError(`steam status ${res.status}`, res.status);
   }
   return res;
 }
@@ -123,6 +130,7 @@ async function syncAccount(deps: Deps, profileId: string, steamId: string, mode:
   const owned = (ownedBody.response ?? {}) as { games?: unknown; game_count?: unknown };
   const libraryPublic = Array.isArray(owned.games);
   const gameCount = owned.game_count;
+  const cs2 = await fetchCs2Stats(key, steamId, libraryPublic ? (owned.games as unknown[]) : []);
 
   const row = {
     profile_id: profileId,
@@ -135,6 +143,8 @@ async function syncAccount(deps: Deps, profileId: string, steamId: string, mode:
       ? gameCount
       : 0,
     games: libraryPublic ? topGames(owned.games) : [],
+    // Left out when Steam couldn't be reached, so a hiccup never wipes the stats already stored.
+    ...(cs2 === undefined ? {} : { cs2_stats: cs2 }),
     synced_at: new Date(deps.now?.() ?? Date.now()).toISOString(),
   };
   if (mode === 'refresh') {
@@ -157,6 +167,23 @@ async function syncAccount(deps: Deps, profileId: string, steamId: string, mode:
     .single();
   if (error) throw error;
   return data;
+}
+
+/**
+ * Counter-Strike lifetime stats for a player who owns it. null = no stats to show (doesn't own it,
+ * or Steam refused: private stats / never played). undefined = Steam couldn't be reached: keep the old.
+ */
+async function fetchCs2Stats(key: string, steamId: string, games: unknown[]): Promise<Cs2Stats | null | undefined> {
+  const ownsCs2 = games.some((g) => !!g && typeof g === 'object' && (g as { appid?: unknown }).appid === CS2_APPID);
+  if (!ownsCs2) return null;
+  try {
+    return parseCs2Stats(await steamJson(
+      `https://api.steampowered.com/ISteamUserStats/GetUserStatsForGame/v2/?key=${key}&steamid=${steamId}&appid=${CS2_APPID}`,
+    ));
+  } catch (e) {
+    if (e instanceof SteamError) return e.status === undefined ? undefined : null;
+    throw e;
+  }
 }
 
 /** Is this Steam account linked to a different Vinq profile? */

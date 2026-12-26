@@ -8,7 +8,7 @@
 
 // deno-lint-ignore no-import-prefix -- Supabase's documented style for Edge Functions
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
-import { isAllowedRedirect, publicApiBase } from '../_shared/steam.ts';
+import { isAllowedRedirect, parseCs2Stats, publicApiBase } from '../_shared/steam.ts';
 import { handle, viaReturnPage } from './handler.ts';
 
 type Row = Record<string, unknown>;
@@ -185,7 +185,28 @@ interface SteamOpts {
   failOwnedGames?: boolean;
   onSummaries?: () => void;
   isValidOverride?: string;
+  /** Counter-Strike stats reply (mutable between calls). Default 'ok'. */
+  cs2?: { mode: 'ok' | 'private' | 'offline' };
+  /** The library has no Counter-Strike. */
+  noCs2?: boolean;
 }
+
+const CS2_REPLY = {
+  playerstats: {
+    steamID: '76561198000000001',
+    gameName: 'ValveTestApp260',
+    stats: [
+      { name: 'total_kills', value: 1200 },
+      { name: 'total_deaths', value: 1000 },
+      { name: 'total_kills_headshot', value: 540 },
+      { name: 'total_mvps', value: 210 },
+      { name: 'total_matches_played', value: 300 },
+      { name: 'total_matches_won', value: 156 },
+      { name: 'total_time_played', value: 360000 },
+      { name: 'total_kills_knife', value: 3 },
+    ],
+  },
+};
 
 function installSteam(opts: SteamOpts = {}) {
   const calls: { url: string; body?: string }[] = [];
@@ -220,9 +241,15 @@ function installSteam(opts: SteamOpts = {}) {
     if (url.startsWith('https://api.steampowered.com/IPlayerService/GetOwnedGames/')) {
       // A real fetch error message can contain the URL (and so the key).
       if (opts.failOwnedGames) return Promise.reject(new TypeError(`error sending request for url (${url})`));
-      return Promise.resolve(Response.json({
-        response: { game_count: 2, games: [{ appid: 570, name: 'Dota 2', playtime_forever: 600 }, { appid: 730, name: 'CS2', playtime_forever: 60 }] },
-      }));
+      const games = [{ appid: 570, name: 'Dota 2', playtime_forever: 600 }, { appid: 730, name: 'CS2', playtime_forever: 60 }]
+        .filter((g) => !(opts.noCs2 && g.appid === 730));
+      return Promise.resolve(Response.json({ response: { game_count: games.length, games } }));
+    }
+    if (url.startsWith('https://api.steampowered.com/ISteamUserStats/GetUserStatsForGame/')) {
+      const mode = opts.cs2?.mode ?? 'ok';
+      if (mode === 'offline') return Promise.reject(new TypeError(`error sending request for url (${url})`));
+      if (mode === 'private') return Promise.resolve(new Response('Forbidden', { status: 403 }));
+      return Promise.resolve(Response.json(CS2_REPLY));
     }
     return Promise.reject(new Error(`unexpected fetch ${url}`));
   };
@@ -695,4 +722,66 @@ Deno.test('viaReturnPage: only a plain https page is used, else the app URL dire
   eq(viaReturnPage('http://insecure.example/p', 'vinq://x'), 'vinq://x', 'http refused');
   eq(viaReturnPage('https://a.example/p?x=1', 'vinq://x'), 'vinq://x', 'query refused');
   eq(viaReturnPage('https://a.example/p.html', 'vinq://x?a=1&b=2'), 'https://a.example/p.html#to=vinq%3A%2F%2Fx%3Fa%3D1%26b%3D2', 'used');
+});
+
+// ── Counter-Strike stats ─────────────────────────────────────────────────────
+Deno.test('parseCs2Stats: reads the totals, ignores unknown / bad values, needs kills and deaths', () => {
+  const st = parseCs2Stats(CS2_REPLY)!;
+  eq([st.kills, st.deaths, st.headshots, st.mvps, st.matches_played, st.matches_won, st.hours], [1200, 1000, 540, 210, 300, 156, 100]);
+  eq([st.rounds, st.shots_fired], [0, 0], 'missing stats are 0');
+  eq(parseCs2Stats({ playerstats: { stats: [{ name: 'total_kills', value: 5 }] } }), null, 'no deaths');
+  eq(parseCs2Stats({ playerstats: {} }), null, 'no stats array');
+  eq(parseCs2Stats(null), null);
+  const odd = parseCs2Stats({
+    playerstats: {
+      stats: [
+        { name: 'total_kills', value: 7.9 },
+        { name: 'total_deaths', value: 2 },
+        { name: 'total_mvps', value: -4 },
+        { name: 'total_kills_headshot', value: Number.NaN },
+        { name: '__proto__', value: 1 },
+        { name: 'total_matches_won', value: '9' },
+      ],
+    },
+  })!;
+  eq([odd.kills, odd.mvps, odd.headshots, odd.matches_won], [7, 0, 0, 0], 'floored, negatives / NaN / strings ignored');
+});
+
+async function linkedAttacker(t: ReturnType<typeof setup>) {
+  const rt = await t.start('jwt-attacker');
+  const code = (await t.get(callbackUrl(rt, assertion(ATTACKER, rt)))).params?.get('code')!;
+  return await t.post('jwt-attacker', { action: 'complete', code });
+}
+
+Deno.test('cs2 stats: stored on link; private stats on Steam clear them; an unreachable Steam keeps them', async () => {
+  const cs2 = { mode: 'ok' as 'ok' | 'private' | 'offline' };
+  const t = setup({ cs2 });
+  try {
+    const c = await linkedAttacker(t);
+    eq(c.status, 200);
+    eq((t.db.tables.steam_accounts[0].cs2_stats as Row).kills, 1200, 'stored on link');
+
+    cs2.mode = 'offline';
+    t.clock.now += 6 * 60_000;
+    eq((await t.post('jwt-attacker', { action: 'sync' })).status, 200, 'sync still succeeds');
+    eq((t.db.tables.steam_accounts[0].cs2_stats as Row).kills, 1200, 'kept while Steam is unreachable');
+
+    cs2.mode = 'private';
+    t.clock.now += 6 * 60_000;
+    eq((await t.post('jwt-attacker', { action: 'sync' })).status, 200);
+    eq(t.db.tables.steam_accounts[0].cs2_stats, null, 'cleared when Steam refuses (private)');
+  } finally {
+    t.done();
+  }
+});
+
+Deno.test('cs2 stats: no Counter-Strike in the library → no stats call, null', async () => {
+  const t = setup({ noCs2: true });
+  try {
+    eq((await linkedAttacker(t)).status, 200);
+    eq(t.db.tables.steam_accounts[0].cs2_stats, null);
+    eq(t.calls.some((c) => c.url.includes('GetUserStatsForGame')), false, 'never asked Steam');
+  } finally {
+    t.done();
+  }
 });

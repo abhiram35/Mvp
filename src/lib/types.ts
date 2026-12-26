@@ -108,8 +108,25 @@ export interface SteamAccount {
   library_public: boolean; // false = the player's Steam game details are private
   game_count: number;
   games: SteamGame[];
+  /** Lifetime Counter-Strike totals from Steam (may include CS:GO); null/absent = none to show (0022). */
+  cs2_stats?: Cs2Stats | null;
   linked_at: ISODate;
   synced_at: ISODate;
+}
+
+/** steam_accounts.cs2_stats — written by steam-link (see supabase/functions/_shared/steam.ts). */
+export interface Cs2Stats {
+  kills: number;
+  deaths: number;
+  headshots: number;
+  mvps: number;
+  rounds: number;
+  rounds_won: number;
+  matches_played: number;
+  matches_won: number;
+  shots_fired: number;
+  shots_hit: number;
+  hours: number;
 }
 
 /** table: lfg_posts — "looking for group" posts */

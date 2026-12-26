@@ -1,3 +1,4 @@
+import { shrinkToJpeg } from '../../lib/images';
 import { supabase } from '../../lib/supabase';
 import type { Profile } from '../../lib/types';
 import { setDuoIdentity } from '../duo/genderApi';
@@ -10,12 +11,18 @@ export async function checkUsernameAvailable(username: string): Promise<boolean>
   return data === true;
 }
 
+/** Avatars are shown at most ~90 px wide; 512 px stays sharp on any screen. */
+const AVATAR_MAX = 512;
+
 /**
- * Uploads a local image to `avatars/<userId>/avatar.jpg` (upsert) and returns its public URL.
- * A cache-busting query is appended so a changed avatar shows immediately.
+ * Uploads a local image to `avatars/<userId>/avatar.jpg` (upsert, shrunk to 512 px JPEG first)
+ * and returns its public URL. A cache-busting query is appended so a changed avatar shows
+ * immediately.
  */
 export async function uploadAvatar(userId: string, localUri: string): Promise<string> {
-  const response = await fetch(localUri);
+  // If shrinking fails (rare: an unreadable format), upload the original rather than fail the save.
+  const uri = await shrinkToJpeg(localUri, AVATAR_MAX).catch(() => localUri);
+  const response = await fetch(uri);
   const body = await response.arrayBuffer();
   const path = `${userId}/avatar.jpg`;
   const { error } = await supabase.storage.from('avatars').upload(path, body, {

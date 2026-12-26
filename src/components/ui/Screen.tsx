@@ -88,13 +88,12 @@ export function ScreenHeader({
   title,
   right,
   subtitle,
-  kicker,
   size = 'lg',
 }: {
   title: string;
   right?: ReactNode;
   subtitle?: string;
-  /** Small uppercase label above the title ("Live now", "Your crew"). */
+  /** Ignored: headers no longer show a kicker label above the title. */
   kicker?: string;
   /** Ignored (no section numbers). */
   index?: number | string;
@@ -108,7 +107,6 @@ export function ScreenHeader({
   const titleSize = size === 'md' ? fontSize.xl : fontSize.title;
   return (
     <View style={{ paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.xs }}>
-      {kicker ? <Text variant="kicker" numberOfLines={1}>{kicker}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
         <Text
           accessibilityRole="header"

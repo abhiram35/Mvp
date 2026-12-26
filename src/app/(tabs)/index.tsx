@@ -1,17 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { Button, Chip, EmptyState, ErrorState, IconButton, LoadingState, Screen, ScreenHeader, Text } from '../../components/ui';
+import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
+import { Button, EmptyState, ErrorState, IconButton, LoadingState, Screen, ScreenHeader, Text } from '../../components/ui';
 import { useLatestRef, useNow } from '../../lib/hooks';
 import { openDiscord } from '../../lib/links';
 import { useUnreadChats } from '../../features/chat/useUnreadChats';
 import { useCommunityFeed } from '../../features/community/api';
-import { KIND_FILTER_OPTIONS } from '../../features/community/format';
 import { PostRow } from '../../features/community/PostRow';
 import { UnderlineTabs } from '../../features/community/UnderlineTabs';
 import { useGames } from '../../features/games/useGames';
-import type { CommunityPostKind, CommunityPostSummary, CommunitySort } from '../../lib/types';
+import { COMMUNITY_KIND_LABELS, type CommunityPostKind, type CommunityPostSummary, type CommunitySort } from '../../lib/types';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 
 const SORT_OPTIONS: readonly { value: CommunitySort; label: string }[] = [
@@ -44,7 +43,17 @@ export default function CommunityScreen() {
   const [kind, setKind] = useState<CommunityPostKind | null>(null);
   const [gameId, setGameId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState('');
+  /** Search is behind the header's search icon; open, it takes the sort tabs' place. */
+  const [searchOpen, setSearchOpen] = useState(false);
   const search = useDebounced(searchText.trim(), 300);
+
+  // Tapping a post's type or game filters the feed; tapping it again (or the ✕) clears it.
+  const filterKind = useCallback((k: CommunityPostKind) => setKind((cur) => (cur === k ? null : k)), []);
+  const filterGame = useCallback((id: string) => setGameId((cur) => (cur === id ? null : id)), []);
+  const closeSearch = () => {
+    setSearchText('');
+    setSearchOpen(false);
+  };
 
   const feed = useCommunityFeed({ sort, kind, gameId, search: search || null });
   const { posts, loading, refreshing, loadingMore, error, loadMoreError, hasMore } = feed;
@@ -67,11 +76,15 @@ export default function CommunityScreen() {
         game={byId(item.post.game_id)}
         now={now}
         onPress={() => router.push({ pathname: '/community/[id]', params: { id: item.post.id } })}
+        onFilterKind={filterKind}
+        onFilterGame={filterGame}
+        activeKind={kind}
+        activeGameId={gameId}
       />
     ),
     // byId is recreated every render but only depends on `games`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [now, games, sort, search],
+    [now, games, sort, search, kind, gameId, filterKind, filterGame],
   );
 
   const empty = (() => {
@@ -152,6 +165,10 @@ export default function CommunityScreen() {
         data={posts}
         keyExtractor={(p) => p.post.id}
         renderItem={renderItem}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={9}
+        removeClippedSubviews={Platform.OS === 'android'}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={[s.list, posts.length === 0 && { flexGrow: 1 }]}
@@ -189,80 +206,90 @@ export default function CommunityScreen() {
     );
   }
 
+  const activeGame = gameId ? byId(gameId) : undefined;
+  const filters: { key: string; label: string; clear: () => void }[] = [
+    ...(kind ? [{ key: 'kind', label: `${COMMUNITY_KIND_LABELS[kind]}s`, clear: () => setKind(null) }] : []),
+    ...(gameId ? [{ key: 'game', label: activeGame ? activeGame.name : 'This game', clear: () => setGameId(null) }] : []),
+  ];
+
   return (
     <Screen padded={false}>
       <View style={s.header}>
         <ScreenHeader
           title={t.words.community}
-          kicker="Takes · questions · events"
-          index={3}
-          rule={false}
           right={
             <View style={s.headerActions}>
+              <IconButton
+                icon={searchOpen ? 'search' : 'search-outline'}
+                onPress={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+                accessibilityLabel={searchOpen ? 'Close search' : 'Search posts'}
+              />
               <IconButton
                 icon="paper-plane-outline"
                 badge={unreadChats}
                 onPress={() => router.push('/chats')}
                 accessibilityLabel={unreadChats > 0 ? `Messages, ${unreadChats} unread` : 'Messages'}
               />
-              <Button title="Post" icon="add" size="sm" onPress={() => openNew()} style={s.postButton} accessibilityLabel="New post" />
+              <Button title="Post" icon="add" size="sm" onPress={() => openNew()} accessibilityLabel="New post" />
             </View>
           }
         />
-        <UnderlineTabs options={SORT_OPTIONS} value={sort} onChange={setSort} />
-      </View>
-
-      <View style={s.controls}>
-        <View style={s.searchWrap}>
-          <Ionicons name="search" size={18} color={t.colors.textMuted} />
-          <TextInput
-            value={searchText}
-            onChangeText={setSearchText}
-            placeholder={`Search ${t.words.community.toLowerCase()}`}
-            placeholderTextColor={t.colors.textMuted}
-            selectionColor={t.colors.primary}
-            cursorColor={t.colors.primary}
-            style={s.searchInput}
-            returnKeyType="search"
-            autoCorrect={false}
-            accessibilityLabel="Search posts"
-          />
-          {searchText ? (
-            <Pressable onPress={() => setSearchText('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search" style={s.clear}>
-              <Ionicons name="close-circle" size={18} color={t.colors.textMuted} />
-            </Pressable>
-          ) : null}
-        </View>
-        {/* One sideways row: post type, then games. "All" clears both; a selected game taps off. */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
-          <Chip
-            label="All"
-            selected={kind === null && gameId === null}
-            onPress={() => {
-              setKind(null);
-              setGameId(null);
-            }}
-          />
-          {KIND_FILTER_OPTIONS.map((o) => (
-            <Chip key={o.value} label={o.label} selected={kind === o.value} onPress={() => setKind(kind === o.value ? null : o.value)} />
-          ))}
-          {games.length > 0 ? <View style={s.chipDivider} /> : null}
-          {games.map((g) => {
-            const on = gameId === g.id;
-            return (
-              <Chip
-                key={g.id}
-                label={`${g.emoji} ${g.name}`}
-                selected={on}
-                icon={on ? 'close' : undefined}
-                onPress={() => setGameId(on ? null : g.id)}
+        {searchOpen ? (
+          <View style={s.searchRow}>
+            <View style={s.searchWrap}>
+              <Ionicons name="search" size={18} color={t.colors.textMuted} />
+              <TextInput
+                value={searchText}
+                onChangeText={setSearchText}
+                placeholder={`Search ${t.words.community.toLowerCase()}`}
+                placeholderTextColor={t.colors.textMuted}
+                selectionColor={t.colors.primary}
+                cursorColor={t.colors.primary}
+                style={s.searchInput}
+                returnKeyType="search"
+                autoCorrect={false}
+                autoFocus
+                accessibilityLabel="Search posts"
               />
-            );
-          })}
-        </ScrollView>
+              {searchText ? (
+                <Pressable onPress={() => setSearchText('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search" style={s.clear}>
+                  <Ionicons name="close-circle" size={18} color={t.colors.textMuted} />
+                </Pressable>
+              ) : null}
+            </View>
+            <Pressable onPress={closeSearch} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cancel search" style={s.cancel}>
+              <Text variant="label" style={{ color: t.colors.text }}>
+                Cancel
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          <UnderlineTabs options={SORT_OPTIONS} value={sort} onChange={setSort} />
+        )}
       </View>
 
-      <View style={{ flex: 1 }}>{body}</View>
+      {filters.length > 0 ? (
+        <View style={s.filters} accessibilityLiveRegion="polite">
+          <Text variant="caption">Showing</Text>
+          {filters.map((f) => (
+            <Pressable
+              key={f.key}
+              onPress={f.clear}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={`Showing ${f.label}. Remove filter`}
+              style={s.filter}
+            >
+              <Text variant="label" style={s.filterText}>
+                {f.label}
+              </Text>
+              <Ionicons name="close" size={14} color={t.colors.text} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      <View style={s.body}>{body}</View>
     </Screen>
   );
 }
@@ -270,7 +297,6 @@ export default function CommunityScreen() {
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
     header: { paddingHorizontal: spacing.lg },
-    postButton: { minHeight: 44 },
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     discordHint: {
       flexDirection: 'row',
@@ -283,21 +309,11 @@ const useStyles = makeStyles((t) =>
       paddingHorizontal: spacing.lg,
     },
     discordLink: { color: designTokens(t).primaryText, textDecorationLine: 'underline' },
-    controls: {
-      paddingTop: spacing.md,
-      paddingBottom: spacing.sm,
-      gap: spacing.xs,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: designTokens(t).hairline,
-    },
-    // Chips scroll to the screen edges; the inset lives in the row's padding so nothing is cut off.
-    chips: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs, alignItems: 'center' },
-    chipDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', marginVertical: spacing.sm, backgroundColor: designTokens(t).hairline },
+    searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingBottom: spacing.sm },
     searchWrap: {
+      flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      marginHorizontal: spacing.lg,
-      marginBottom: spacing.xs,
       minHeight: 44,
       paddingHorizontal: spacing.md,
       gap: spacing.sm,
@@ -312,6 +328,20 @@ const useStyles = makeStyles((t) =>
       fontSize: fontSize.md,
     },
     clear: { minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' },
+    cancel: { minHeight: 44, justifyContent: 'center' },
+    filters: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: designTokens(t).hairline,
+    },
+    filter: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
+    filterText: { color: t.colors.text, fontFamily: t.fonts.bodyBold },
+    body: { flex: 1 },
     list: { paddingBottom: spacing.xxl },
     footer: { paddingVertical: spacing.lg, alignItems: 'center', gap: spacing.xs },
   }),

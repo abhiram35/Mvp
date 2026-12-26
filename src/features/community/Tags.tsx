@@ -1,76 +1,81 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ui';
 import { COMMUNITY_KIND_LABELS, type CommunityPostKind } from '../../lib/types';
-import { designTokens, ensureContrast, fontSize, makeStyles, mixHex, spacing, type AppTheme } from '../../theme';
+import { designTokens, ensureContrast, fontSize, makeStyles, type AppTheme } from '../../theme';
 
-/** Tinted (not outlined) tag colours, cached per theme. Text is nudged to ≥ 4.5:1 on its tint. */
+/**
+ * Label colours, cached per theme. Labels are plain coloured text (no box behind them), so each
+ * colour is nudged to ≥ 4.5:1 on the background and the raised surface.
+ */
 function tagColors(t: AppTheme) {
-  const tint = (c: string) => mixHex(t.colors.bg, c, t.dark ? 0.2 : 0.14);
-  const info = tint(t.colors.info);
-  const accent = tint(t.colors.accent);
-  const warning = tint(t.colors.warning);
-  const primary = tint(t.colors.primary);
+  const d = designTokens(t);
+  const on = [t.colors.bg, d.surface.raised];
   return {
-    event: { bg: primary, fg: ensureContrast(t.colors.primary, [primary], 4.5) },
-    question: { bg: info, fg: ensureContrast(t.colors.info, [info], 4.5) },
-    take: { bg: designTokens(t).chip.bg, fg: t.colors.textMuted },
-    solved: { bg: accent, fg: ensureContrast(t.colors.accent, [accent], 4.5) },
-    spoiler: { bg: warning, fg: ensureContrast(t.colors.text, [warning], 4.5), icon: ensureContrast(t.colors.warning, [warning], 3) },
+    question: ensureContrast(t.colors.info, on, 4.5),
+    event: d.primaryText,
+    take: t.colors.textMuted,
+    solved: ensureContrast(t.colors.accent, on, 4.5),
+    spoiler: ensureContrast(t.colors.warning, on, 4.5),
   };
 }
 const useTagColors = makeStyles(tagColors);
 
-/** Small tinted tag: Question (info), Event (primary), Take (muted). */
-export function KindTag({ kind }: { kind: CommunityPostKind }) {
+/**
+ * The post type as a small coloured word: Question (info), Event (primary), Take (muted).
+ * With `onPress` it is a button (the feed uses it to filter by type).
+ */
+export function KindTag({ kind, onPress, active }: { kind: CommunityPostKind; onPress?: () => void; active?: boolean }) {
   const s = useStyles();
-  const c = useTagColors()[kind];
+  const color = useTagColors()[kind];
+  const label = <Text style={[s.text, { color }, active && s.active]}>{COMMUNITY_KIND_LABELS[kind]}</Text>;
+  if (!onPress) return label;
   return (
-    <View style={[s.tag, { backgroundColor: c.bg }]}>
-      <Text style={[s.text, { color: c.fg }]}>{COMMUNITY_KIND_LABELS[kind]}</Text>
-    </View>
+    <Pressable
+      onPress={onPress}
+      hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+      accessibilityRole="button"
+      accessibilityLabel={active ? `Showing ${COMMUNITY_KIND_LABELS[kind]}s only` : `Show only ${COMMUNITY_KIND_LABELS[kind]}s`}
+    >
+      {label}
+    </Pressable>
   );
 }
 
-/** Accent tag shown on solved questions and on the solution reply. */
+/** Solved questions and the solution reply: a check and the word, in the accent colour. */
 export function SolvedTag({ label = 'Solved' }: { label?: string }) {
   const s = useStyles();
-  const c = useTagColors().solved;
+  const color = useTagColors().solved;
   return (
-    <View style={[s.tag, s.row, { backgroundColor: c.bg }]}>
-      <Ionicons name="checkmark" size={12} color={c.fg} />
-      <Text style={[s.text, { color: c.fg }]}>{label}</Text>
+    <View style={s.row}>
+      <Ionicons name="checkmark-circle" size={13} color={color} />
+      <Text style={[s.text, { color }]}>{label}</Text>
     </View>
   );
 }
 
-/** Warning-tinted tag on posts marked as containing spoilers. */
+/** Posts marked as containing spoilers. */
 export function SpoilerTag() {
   const s = useStyles();
-  const c = useTagColors().spoiler;
+  const color = useTagColors().spoiler;
   return (
-    <View style={[s.tag, s.row, { backgroundColor: c.bg }]}>
-      <Ionicons name="eye-off-outline" size={12} color={c.icon} />
-      <Text style={[s.text, { color: c.fg }]}>Spoiler</Text>
+    <View style={s.row}>
+      <Ionicons name="eye-off-outline" size={13} color={color} />
+      <Text style={[s.text, { color }]}>Spoiler</Text>
     </View>
   );
 }
 
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
-    tag: {
-      borderRadius: t.radius.sm,
-      paddingHorizontal: spacing.xs + 2,
-      paddingVertical: 2,
-      alignSelf: 'flex-start',
-    },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 3 },
     text: {
       fontFamily: t.fonts.heading,
       fontSize: fontSize.xs,
       lineHeight: fontSize.xs + 4,
-      letterSpacing: t.shape.headingLetterSpacing,
-      textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',
+      letterSpacing: Math.max(0.4, t.shape.headingLetterSpacing),
+      textTransform: 'uppercase',
     },
+    active: { textDecorationLine: 'underline' },
   }),
 );

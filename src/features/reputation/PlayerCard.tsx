@@ -1,7 +1,7 @@
 // Reputation pieces for the player card (ProfileHeader) and squad finder cards.
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text as RNText, View } from 'react-native';
-import { Chip, ChipRow, Text } from '../../components/ui';
+import { Text } from '../../components/ui';
 import { PUBLIC_RATING_TAGS, RATING_TAG_LABELS, type PlayerStats, type ReputationSummary } from '../../lib/types';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
 
@@ -68,12 +68,11 @@ export function ReputationDetails({ stats, hideLine }: { stats: PlayerStats | nu
         </View>
       )}
       {tags.length > 0 ? (
-        <View style={{ marginTop: spacing.sm }} accessibilityLabel="Praise from teammates">
-          <ChipRow>
-            {tags.map((tag) => (
-              <Chip key={tag} icon="star" label={`${RATING_TAG_LABELS[tag]} ×${formatCount(stats.tag_counts[tag])}`} />
-            ))}
-          </ChipRow>
+        <View style={s.praise} accessible accessibilityLabel={`Praise from teammates: ${tags.map((tag) => `${RATING_TAG_LABELS[tag]} ${stats.tag_counts[tag]}`).join(', ')}`}>
+          <Ionicons name="star" size={13} color={t.colors.primary} />
+          <Text variant="label" style={{ flexShrink: 1 }}>
+            {tags.map((tag) => `${RATING_TAG_LABELS[tag]} ×${formatCount(stats.tag_counts[tag])}`).join('  ·  ')}
+          </Text>
         </View>
       ) : null}
     </View>
@@ -116,8 +115,9 @@ const useStyles = makeStyles((t) =>
     segments: { flexDirection: 'row', gap: 3 },
     segment: { flex: 1, height: 8, borderRadius: t.shape.round ? 2 : 0 },
     xpText: { fontFamily: t.fonts.body, fontSize: fontSize.xs, color: t.colors.onPanel, opacity: 0.8 },
-    rep: { paddingTop: spacing.md },
+    rep: { paddingTop: spacing.xs },
     repLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    praise: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
     repStrong: { color: t.colors.text },
     badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
     lvPill: {

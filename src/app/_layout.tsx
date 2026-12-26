@@ -77,6 +77,8 @@ function RootNavigator() {
         headerTitleStyle: { fontFamily: t.fonts.heading, fontSize: 20 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: t.colors.bg },
+        // Screens underneath the one you're on stop re-rendering until you go back to them.
+        freezeOnBlur: true,
       }}
     >
       {/* Auth callback (email confirmation / OAuth return): deliberately OUTSIDE every Stack.Protected

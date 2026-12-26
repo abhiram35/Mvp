@@ -20,7 +20,7 @@ import { SwitchRow } from '../../features/notifications/PrefsParts';
 import { useT } from '../../lib/i18n';
 import type { CommunityPostKind } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
-import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
+import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 
 const KIND_OPTIONS: { kind: CommunityPostKind; title: string; hint: string; icon: IconName }[] = [
   { kind: 'take', title: 'Share a take', hint: 'Opinions, reviews, tier lists, patch rants', icon: 'megaphone-outline' },
@@ -265,7 +265,7 @@ export default function NewCommunityPostScreen() {
                     style={({ pressed }) => [
                       s.kind,
                       selected && s.kindSelected,
-                      pressed && !selected && { backgroundColor: t.colors.surfaceRaised },
+                      pressed && { opacity: 0.7 },
                     ]}
                   >
                     <Ionicons name={o.icon} size={24} color={selected ? t.colors.primary : t.colors.textMuted} />
@@ -448,19 +448,17 @@ const useStyles = makeStyles((t) =>
     section: { marginBottom: spacing.lg },
     sectionLabel: { marginBottom: spacing.sm },
     sectionHint: { marginTop: spacing.sm },
-    kinds: { gap: spacing.sm },
+    kinds: {},
     kind: {
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 64,
-      padding: spacing.md,
+      minHeight: 56,
+      paddingVertical: spacing.sm,
       gap: spacing.md,
-      borderWidth: 1,
-      borderColor: t.colors.border,
-      borderRadius: t.radius.lg,
-      backgroundColor: t.colors.surface,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: designTokens(t).hairline,
     },
-    kindSelected: { borderColor: t.colors.primary, borderWidth: 2, padding: spacing.md - 1, backgroundColor: t.colors.surfaceRaised },
+    kindSelected: {},
     kindTitle: { fontSize: fontSize.md },
     kindHint: { color: t.colors.textMuted, lineHeight: 16, marginTop: 2 },
     images: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

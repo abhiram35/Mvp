@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-nat
 import { SectionHeader, Text } from '../../components/ui';
 import { errorMessage } from '../../lib/supabase';
 import { GAME_CATEGORY_LABELS, PLAY_STATUS_LABELS, type Game, type ProfileGame } from '../../lib/types';
-import { designTokens, makeStyles, mixHex, spacing, useTheme } from '../../theme';
+import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
 import { CATEGORY_ORDER, gameCategory } from '../games/art';
 import { GameLogo } from '../games/GameLogo';
 import { useGames } from '../games/useGames';
@@ -44,7 +44,7 @@ export function ProfileGamesList({
 
   return (
     <View>
-      <SectionHeader index={1} kicker="Loadout" title="Games" style={{ marginTop: 0 }} />
+      <SectionHeader title="Games" />
       {own && games.length > 0 ? (
         <Text variant="label" style={s.hint}>Tap the play button next to a game to show friends what you&apos;re playing.</Text>
       ) : null}
@@ -234,8 +234,8 @@ const useStyles = makeStyles((t) => {
     hint: { marginTop: -spacing.xs, marginBottom: spacing.md },
     group: { marginBottom: spacing.lg },
     groupLabel: { marginBottom: spacing.sm, color: t.colors.textMuted, fontFamily: t.fonts.bodyBold, letterSpacing: 1.4, textTransform: 'uppercase' },
-    // Each group sits on one soft surface; rows are split by inset hairlines instead of boxes.
-    list: { backgroundColor: d.surface.raised, borderRadius: d.radius.card, paddingHorizontal: spacing.md },
+    // Rows sit on the background, split by hairlines (no box around the group).
+    list: {},
     row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingVertical: spacing.sm },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: d.hairline },
     text: { flexShrink: 1, flexGrow: 1 },
@@ -253,28 +253,23 @@ const useStyles = makeStyles((t) => {
       alignSelf: 'flex-start',
       borderRadius: d.radius.control,
     },
-    // Not playing: a small round play button (36pt + 6pt hit slop on each side).
+    // Not playing: a plain play icon (36pt + 6pt hit slop on each side), no circle behind it.
     iconBtn: {
       marginLeft: 'auto',
       width: 36,
       height: 36,
-      borderRadius: 18,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: d.surface.high,
     },
+    // "Playing": an accent dot and the word, no pill behind it.
     pill: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
       marginLeft: 'auto',
-      minHeight: 32,
-      paddingHorizontal: 12,
-      borderRadius: d.radius.pill,
-      backgroundColor: d.surface.high,
+      minHeight: 36,
     },
-    // "Playing": accent-tinted pill with the plain text colour (always readable) and an accent dot.
-    pillPlaying: { backgroundColor: mixHex(t.colors.surface, t.colors.accent, t.dark ? 0.24 : 0.18) },
+    pillPlaying: {},
     pillText: { color: t.colors.text, fontFamily: t.fonts.bodyBold },
     dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.colors.accent },
   });

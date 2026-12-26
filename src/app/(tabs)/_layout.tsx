@@ -40,6 +40,9 @@ export default function TabsLayout() {
             const bar = video ? d.tabBarVideo : d.tabBar;
             return {
               headerShown: false,
+              // Tabs you're not looking at stay mounted but stop re-rendering (react-native-screens
+              // freeze), so live updates on one tab don't make the visible one stutter.
+              freezeOnBlur: true,
               tabBarStyle: {
                 height: BAR_HEIGHT + insets.bottom,
                 paddingBottom: insets.bottom,

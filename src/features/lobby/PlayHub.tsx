@@ -1,11 +1,10 @@
-// The Play tab's home: a clean hub of cards. Header (title + party pill), the Duo hero card, the
-// Lobby and Scrims tiles, and the next Cup. Every number comes from a real query; a count that
-// is unknown is left out (the tile keeps its copy, no number).
-import { Ionicons } from '@expo/vector-icons';
+// The Play tab's home: header (title + party pill), the Duo card (the one card on the screen),
+// then plain rows for Lobbies, Scrims and the next Cup. Every number comes from a real query; a
+// count that is unknown is left out (the row keeps its copy, no number).
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Button, Text } from '../../components/ui';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, ListRow, Text } from '../../components/ui';
 import { useNow } from '../../lib/hooks';
 import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
 import { spacing, useDesign, useTheme } from '../../theme';
@@ -17,62 +16,6 @@ import { cupWhenT, hubTilesT } from './logic';
 import { PartyPill } from './PartyPill';
 
 const RADIUS = 20;
-
-/** A raised, pressable card. One target, one label. */
-function HubCard({
-  onPress,
-  label,
-  hint,
-  testID,
-  style,
-  children,
-}: {
-  onPress: () => void;
-  label: string;
-  hint?: string;
-  testID?: string;
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}) {
-  const d = useDesign();
-  return (
-    <Pressable
-      onPress={onPress}
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      style={({ pressed }) => [s.card, { backgroundColor: pressed ? d.surface.high : d.surface.raised }, style]}
-    >
-      {children}
-    </Pressable>
-  );
-}
-
-function Kicker({ children, color }: { children: string; color: string }) {
-  const lang = useLanguage();
-  return (
-    <Text variant="kicker" numberOfLines={1} style={[s.kicker, { color }, scriptTextStyle(lang, 12)]}>
-      {children}
-    </Text>
-  );
-}
-
-function Tile({ kicker, title, subtitle, a11y, testID, onPress }: { kicker: string; title: string; subtitle: string; a11y: string; testID: string; onPress: () => void }) {
-  const t = useTheme();
-  const lang = useLanguage();
-  return (
-    <HubCard onPress={onPress} label={a11y} testID={testID} style={s.tile}>
-      <Kicker color={t.colors.textMuted}>{kicker}</Kicker>
-      <Text variant="heading" numberOfLines={3} style={[s.tileTitle, scriptTextStyle(lang, 17)]}>
-        {title}
-      </Text>
-      <Text variant="label" numberOfLines={3} style={scriptTextStyle(lang, 13)}>
-        {subtitle}
-      </Text>
-    </HubCard>
-  );
-}
 
 export function PlayHub({
   partyState,
@@ -105,8 +48,6 @@ export function PlayHub({
   }, [counts, cup, partyState]);
 
   const tiles = useMemo(() => hubTilesT(T, counts.data), [T, counts.data]);
-  const accent = d.primaryText;
-  const muted = t.colors.textMuted;
 
   const nextCup = cup.data;
   const cupGame = nextCup ? byId(nextCup.tournament.game_id)?.name : undefined;
@@ -130,7 +71,6 @@ export function PlayHub({
 
       {/* Duo */}
       <View testID="play-duo-card" style={[s.card, s.duo, { backgroundColor: d.surface.raised }]}>
-        <Kicker color={accent}>{T('play.hub.duoKicker')}</Kicker>
         {duoSearching ? (
           <Pressable onPress={onOpenDuo} accessibilityRole="button" accessibilityLabel={T('play.hub.duoSearchingA11y')} testID="duo-searching">
             <Text variant="heading" style={[s.duoTitle, scriptTextStyle(lang, 22)]}>
@@ -157,69 +97,50 @@ export function PlayHub({
         )}
       </View>
 
-      {/* Lobby + Scrims */}
-      <View style={s.tiles}>
-        <Tile
+      {/* Lobby, Scrims and the next Cup: plain rows under the Duo card, no boxes. */}
+      <View style={s.rows}>
+        <ListRow
           testID="mode-lobbies"
-          kicker={T('play.hub.lobbyKicker')}
-          title={tiles.lobby.title}
-          subtitle={tiles.lobby.subtitle}
-          a11y={T('play.hub.tileA11y', { kicker: T('play.hub.lobbyKicker'), title: tiles.lobby.title, subtitle: tiles.lobby.subtitle })}
+          icon="people-outline"
+          title={T('play.hub.lobbyKicker')}
+          subtitle={`${tiles.lobby.title} · ${tiles.lobby.subtitle}`}
+          accessibilityLabel={T('play.hub.tileA11y', { kicker: T('play.hub.lobbyKicker'), title: tiles.lobby.title, subtitle: tiles.lobby.subtitle })}
           onPress={() => router.push('/lfg')}
+          flush
         />
-        <Tile
+        <ListRow
           testID="mode-scrims"
-          kicker={T('play.hub.scrimsKicker')}
-          title={tiles.scrims.title}
-          subtitle={tiles.scrims.subtitle}
-          a11y={T('play.hub.tileA11y', { kicker: T('play.hub.scrimsKicker'), title: tiles.scrims.title, subtitle: tiles.scrims.subtitle })}
+          icon="shield-half-outline"
+          title={T('play.hub.scrimsKicker')}
+          subtitle={`${tiles.scrims.title} · ${tiles.scrims.subtitle}`}
+          accessibilityLabel={T('play.hub.tileA11y', { kicker: T('play.hub.scrimsKicker'), title: tiles.scrims.title, subtitle: tiles.scrims.subtitle })}
           onPress={() => router.push('/scrims')}
+          flush
         />
+        {nextCup ? (
+          <ListRow
+            testID="mode-cups"
+            icon="trophy-outline"
+            title={nextCup.tournament.name}
+            subtitle={[T('play.hub.cupKicker', { when: cupWhen }), cupDetail].filter(Boolean).join(' · ')}
+            accessibilityLabel={T('play.hub.cupA11y', { when: cupWhen, title: nextCup.tournament.name, detail: cupDetail })}
+            onPress={() => router.push({ pathname: '/tournaments/[id]', params: { id: nextCup.tournament.id } })}
+            divider="none"
+            flush
+          />
+        ) : (
+          <ListRow
+            testID={cup.loading ? 'cup-skeleton' : 'mode-cups'}
+            icon="trophy-outline"
+            title={T('play.hub.cupsTitle')}
+            subtitle={T('play.hub.cupsSub')}
+            accessibilityLabel={T('play.hub.cupsA11y')}
+            onPress={() => router.push({ pathname: '/scrims', params: { tab: 'tournaments' } })}
+            divider="none"
+            flush
+          />
+        )}
       </View>
-
-      {/* Cup */}
-      {cup.loading && !nextCup ? (
-        <View style={[s.card, s.cup, { backgroundColor: d.surface.raised }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="cup-skeleton">
-          <View style={{ flex: 1, gap: spacing.sm }}>
-            <View style={[s.bar, { width: '40%', backgroundColor: d.track }]} />
-            <View style={[s.bar, { width: '75%', height: 18, backgroundColor: d.track }]} />
-            <View style={[s.bar, { width: '55%', backgroundColor: d.track }]} />
-          </View>
-        </View>
-      ) : nextCup ? (
-        <HubCard
-          testID="mode-cups"
-          onPress={() => router.push({ pathname: '/tournaments/[id]', params: { id: nextCup.tournament.id } })}
-          label={T('play.hub.cupA11y', { when: cupWhen, title: nextCup.tournament.name, detail: cupDetail })}
-          style={s.cup}
-        >
-          <View style={{ flex: 1 }}>
-            <Kicker color={muted}>{T('play.hub.cupKicker', { when: cupWhen })}</Kicker>
-            <Text variant="heading" numberOfLines={2} style={[s.cupTitle, scriptTextStyle(lang, 17)]}>
-              {nextCup.tournament.name}
-            </Text>
-            {cupDetail ? (
-              <Text variant="label" numberOfLines={2} style={[s.cupSub, scriptTextStyle(lang, 13)]}>
-                {cupDetail}
-              </Text>
-            ) : null}
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={t.colors.textFaint} />
-        </HubCard>
-      ) : (
-        <HubCard testID="mode-cups" onPress={() => router.push({ pathname: '/scrims', params: { tab: 'tournaments' } })} label={T('play.hub.cupsA11y')} style={s.cup}>
-          <View style={{ flex: 1 }}>
-            <Kicker color={muted}>{T('play.hub.cupsKicker')}</Kicker>
-            <Text variant="heading" numberOfLines={2} style={[s.cupTitle, scriptTextStyle(lang, 17)]}>
-              {T('play.hub.cupsTitle')}
-            </Text>
-            <Text variant="label" numberOfLines={2} style={[s.cupSub, scriptTextStyle(lang, 13)]}>
-              {T('play.hub.cupsSub')}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={t.colors.textFaint} />
-        </HubCard>
-      )}
 
       {counts.error && !counts.data && !counts.loading ? (
         <View style={s.error} accessibilityLiveRegion="polite">
@@ -238,17 +159,10 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.sm, minHeight: 64 },
   title: { fontSize: 28, lineHeight: 34, letterSpacing: -0.3, textTransform: 'none', flexShrink: 1 },
   card: { borderRadius: RADIUS, overflow: 'hidden' },
-  kicker: { fontSize: 12, lineHeight: 16, letterSpacing: 0.8 },
   duo: { padding: 20 },
-  duoTitle: { marginTop: 10, fontSize: 22, lineHeight: 27, textTransform: 'none', letterSpacing: 0 },
+  duoTitle: { fontSize: 22, lineHeight: 27, textTransform: 'none', letterSpacing: 0 },
   duoSub: { marginTop: 6, lineHeight: 20 },
   duoButton: { marginTop: spacing.lg, alignSelf: 'stretch' },
-  tiles: { flexDirection: 'row', gap: spacing.md },
-  tile: { flex: 1, padding: spacing.lg, minHeight: 120, gap: 6 },
-  tileTitle: { fontSize: 17, lineHeight: 22, textTransform: 'none', letterSpacing: 0 },
-  cup: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: spacing.lg, minHeight: 44 },
-  cupTitle: { marginTop: 6, fontSize: 17, lineHeight: 22, textTransform: 'none', letterSpacing: 0 },
-  cupSub: { marginTop: 4 },
-  bar: { height: 12, borderRadius: 6 },
+  rows: { marginTop: spacing.sm },
   error: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

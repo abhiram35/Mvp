@@ -1,0 +1,7 @@
+# Secret-scan settings: gitleaks' default rules, plus one narrow exception.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Supabase publishable keys are public by design: they ship inside the app, and Row Level Security protects the data. Secret keys (sb_secret_...) and service_role keys are still flagged."
+regexes = ['''^sb_publishable_[A-Za-z0-9_-]{20,}$''']

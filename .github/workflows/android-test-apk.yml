@@ -1,0 +1,113 @@
+# Builds a Vinq test APK on GitHub alone: no Expo account or PC needed.
+# Run from GitHub → Actions → "Android test APK" → Run workflow, then download
+# the APK from the run's Artifacts (or the pre-release, when publish is ticked).
+#
+# The APK is signed with the standard React Native test key, so it is for
+# trying the app yourself and with a few friends. Real testers should get the
+# EAS or Google Play build (docs/BETA.md); moving to that needs one uninstall.
+name: Android test APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Also attach the APK to a GitHub pre-release (public download link)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-test-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Public values (they ship inside every copy of the app). Secrets win when set.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.VINQ_API_URL || 'https://swjjkryldavijgohiphy.supabase.co' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VINQ_API_URL && secrets.SUPABASE_ANON_KEY || 'sb_publishable_Y6Wsoiu9k1-pN7i2yQz2jw_8CVuEKE0' }}
+      EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
+      EXPO_NO_TELEMETRY: '1'
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      NODE_ENV: production
+    outputs:
+      name: ${{ steps.out.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+
+      - name: Turn off over-the-air updates for this build
+        # Test APKs aren't linked to an EAS project, so they run the bundled JS only.
+        run: |
+          node -e "
+            const fs = require('fs');
+            const a = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            a.expo.updates = { ...(a.expo.updates || {}), enabled: false };
+            fs.writeFileSync('app.json', JSON.stringify(a, null, 2));
+          "
+
+      - run: npx expo prebuild --platform android --no-install
+
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - id: out
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./app.json').expo.version")
+          name="vinq-${version}-test-${GITHUB_SHA::7}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Vinq test APK ready"
+            echo
+            echo "**$name** ($(du -h "$name" | cut -f1)), server: \`${EXPO_PUBLIC_SUPABASE_URL}\`"
+            echo
+            echo "Download it under **Artifacts** below (GitHub gives it as a .zip; open the zip on your phone and tap the .apk)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.out.outputs.name }}
+          path: ${{ steps.out.outputs.name }}
+          retention-days: 14
+          if-no-files-found: error
+
+  publish:
+    needs: apk
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.apk.outputs.name }}
+      - name: Attach to a pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ needs.apk.outputs.name }}
+        run: |
+          set -euo pipefail
+          tag="test-${GITHUB_SHA::7}"
+          gh release create "$tag" "$NAME" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Vinq test build ${GITHUB_SHA::7}" \
+            --notes "Test APK signed with the standard React Native test key. For trying the app, not for wide distribution."

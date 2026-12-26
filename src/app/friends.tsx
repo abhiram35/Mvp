@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Avatar, Button, EmptyState, ErrorState, LiveDot, LoadingState, Screen, SegmentedControl, Text } from '../components/ui';
@@ -6,21 +6,26 @@ import { openDm } from '../lib/actions';
 import { isHiddenPlayer } from '../lib/players';
 import { useFilteredText, usePlayerName } from '../lib/safety';
 import { errorMessage } from '../lib/supabase';
+import type { Friendship } from '../lib/types';
 import { acceptFriendRequest, deleteFriendship } from '../features/friends/api';
+import { FindPlayers } from '../features/friends/FindPlayers';
 import { useFriendships, type FriendshipWithProfile } from '../features/friends/hooks';
 import { useNowPlaying } from '../features/profile/nowPlaying';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../theme';
 
-type Segment = 'friends' | 'requests' | 'sent';
+type Segment = 'friends' | 'find' | 'requests' | 'sent';
+const SEGMENTS: readonly Segment[] = ['friends', 'find', 'requests', 'sent'];
 
 export default function FriendsScreen() {
-  // One shared load for all three tabs.
+  // One shared load for all four tabs (Find uses it to show the right button per player).
   const { myId, items, loading, error, reload } = useFriendships();
+  // /friends?tab=find opens a tab directly.
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
   const t = useTheme();
   const playerLabel = usePlayerName();
   const clean = useFilteredText();
   const styles = useStyles();
-  const [segment, setSegment] = useState<Segment>('friends');
+  const [segment, setSegment] = useState<Segment>(() => (SEGMENTS as readonly string[]).includes(tab ?? '') ? (tab as Segment) : 'friends');
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -31,6 +36,11 @@ export default function FriendsScreen() {
   const outgoing = items.filter((i) => i.friendship.status === 'pending' && i.friendship.requester_id === myId);
   const friendIds = useMemo(() => friends.map((i) => i.profile.id), [friends]);
   const nowPlaying = useNowPlaying(friendIds);
+  // My friendship rows by the other player's id; null until they've loaded once.
+  const friendshipsById = useMemo<ReadonlyMap<string, Friendship> | null>(
+    () => (loading && items.length === 0) || (error && items.length === 0) ? null : new Map(items.map((i) => [i.profile.id, i.friendship])),
+    [items, loading, error],
+  );
 
   const act = async (id: string, action: () => Promise<void>, failTitle: string) => {
     setBusyId(id);
@@ -120,22 +130,22 @@ export default function FriendsScreen() {
       <EmptyState
         icon="people-outline"
         title="No friends yet"
-        message={`Find players in the ${t.words.squad} finder and add them as friends.`}
-        action={<Button title={`Find a ${t.words.squad}`} icon="people" onPress={() => router.push('/play?section=duo')} />}
+        message="Find players on Vinq and send them a friend request."
+        action={<Button title="Find players" icon="person-add-outline" onPress={() => setSegment('find')} />}
       />
     ) : segment === 'requests' ? (
       <EmptyState
         icon="mail-open-outline"
         title="No friend requests"
-        message="When someone adds you, it shows up here. Meet players to get things going."
-        action={<Button title={`Find a ${t.words.squad}`} icon="people" onPress={() => router.push('/play?section=duo')} />}
+        message="When someone adds you, it shows up here. Add a few players to get things going."
+        action={<Button title="Find players" icon="person-add-outline" onPress={() => setSegment('find')} />}
       />
     ) : (
       <EmptyState
         icon="paper-plane-outline"
         title="No sent requests"
         message="Requests you send appear here until they're answered."
-        action={<Button title={`Find a ${t.words.squad}`} icon="people" onPress={() => router.push('/play?section=duo')} />}
+        action={<Button title="Find players" icon="person-add-outline" onPress={() => setSegment('find')} />}
       />
     );
 
@@ -143,17 +153,21 @@ export default function FriendsScreen() {
     <Screen edges={['bottom']} padded={false}>
       <SegmentedControl
         accessibilityLabel="Friends lists"
+        fit
         value={segment}
         onChange={setSegment}
         options={[
           { value: 'friends', label: 'Friends' },
+          { value: 'find', label: 'Find', accessibilityLabel: 'Find players' },
           { value: 'requests', label: 'Requests', badge: incoming.length },
           { value: 'sent', label: 'Sent' },
         ]}
         style={styles.segments}
       />
 
-      {loading && items.length === 0 ? (
+      {segment === 'find' ? (
+        <FindPlayers myId={myId} friendships={friendshipsById} reloadFriendships={reload} />
+      ) : loading && items.length === 0 ? (
         <LoadingState />
       ) : error && items.length === 0 ? (
         <ErrorState message={error} onRetry={() => void reload()} />

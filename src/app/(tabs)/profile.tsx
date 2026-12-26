@@ -151,6 +151,7 @@ export default function MyProfileScreen() {
         <ActionRow icon="options-outline" label="Notification settings" onPress={() => router.push('/settings/notifications')} />
         <ActionRow icon="color-palette-outline" label="Theme" value={t.name} onPress={() => router.push('/settings/theme')} />
         <ActionRow icon="people-outline" label="Friends" onPress={() => router.push('/friends')} />
+        <ActionRow icon="person-add-outline" label="Find players" onPress={() => router.push('/friends?tab=find')} />
         <ActionRow icon="shield-outline" label={T('safety.title')} onPress={() => router.push('/settings/safety')} />
         <ActionRow icon="shield-half-outline" label="My teams" value="Scrims" onPress={() => router.push('/teams')} />
         <ActionRow icon="ban-outline" label="Blocked players" onPress={() => router.push('/settings/blocked')} />

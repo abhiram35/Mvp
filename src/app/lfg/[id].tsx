@@ -629,8 +629,8 @@ const useStyles = makeStyles((t) => {
     heroTitle: {
       ...heading,
       fontFamily: t.fonts.display,
-      fontSize: 44,
-      lineHeight: 46,
+      fontSize: fontSize.xxl,
+      lineHeight: 32,
       color: t.colors.onPanel,
       marginTop: spacing.sm,
     },

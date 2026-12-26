@@ -111,7 +111,7 @@ const useStyles = makeStyles((t) =>
       letterSpacing: t.shape.headingLetterSpacing,
       textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',
     },
-    levelValue: { fontFamily: t.fonts.display, fontSize: 36, lineHeight: 40, color: t.colors.onPanel },
+    levelValue: { fontFamily: t.fonts.display, fontSize: 30, lineHeight: 34, color: t.colors.onPanel },
     xpCol: { flex: 1, gap: spacing.xs },
     segments: { flexDirection: 'row', gap: 3 },
     segment: { flex: 1, height: 8, borderRadius: t.shape.round ? 2 : 0 },

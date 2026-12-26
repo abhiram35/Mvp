@@ -1,5 +1,5 @@
 import { Text as RNText, View } from 'react-native';
-import { useTheme } from '../../theme';
+import { fontSize, useTheme } from '../../theme';
 import { displayLineHeight, Text } from './base';
 
 // ── Stat, segment bar, live dot ─────────────────────────────────────────────
@@ -18,11 +18,20 @@ export function Stat({
   align?: 'left' | 'center';
 }) {
   const t = useTheme();
-  const px = size === 'lg' ? 40 : 28;
+  const px = size === 'lg' ? fontSize.hero : fontSize.xl;
   return (
     <View style={{ gap: 2, alignItems: align === 'center' ? 'center' : 'flex-start' }} accessible accessibilityLabel={`${value} ${label}`}>
-      <RNText style={{ fontFamily: t.fonts.display, fontSize: px, lineHeight: displayLineHeight(t, px), color: highlight ? t.colors.primary : t.colors.text }}>{value}</RNText>
-      <Text variant="kicker">{label}</Text>
+      <RNText
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={{ fontFamily: t.fonts.display, fontSize: px, lineHeight: displayLineHeight(t, px), color: highlight ? t.colors.primary : t.colors.text }}
+      >
+        {value}
+      </RNText>
+      <Text variant="kicker" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        {label}
+      </Text>
     </View>
   );
 }

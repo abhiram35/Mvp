@@ -111,8 +111,8 @@ const useStyles = makeStyles((t) =>
     numeralCol: { width: NUMERAL_W, alignItems: 'flex-start' },
     numeral: {
       fontFamily: t.fonts.display,
-      fontSize: 34,
-      lineHeight: displayLineHeight(t, 34),
+      fontSize: fontSize.xxl,
+      lineHeight: displayLineHeight(t, fontSize.xxl),
       letterSpacing: t.shape.headingUppercase ? 0 : t.shape.headingLetterSpacing,
     },
     numeralLabel: { fontSize: 10, lineHeight: 14, letterSpacing: 1.2 },

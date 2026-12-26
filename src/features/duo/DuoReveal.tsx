@@ -8,7 +8,7 @@ import { extractDiscordInvite } from '../party/discord';
 import type { SquadInviteState } from '../party/useSquadInvites';
 import { TrustStrip } from '../reputation/TrustStrip';
 import type { Profile, SquadmateMatch } from '../../lib/types';
-import { makeStyles, spacing, useTheme } from '../../theme';
+import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { useEntrance } from './motion';
 import { matchReasons } from './queue';
 
@@ -266,8 +266,8 @@ const useStyles = makeStyles((t) =>
     content: { padding: spacing.lg, paddingTop: spacing.xl, gap: spacing.xl },
     banner: {
       fontFamily: t.fonts.display,
-      fontSize: 52,
-      lineHeight: 56,
+      fontSize: fontSize.moment,
+      lineHeight: 48,
       color: t.dark ? t.colors.primary : t.colors.text,
       letterSpacing: 2,
       textAlign: 'center',

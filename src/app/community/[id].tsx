@@ -476,7 +476,7 @@ const useStyles = makeStyles((t) =>
       letterSpacing: t.shape.headingLetterSpacing,
       textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',
     },
-    title: { fontSize: 34, lineHeight: 38, marginTop: spacing.md },
+    title: { fontSize: fontSize.xxl, lineHeight: 34, marginTop: spacing.md },
     authorRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },
     author: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, flexShrink: 1 },
     name: { fontFamily: t.fonts.bodyBold, fontSize: fontSize.md, color: t.colors.text },

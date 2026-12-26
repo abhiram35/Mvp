@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import type { Profile } from '../../lib/types';
+import { setDuoIdentity } from '../duo/genderApi';
 import { buildSaveGamesInput, type ProfileFormValues } from './form';
 
 /** Calls the `is_username_available` RPC. */
@@ -82,6 +83,8 @@ export async function createProfile(userId: string, v: ProfileFormValues): Promi
   const avatarUrl = await resolveAvatar(userId, v);
   const row = profileRow(userId, v, avatarUrl);
   const { error } = await supabase.from('profiles').insert(row);
+  // Gender and duo preference are private columns: they go through set_duo_identity.
+  if (!error && (v.gender || v.duo_with.length > 0)) await setDuoIdentity(v.gender, v.duo_with);
   if (error) {
     const { data: existing } = await supabase.from('profiles').select('id').eq('id', userId).maybeSingle();
     if (!existing) {
@@ -104,5 +107,6 @@ export async function updateProfile(userId: string, v: ProfileFormValues, opts: 
     if (error.code === '23505') throw new Error('That username is taken. Pick another one.');
     throw error;
   }
+  await setDuoIdentity(v.gender, v.duo_with);
   await saveProfileGames(v, opts);
 }

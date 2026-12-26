@@ -42,7 +42,7 @@ For each type: **Collected?** / **Shared?** / **Processed ephemerally?** / **Req
 | Address | No | | | | |
 | Phone number | No | | | | |
 | Race and ethnicity / Political or religious beliefs / Sexual orientation | No | | | | |
-| Other info (region choice, languages, play style, mic, play times, bio, games and ranks) | Yes | No | No | **Required** (region, languages, games are required at onboarding) | App functionality, Personalization |
+| Other info (region choice, languages, play style, mic, play times, bio, games and ranks; optional gender and who you duo with) | Yes | No | No | **Required** (region, languages, games are required at onboarding; gender is optional) | App functionality, Personalization |
 
 ### Financial info
 All **Not collected** (no purchases, no payments).

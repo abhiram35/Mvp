@@ -23,6 +23,10 @@ export type Region =
 
 export type PlayStyle = 'casual' | 'competitive' | 'both';
 export type PlayTime = 'morning' | 'afternoon' | 'evening' | 'late_night';
+/** Self-described, optional and private (migration 0025): only used for duo matching. */
+export type Gender = 'woman' | 'man' | 'non_binary' | 'prefer_not';
+/** Genders a player wants to duo with; an empty list means anyone. */
+export type DuoWith = Exclude<Gender, 'prefer_not'>;
 export type LfgStatus = 'open' | 'full' | 'closed';
 export type RequestStatus = 'pending' | 'accepted' | 'declined';
 export type FriendshipStatus = 'pending' | 'accepted';
@@ -68,6 +72,9 @@ export interface Profile {
   terms_version?: string | null;
   terms_accepted_at?: ISODate | null;
   birth_month?: ISODate | null; // first day of the birth month
+  // Private, only on my own row from get_my_profile() (migration 0025).
+  gender?: Gender | null;
+  duo_with?: DuoWith[] | null;
 }
 
 /** table: profile_games — games a user plays. PK (profile_id, game_id) */

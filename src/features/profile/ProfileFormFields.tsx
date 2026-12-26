@@ -16,6 +16,7 @@ import {
   type Region,
 } from '../../lib/types';
 import { makeStyles, spacing, useTheme } from '../../theme';
+import { GENDER_OPTIONS } from '../duo/gender';
 import { gameCategory, isSquadable } from '../games/art';
 import { GameLogo } from '../games/GameLogo';
 import { GamePicker } from '../games/GamePicker';
@@ -168,6 +169,21 @@ export function PrefsFields({
             />
           ))}
         </ChipRow>
+      </Section>
+      <Section label="Gender (optional)">
+        <ChipRow>
+          {GENDER_OPTIONS.map((g) => (
+            <Chip
+              key={g.value}
+              label={g.label}
+              selected={values.gender === g.value}
+              onPress={() => onChange({ gender: values.gender === g.value ? null : g.value })}
+            />
+          ))}
+        </ChipRow>
+        <Text variant="caption" style={{ marginTop: spacing.sm }}>
+          Private: never shown on your profile. It lets players who choose who they duo with find you.
+        </Text>
       </Section>
     </View>
   );

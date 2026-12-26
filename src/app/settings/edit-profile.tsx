@@ -24,7 +24,8 @@ import { makeStyles, spacing } from '../../theme';
 export default function EditProfileScreen() {
   const styles = useStyles();
   const userId = useUserId();
-  const { refreshProfile } = useAuth();
+  // My own full row (get_my_profile): the only place the private gender and duo preference come from.
+  const { refreshProfile, profile: me } = useAuth();
   const { profile, games, gameIds, idsError, loading, error, reload } = useProfile(userId);
   const [values, setValues] = useState<ProfileFormValues | null>(null);
   /** The form was seeded without in-game IDs (loading them failed): saving keeps the stored ones. */
@@ -37,7 +38,7 @@ export default function EditProfileScreen() {
 
   // Seed the form once the profile has loaded (state adjusted during render, not in an effect).
   if (profile && !values) {
-    setValues(formFromProfile(profile, games, gameIds));
+    setValues(formFromProfile({ ...profile, gender: me?.gender ?? null, duo_with: me?.duo_with ?? [] }, games, gameIds));
     setIdsMissing(idsError);
   }
   // A retry loaded the IDs: fill them in (the ID fields were hidden until now).

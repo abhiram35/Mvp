@@ -1,14 +1,12 @@
-// Night clips feed chrome: the top bar (post, feed switch, search) and the centred
+// Night clips feed chrome: the top bar (post, title, search) and the centred
 // loading / message states. Always dark (it sits on video), accent + fonts from the theme.
 import { Ionicons } from '@expo/vector-icons';
-import { memo, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import { getOnline, subscribeOnline } from '../../lib/network';
 import { useT } from '../../lib/i18n';
 import { spacing, useTheme } from '../../theme';
 import { ON_MEDIA, ON_MEDIA_MUTED, TEXT_SHADOW } from './ClipMedia';
-import { CLIP_FEEDS } from './logic';
-import type { ClipFeed } from './types';
 
 /** 44pt square icon button (post, search). */
 export function TopIconButton({ icon, label, onPress, testID }: { icon: 'add' | 'search'; label: string; onPress: () => void; testID?: string }) {
@@ -25,42 +23,21 @@ export function TopIconButton({ icon, label, onPress, testID }: { icon: 'add' | 
   );
 }
 
-/** "Squad · For you · Cups": selected = bold ink + 2px accent underline, others 70% ink. */
-export const FeedSwitch = memo(function FeedSwitch({ value, onChange }: { value: ClipFeed; onChange: (f: ClipFeed) => void }) {
+/** The feed's title in the top bar ("Clips"): one feed, no switch. */
+export function FeedTitle() {
   const t = useTheme();
   const T = useT();
   return (
-    <View style={styles.switch} accessibilityRole="tablist" accessibilityLabel={T('clips.feedsA11y')}>
-      {CLIP_FEEDS.map((f) => {
-        const selected = f.value === value;
-        return (
-          <Pressable
-            key={f.value}
-            onPress={() => onChange(f.value)}
-            accessibilityRole="tab"
-            accessibilityLabel={T(`clips.feed.${f.value}` as const)}
-            accessibilityState={{ selected }}
-            hitSlop={{ left: 6, right: 6 }}
-            style={styles.tab}
-          >
-            <RNText
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.25}
-              style={[
-                styles.tabText,
-                { fontFamily: selected ? t.fonts.bodyBold : t.fonts.bodyMedium, color: selected ? ON_MEDIA : 'rgba(242,239,232,0.7)' },
-                selected && { fontWeight: '700' },
-              ]}
-            >
-              {T(`clips.feed.${f.value}` as const)}
-            </RNText>
-            <View style={[styles.underline, selected && { backgroundColor: t.colors.primary }]} />
-          </Pressable>
-        );
-      })}
-    </View>
+    <RNText
+      accessibilityRole="header"
+      numberOfLines={1}
+      maxFontSizeMultiplier={1.25}
+      style={[styles.feedTitle, { fontFamily: t.fonts.heading }]}
+    >
+      {T('tab.clips')}
+    </RNText>
   );
-});
+}
 
 /** Whether the device is online (NetInfo, app-wide subscription). */
 export function useOnline(): boolean {
@@ -126,10 +103,7 @@ export function FeedMessage({
 
 const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  switch: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 },
-  tab: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-  tabText: { fontSize: 16, paddingVertical: 8, ...TEXT_SHADOW },
-  underline: { height: 2, alignSelf: 'stretch', backgroundColor: 'transparent' },
+  feedTitle: { color: ON_MEDIA, fontSize: 20, ...TEXT_SHADOW },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
   title: { color: ON_MEDIA, fontSize: 22, textAlign: 'center', marginTop: spacing.lg },
   message: { color: ON_MEDIA_MUTED, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: spacing.sm, maxWidth: 320 },

@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
-import { Button, EmptyState, ErrorState, LoadingState, Screen, ScreenHeader, Text } from '../../components/ui';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Button, Chip, EmptyState, ErrorState, LoadingState, Screen, ScreenHeader, Text } from '../../components/ui';
 import { useLatestRef, useNow } from '../../lib/hooks';
 import { openDiscord } from '../../lib/links';
 import { useCommunityFeed } from '../../features/community/api';
@@ -10,7 +10,6 @@ import { KIND_FILTER_OPTIONS } from '../../features/community/format';
 import { PostRow } from '../../features/community/PostRow';
 import { UnderlineTabs } from '../../features/community/UnderlineTabs';
 import { useGames } from '../../features/games/useGames';
-import { GameChipScroller, HorizontalChips } from '../../features/lfg/HorizontalChips';
 import type { CommunityPostKind, CommunityPostSummary, CommunitySort } from '../../lib/types';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 
@@ -114,6 +113,22 @@ export default function CommunityScreen() {
     );
   })();
 
+  // At the end of the feed (it used to sit above the tabs and push the posts down).
+  const discordHint = (
+    <Pressable
+      onPress={() => void openDiscord()}
+      accessibilityRole="link"
+      accessibilityLabel="Got an idea for Vinq? Suggest it on our Discord"
+      hitSlop={8}
+      style={s.discordHint}
+    >
+      <Ionicons name="logo-discord" size={16} color={t.colors.textMuted} />
+      <Text variant="caption">
+        Got an idea for Vinq? <Text variant="caption" style={s.discordLink}>Suggest it on Discord</Text>
+      </Text>
+    </Pressable>
+  );
+
   let body: ReactNode;
   if (loading && posts.length === 0) {
     body = <LoadingState />;
@@ -154,7 +169,9 @@ export default function CommunityScreen() {
               </Text>
               <Button title="Try again" variant="ghost" size="sm" onPress={() => void feed.loadMore()} />
             </View>
-          ) : undefined
+          ) : hasMore ? undefined : (
+            discordHint
+          )
         }
       />
     );
@@ -170,18 +187,6 @@ export default function CommunityScreen() {
           rule={false}
           right={<Button title="Post" icon="add" size="sm" onPress={() => openNew()} style={s.postButton} accessibilityLabel="New post" />}
         />
-        <Pressable
-          onPress={() => void openDiscord()}
-          accessibilityRole="link"
-          accessibilityLabel="Got an idea for Vinq? Suggest it on our Discord"
-          hitSlop={8}
-          style={s.discordHint}
-        >
-          <Ionicons name="logo-discord" size={16} color={t.colors.textMuted} />
-          <Text variant="label">
-            Got an idea for Vinq? <Text variant="label" style={s.discordLink}>Suggest it on Discord</Text>
-          </Text>
-        </Pressable>
         <UnderlineTabs options={SORT_OPTIONS} value={sort} onChange={setSort} />
       </View>
 
@@ -206,8 +211,33 @@ export default function CommunityScreen() {
             </Pressable>
           ) : null}
         </View>
-        <HorizontalChips options={KIND_FILTER_OPTIONS} value={kind} onChange={setKind} allLabel="All" />
-        <GameChipScroller value={gameId} onChange={setGameId} allowAll />
+        {/* One sideways row: post type, then games. "All" clears both; a selected game taps off. */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
+          <Chip
+            label="All"
+            selected={kind === null && gameId === null}
+            onPress={() => {
+              setKind(null);
+              setGameId(null);
+            }}
+          />
+          {KIND_FILTER_OPTIONS.map((o) => (
+            <Chip key={o.value} label={o.label} selected={kind === o.value} onPress={() => setKind(kind === o.value ? null : o.value)} />
+          ))}
+          {games.length > 0 ? <View style={s.chipDivider} /> : null}
+          {games.map((g) => {
+            const on = gameId === g.id;
+            return (
+              <Chip
+                key={g.id}
+                label={`${g.emoji} ${g.name}`}
+                selected={on}
+                icon={on ? 'close' : undefined}
+                onPress={() => setGameId(on ? null : g.id)}
+              />
+            );
+          })}
+        </ScrollView>
       </View>
 
       <View style={{ flex: 1 }}>{body}</View>
@@ -219,20 +249,31 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
     header: { paddingHorizontal: spacing.lg },
     postButton: { minHeight: 44 },
-    discordHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 44, marginBottom: spacing.xs },
+    discordHint: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.xs,
+      minHeight: 44,
+      marginTop: spacing.md,
+      marginBottom: spacing.lg,
+      paddingHorizontal: spacing.lg,
+    },
     discordLink: { color: designTokens(t).primaryText, textDecorationLine: 'underline' },
     controls: {
-      paddingLeft: spacing.lg,
       paddingTop: spacing.md,
       paddingBottom: spacing.sm,
       gap: spacing.xs,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: designTokens(t).hairline,
     },
+    // Chips scroll to the screen edges; the inset lives in the row's padding so nothing is cut off.
+    chips: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs, alignItems: 'center' },
+    chipDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', marginVertical: spacing.sm, backgroundColor: designTokens(t).hairline },
     searchWrap: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginRight: spacing.lg,
+      marginHorizontal: spacing.lg,
       marginBottom: spacing.xs,
       minHeight: 44,
       paddingHorizontal: spacing.md,

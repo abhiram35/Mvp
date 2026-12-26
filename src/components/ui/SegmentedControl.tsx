@@ -124,7 +124,8 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
             style={({ pressed }) => [
-              { minHeight: pill ? 40 : 48, alignItems: 'center', justifyContent: pill ? 'center' : 'flex-end', flexDirection: 'row', gap: spacing.xs },
+              // A row: justifyContent places the label sideways (centred under the sliding bar), alignItems vertically.
+              { minHeight: pill ? 40 : 48, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.xs },
               !fit && { flex: 1 },
               pill ? { paddingHorizontal: spacing.sm } : { paddingBottom: spacing.sm + 2, paddingHorizontal: fit ? 2 : 0 },
               pressed && !active && { opacity: 0.7 },

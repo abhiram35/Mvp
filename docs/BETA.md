@@ -7,10 +7,19 @@ How to build a real, installable Vinq app (no Expo Go) and get it to testers.
 | Give testers an app to install directly | **Android build → preview** (APK) |
 | Upload to Google Play closed testing | **Android build → production** (AAB) |
 | Ship a JS fix to phones that already have the app | **Android update** |
+| Try the app now, with no Expo account | **Android test APK** (signed with the standard test key; you and a few friends only) |
 
 Builds run on Expo's cloud build service (EAS) and are started from GitHub → **Actions**.
 Expo creates and keeps the app's signing key on the first build; it never passes through
 GitHub or this repository.
+
+## Quick test APK (no accounts needed)
+
+GitHub → **Actions → Android test APK → Run workflow**. It builds on GitHub in about 20 minutes and
+attaches the `.apk` to a GitHub pre-release (public download link) unless you untick *publish*.
+It talks to Supabase directly unless the `VINQ_API_URL` secret is set, so testers on Jio, Airtel or ACT
+need Private DNS `dns.google` (Settings → Network & internet → Private DNS) until the relay is live.
+Moving from this build to the EAS or Play build needs one uninstall, because the signing key differs.
 
 ## One-time setup
 

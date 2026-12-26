@@ -13,9 +13,7 @@ on:
       publish:
         description: 'Also attach the APK to a GitHub pre-release (public download link)'
         type: boolean
-        default: false
-  push:
-    branches: ['feat/test-apk']
+        default: true
 
 permissions:
   contents: read
@@ -95,7 +93,7 @@ jobs:
 
   publish:
     needs: apk
-    if: (github.event_name == 'workflow_dispatch' && inputs.publish) || github.event_name == 'push'
+    if: inputs.publish
     runs-on: ubuntu-latest
     permissions:
       contents: write

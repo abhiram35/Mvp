@@ -67,7 +67,7 @@ export function Button({
       hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
       style={({ pressed }) => [
         {
-          minHeight: size === 'sm' ? 40 : 52,
+          minHeight: size === 'sm' ? 40 : 48,
           paddingHorizontal: size === 'sm' ? spacing.lg : spacing.xl,
           paddingVertical: spacing.sm,
           borderRadius: d.radius.button,

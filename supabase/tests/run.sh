@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds a scratch PostgreSQL DB with Supabase stubs, applies every migration in order (0001..latest), applies the
 # newest one a second time (idempotency), then runs hardening_test.sql (0019, regression on top of the latest
-# schema), round2_test.sql (0020), age_content_test.sql (0021) and directory_test.sql (0023). Exits non-zero on any failure.
+# schema), round2_test.sql (0020), age_content_test.sql (0021), directory_test.sql (0023) and
+# friend_count_test.sql (0024). Exits non-zero on any failure.
 #   usage: supabase/tests/run.sh            (needs a running local PostgreSQL 16; see below)
 # If PostgreSQL is stopped and you are root:  pg_ctlcluster 16 main start
 set -euo pipefail
@@ -39,3 +40,5 @@ echo "== age_content_test.sql"
 "${PSQL[@]}" -f "$HERE/age_content_test.sql"
 echo "== directory_test.sql"
 "${PSQL[@]}" -f "$HERE/directory_test.sql"
+echo "== friend_count_test.sql"
+"${PSQL[@]}" -f "$HERE/friend_count_test.sql"

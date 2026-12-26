@@ -44,8 +44,8 @@ export const spacing = {
   lg: 16,
   xl: 24,
   xxl: 32,
-  /** Horizontal screen padding of the clean layout. */
-  gutter: 20,
+  /** Horizontal screen padding: the same 16 every screen and list row uses, so edges line up. */
+  gutter: 16,
   /** Gap between major page sections. */
   section: 40,
 } as const;
@@ -56,7 +56,12 @@ export const fontSize = {
   md: 16,
   lg: 18,
   xl: 22,
+  /** Page titles (ScreenHeader). */
+  title: 26,
+  /** Detail titles: a post, lobby or tournament at the top of its own screen. */
   xxl: 28,
-  hero: 40,
-  moment: 64,
+  /** Big numbers: match %, level. */
+  hero: 32,
+  /** One-off celebration moments ("DUO FOUND"). */
+  moment: 44,
 } as const;

@@ -32,9 +32,25 @@ or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the s
 `surface.{sunken,base,raised,high}` · `radius.{card:20,button:14,control:14,sheet:24,pill}` ·
 `hairline` · `primaryText` (primary nudged to read as text, 4.5:1) · `primaryTint` ·
 `selected.{bg,fg}` (ink on paper, every theme) · `chip.{bg,fg}` · `track` ·
-`tabBar` and `tabBarVideo` (`bg, border, active, inactive`). `spacing.gutter = 20` is the screen
-side padding. `lang` is always `CLEAN_LANGUAGE`; `personality` keeps the theme's raw legacy value
+`tabBar` and `tabBarVideo` (`bg, border, active, inactive`). `spacing.gutter = 16` is the screen
+side padding, the same as list rows and full-bleed bands use (`spacing.lg`), so edges line up on
+every screen. `lang` is always `CLEAN_LANGUAGE`; `personality` keeps the theme's raw legacy value
 and must not drive structure.
+
+## Type scale (`fontSize`)
+
+Use the named sizes instead of numbers, so every screen stays in step:
+
+| Token | Size | For |
+| --- | --- | --- |
+| `xs` / `sm` / `md` / `lg` | 12 / 14 / 16 / 18 | captions / labels, chips / body / row titles |
+| `xl` | 22 | stat numbers, secondary page titles (`ScreenHeader size="md"`) |
+| `title` | 26 | page titles (`ScreenHeader`), the featured post |
+| `xxl` | 28 | detail titles: a post, lobby, scrim or tournament at the top of its screen |
+| `hero` | 32 | big numbers: match %, `Stat size="lg"` |
+| `moment` | 44 | one-off celebrations ("DUO FOUND") |
+
+Buttons are 48 tall (40 for `size="sm"`).
 
 ## Primitives
 

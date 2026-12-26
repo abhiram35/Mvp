@@ -17,9 +17,11 @@ export interface FriendshipWithProfile {
  * Base hook: all of my friendship rows with the other person's profile,
  * refreshed on realtime changes to `friendships` and after local mutations.
  */
-export function useFriendships(options: { withProfiles?: boolean } = {}) {
+export function useFriendships(options: { withProfiles?: boolean; enabled?: boolean } = {}) {
   const withProfiles = options.withProfiles ?? true;
-  const myId = useUserId();
+  // enabled: false = load nothing and subscribe to nothing (as if signed out).
+  const signedIn = useUserId();
+  const myId = options.enabled === false ? null : signedIn;
   const [items, setItems] = useState<FriendshipWithProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

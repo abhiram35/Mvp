@@ -148,7 +148,7 @@ const useStyles = makeStyles((t) =>
       textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',
     },
     score: { alignItems: 'flex-end', minWidth: 72 },
-    scoreValue: { fontFamily: t.fonts.display, fontSize: 40, lineHeight: 44, color: t.colors.primary },
+    scoreValue: { fontFamily: t.fonts.display, fontSize: fontSize.hero, lineHeight: 36, color: t.colors.primary },
     scoreLabel: {
       color: t.colors.textMuted,
       letterSpacing: t.shape.headingLetterSpacing,

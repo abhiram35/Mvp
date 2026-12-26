@@ -399,7 +399,7 @@ const useStyles = makeStyles((t) =>
     hero: { gap: spacing.md },
     heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     kicker: { fontFamily: t.fonts.bodyBold, fontSize: fontSize.xs, letterSpacing: 1.5, textTransform: 'uppercase', opacity: 0.85 },
-    title: { fontFamily: t.fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: t.shape.headingLetterSpacing, textTransform: t.shape.headingUppercase ? 'uppercase' : 'none' },
+    title: { fontFamily: t.fonts.display, fontSize: fontSize.xxl, lineHeight: 34, letterSpacing: t.shape.headingLetterSpacing, textTransform: t.shape.headingUppercase ? 'uppercase' : 'none' },
     heroStats: { flexDirection: 'row', gap: spacing.md },
     prize: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     champion: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.lg },

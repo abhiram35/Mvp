@@ -4,7 +4,7 @@ import { useContext, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { scriptTextStyle, useLanguage } from '../../lib/i18n';
-import { spacing, useTheme } from '../../theme';
+import { fontSize, spacing, useTheme } from '../../theme';
 import { Text, type IconName } from './base';
 import { Badge } from './decor';
 
@@ -100,14 +100,14 @@ export function ScreenHeader({
   index?: number | string;
   /** Ignored (no accent rule). */
   rule?: boolean;
-  /** 'md' (24) for stacked / secondary screens. */
+  /** 'md' (22) for stacked / secondary screens; 'lg' is 26. */
   size?: 'md' | 'lg';
 }) {
   const t = useTheme();
   const lang = useLanguage();
-  const titleSize = size === 'md' ? 24 : 28;
+  const titleSize = size === 'md' ? fontSize.xl : fontSize.title;
   return (
-    <View style={{ paddingTop: spacing.xl, paddingBottom: spacing.md, gap: spacing.xs }}>
+    <View style={{ paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.xs }}>
       {kicker ? <Text variant="kicker" numberOfLines={1}>{kicker}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
         <Text

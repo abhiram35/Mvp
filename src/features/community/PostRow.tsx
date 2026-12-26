@@ -132,8 +132,8 @@ const useStyles = makeStyles((t) =>
     featuredKicker: { marginBottom: spacing.sm },
     featuredTitle: {
       fontFamily: t.fonts.display,
-      fontSize: 30,
-      lineHeight: displayLineHeight(t, 30) + 2,
+      fontSize: fontSize.title,
+      lineHeight: displayLineHeight(t, fontSize.title) + 2,
       color: t.colors.text,
       letterSpacing: t.shape.headingUppercase ? Math.min(1, t.shape.headingLetterSpacing) : t.shape.headingLetterSpacing,
       textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',

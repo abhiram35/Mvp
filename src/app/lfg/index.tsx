@@ -200,8 +200,8 @@ const useStyles = makeStyles((t) =>
     scrimRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     scrimTitle: {
       fontFamily: t.fonts.display,
-      fontSize: 36,
-      lineHeight: displayLineHeight(t, 36),
+      fontSize: fontSize.xxl,
+      lineHeight: displayLineHeight(t, fontSize.xxl),
       color: t.colors.onPanel,
       letterSpacing: t.shape.headingLetterSpacing,
       textTransform: t.shape.headingUppercase ? 'uppercase' : 'none',

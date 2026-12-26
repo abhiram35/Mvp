@@ -81,13 +81,13 @@ function Reason({ text, index, reduced, playKey }: { text: string; index: number
 export function DuoReveal({
   me,
   match,
-  index,
   total,
+  repeat,
   revealKey,
   gameName,
   onMessage,
   onProfile,
-  onNext,
+  onRescan,
   onBack,
   onSeeAll,
   hidden,
@@ -95,13 +95,16 @@ export function DuoReveal({
 }: {
   me: Profile | null;
   match: SquadmateMatch;
-  index: number;
+  /** Players matching this scan (for "All N"). */
   total: number;
+  /** This player was shown before, because nobody new matches right now. */
+  repeat: boolean;
   revealKey: number;
   gameName: string;
   onMessage: () => void;
   onProfile: () => void;
-  onNext: () => void;
+  /** Not available? Search again; the next reveal is someone I haven't been shown, if anyone matches. */
+  onRescan: () => void;
   onBack: () => void;
   onSeeAll: () => void;
   /** Covered by another view (the "All results" list): hide from screen readers. */
@@ -112,7 +115,7 @@ export function DuoReveal({
   const c = t.colors;
   const s = useStyles();
   const first = useState(() => revealKey)[0];
-  // Flash + "DUO FOUND" pop play once, when the reveal opens; the player card re-animates on Next.
+  // Flash + "DUO FOUND" pop play once, when the reveal opens (every scan opens it afresh).
   const flash = useEntrance(first, { duration: 700, reduced });
   const pop = useEntrance(first, { duration: 560, reduced });
   const card = useEntrance(revealKey, { duration: 480, delay: revealKey === first ? 250 : 0, reduced });
@@ -147,8 +150,14 @@ export function DuoReveal({
             DUO FOUND
           </RNText>
           <Text variant="label">
-            {gameName} · player {index + 1} of {total}
+            {gameName} · {total} {total === 1 ? 'match' : 'matches'}
           </Text>
+          {repeat ? (
+            <View style={[s.repeat, { backgroundColor: c.surfaceRaised }]}>
+              <Ionicons name="time-outline" size={14} color={c.textMuted} />
+              <Text variant="caption">{total === 1 ? 'Seen before: still the only match right now' : "Seen before: you've seen everyone who matches"}</Text>
+            </View>
+          ) : null}
         </Animated.View>
 
         <View style={s.slots}>
@@ -210,7 +219,14 @@ export function DuoReveal({
           <Button title={`Message ${name}`} icon="chatbubble-ellipses" onPress={onMessage} />
           <OpenInDiscordButton url={extractDiscordInvite(match.profile.bio)} subject={name} />
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            {total > 1 ? <Button title="Next player" variant="secondary" icon="arrow-forward" onPress={onNext} style={{ flex: 1 }} /> : null}
+            <Button
+              title="Scan again"
+              variant="secondary"
+              icon="refresh"
+              onPress={onRescan}
+              accessibilityLabel="Scan again for a different player"
+              style={{ flex: 1 }}
+            />
             <Button title={total > 1 ? `All ${total}` : 'Profile'} variant="secondary" onPress={total > 1 ? onSeeAll : onProfile} style={{ flex: 1 }} />
           </View>
           <Button title="Back to lobby" variant="ghost" onPress={onBack} />
@@ -251,6 +267,15 @@ const useStyles = makeStyles((t) =>
       letterSpacing: t.shape.headingLetterSpacing,
     },
     plus: { fontFamily: t.fonts.display, fontSize: 26 },
+    repeat: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 6,
+      borderRadius: t.radius.pill,
+    },
     whyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
     actions: { gap: spacing.sm },
   }),

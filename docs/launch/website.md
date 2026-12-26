@@ -35,4 +35,4 @@ Google Play URLs for now:
 - Account deletion URL (Data safety form): `https://<your-site>/delete-account`
 
 Fill the placeholders in the legal pages first (search for `[` in `site/*.html`, such as
-`[CONTACT EMAIL]` and `[EFFECTIVE DATE]`).
+`v1nqverse@gmail.com` and `[EFFECTIVE DATE]`).

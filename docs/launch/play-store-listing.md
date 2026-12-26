@@ -16,11 +16,11 @@ cannot prove. Play rejects listings with unverifiable claims, emoji spam, ALL CA
 | Free or paid | Free (you cannot change a free app to paid later) |
 | Contains ads | **No** |
 | In-app purchases | **No** |
-| Contact email (public, required) | [CONTACT EMAIL] |
-| Website (optional) | [LEGAL BASE URL] (the hosted `site/` folder) |
+| Contact email (public, required) | v1nqverse@gmail.com |
+| Website (optional) | https://abhiram35.github.io/Mvp (the hosted `site/` folder) |
 | Phone (optional) | leave empty |
-| Privacy policy URL | [LEGAL BASE URL]/privacy.html |
-| Account deletion URL (Data safety) | [LEGAL BASE URL]/delete-account.html |
+| Privacy policy URL | https://abhiram35.github.io/Mvp/privacy.html |
+| Account deletion URL (Data safety) | https://abhiram35.github.io/Mvp/delete-account.html |
 
 ## Short description (≤ 80 characters)
 

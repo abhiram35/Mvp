@@ -17,8 +17,8 @@ and **legal** disclosures are **not** "sharing". So Vinq declares **no data shar
 | Is all of the user data collected by your app encrypted in transit? | **Yes** (HTTPS / WSS to Supabase or the Cloudflare relay, Expo push API, Sentry, Steam, Anthropic). Release builds block cleartext (`NSAllowsArbitraryLoads: false` on iOS; Android targets block cleartext by default) |
 | Which of the following methods of account creation does your app support? | **Username and password** (email + password with a 6-digit email code) and **OAuth** (Discord, Google, Apple) — tick OAuth only if `EXPO_PUBLIC_AUTH_PROVIDERS` is set in the release build |
 | Do you provide a way for users to request that their account and associated data be deleted? | **Yes** |
-| Delete account URL | `[LEGAL BASE URL]/delete-account.html` (must load without signing in) |
-| Do you provide a way for users to request that some or all of their data be deleted without requiring them to delete their account? | **Yes** — edit/clear profile fields, unlink Steam, delete posts, replies, lobbies, clips and comments, or email [CONTACT EMAIL]. (Deleted clips/clip comments are only hidden until account deletion; see README "Gaps". If that is not fixed, answer "Yes" only because email requests are honoured in full) |
+| Delete account URL | `https://abhiram35.github.io/Mvp/delete-account.html` (must load without signing in) |
+| Do you provide a way for users to request that some or all of their data be deleted without requiring them to delete their account? | **Yes** — edit/clear profile fields, unlink Steam, delete posts, replies, lobbies, clips and comments, or email v1nqverse@gmail.com. (Deleted clips/clip comments are only hidden until account deletion; see README "Gaps". If that is not fixed, answer "Yes" only because email requests are honoured in full) |
 | Has your app successfully completed an independent security review (MASA)? | **No** (optional) |
 | Committed to the Play Families Policy? | **No** — Vinq is not designed for children (see the age decision in README) |
 
@@ -98,7 +98,7 @@ config plugin or answer Play's separate "Advertising ID" declaration accordingly
 
 | Declaration | Answer |
 | --- | --- |
-| Privacy policy | `[LEGAL BASE URL]/privacy.html` |
+| Privacy policy | `https://abhiram35.github.io/Mvp/privacy.html` |
 | Ads | **No, my app does not contain ads** |
 | App access | **All or some functionality is restricted** → give reviewers a test account (email + password) that has finished onboarding, plus a note: "Sign-up needs a 6-digit email code; use this ready account." Keep it working during review |
 | Content rating | see [content-rating.md](content-rating.md) |

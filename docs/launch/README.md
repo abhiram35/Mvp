@@ -1,7 +1,7 @@
 # Vinq launch pack (Google Play first, iPhone later)
 
 Everything needed to get Vinq through Google Play review and India's data-protection rules, based on what the code does
-today (migrations `0001`–`0020`, Edge Functions, `src/`, `relay/`). Placeholders look like `[CONTACT EMAIL]`; search for
+today (migrations `0001`–`0020`, Edge Functions, `src/`, `relay/`). Placeholders look like `v1nqverse@gmail.com`; search for
 `[` in these files and in `site/` and fill every one before publishing.
 
 | File | What it is |
@@ -40,7 +40,7 @@ The Data safety answers must include birth month and year.
 
 ### 2. Other decisions
 1. **Legal identity and contact:** the name to publish (Play shows the developer name and, for personal accounts, may show
-   your address), a dedicated contact email (`[CONTACT EMAIL]`), and the **Grievance Officer** (you, by name). Indian IT
+   your address), a dedicated contact email (`v1nqverse@gmail.com`), and the **Grievance Officer** (you, by name). Indian IT
    Rules require intermediaries to publish a Grievance Officer, acknowledge complaints within 24 hours and resolve them within
    15 days.
 2. **Retention periods** for usage events, crash reports, feedback and moderation records (the policy suggests 12 months),
@@ -118,7 +118,7 @@ The Data safety answers must include birth month and year.
 ### A. Accounts (day 1–3)
 - [ ] Google Play Console **personal** developer account (one-time registration fee; identity verification can take a few
       days). Use the name you want shown on the store.
-- [ ] Dedicated email for `[CONTACT EMAIL]` (also used as Grievance Officer contact).
+- [ ] Dedicated email for `v1nqverse@gmail.com` (also used as Grievance Officer contact).
 - [ ] Expo, Supabase, Firebase (push) as in `docs/GO_LIVE.md`. Supabase project region: Tokyo (`ap-northeast-1`) — matches
       the policy; if you ever move it, update section 5–6 of the policy.
 - [ ] Optional: a cheap custom domain for the legal pages and the relay (most stable URLs).

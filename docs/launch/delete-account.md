@@ -1,7 +1,7 @@
 # Delete your Vinq account
 
 This page explains how to delete your account in **Vinq** (Android app `com.abhiram35.vinq`, developer
-[DEVELOPER NAME AS SHOWN ON GOOGLE PLAY]) and your data with it.
+P Abhiram) and your data with it.
 
 ## Option 1: in the app (fastest)
 
@@ -14,7 +14,7 @@ Your account is deleted straight away and you are signed out. This cannot be und
 
 ## Option 2: by email (if you cannot use the app)
 
-Email **[CONTACT EMAIL]** with the subject **"Delete my Vinq account"**.
+Email **v1nqverse@gmail.com** with the subject **"Delete my Vinq account"**.
 
 - Send it from the email address you signed up with. If you signed in with Discord, Google or Apple, send it from the email
   address of that account and include your Vinq **username**.
@@ -48,6 +48,6 @@ Clips are links to YouTube, Twitch or Medal: deleting your Vinq account does not
 - **Unlink Steam:** Me → Steam card → Unlink
 - **Delete a post, clip or comment:** open it and use its menu. Posts and replies are erased; deleted clips and clip
   comments are hidden from everyone at once and erased when you delete your account [OWNER: update if a clean-up job is added]
-- **Anything else:** email [CONTACT EMAIL]
+- **Anything else:** email v1nqverse@gmail.com
 
 More details: [Privacy Policy](privacy.html) · [Terms](terms.html)

@@ -24,6 +24,8 @@
 // no URL containing it is ever logged.
 // Optional: STEAM_ALLOW_EXPO_REDIRECTS=true also accepts exp:// / exps:// redirects (Expo Go dev only).
 // Leave it unset in production: only vinq:// may receive the result.
+// Optional: STEAM_RETURN_PAGE=https://…/steam-return.html (site/steam-return.html) to finish through a
+// "Return to Vinq" button, because Chrome on Android can block a redirect straight to vinq://.
 // SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY are injected by Supabase.
 
 // deno-lint-ignore no-import-prefix -- Supabase's documented style for Edge Functions
@@ -53,6 +55,7 @@ Deno.serve((req: Request) => {
     callbackBase: `${publicBase}/functions/v1/steam-link`,
     realm: new URL(publicBase).origin,
     allowExpoRedirects: Deno.env.get('STEAM_ALLOW_EXPO_REDIRECTS') === 'true',
+    returnPage: Deno.env.get('STEAM_RETURN_PAGE') || undefined,
     getUserId: async (token) => {
       const userClient = createClient(supabaseUrl, anonKey, {
         global: { headers: { Authorization: `Bearer ${token}` } },

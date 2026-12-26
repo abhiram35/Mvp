@@ -9,7 +9,7 @@
 // deno-lint-ignore no-import-prefix -- Supabase's documented style for Edge Functions
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { isAllowedRedirect, publicApiBase } from '../_shared/steam.ts';
-import { handle } from './handler.ts';
+import { handle, viaReturnPage } from './handler.ts';
 
 type Row = Record<string, unknown>;
 
@@ -238,7 +238,7 @@ const USERS: Record<string, string> = {
 const A = USERS['jwt-attacker'];
 const V = USERS['jwt-victim'];
 
-function setup(steam: SteamOpts = {}, allowExpoRedirects = false) {
+function setup(steam: SteamOpts = {}, allowExpoRedirects = false, returnPage?: string) {
   const clock = { now: Date.parse('2026-11-08T12:00:00Z') };
   const db = new FakeDb(clock);
   for (const id of Object.values(USERS)) db.tables.profiles.push({ id });
@@ -253,6 +253,7 @@ function setup(steam: SteamOpts = {}, allowExpoRedirects = false) {
     realm: 'https://ref.supabase.co',
     getUserId: (t: string) => Promise.resolve(USERS[t] ?? null),
     allowExpoRedirects,
+    returnPage,
     now: () => clock.now,
   };
   const post = async (jwt: string | null, body: unknown) => {
@@ -667,4 +668,31 @@ Deno.test('publicApiBase: relay https origin only, else the Supabase URL', () =>
   eq(publicApiBase('http://vinq-relay.x.workers.dev', sb), sb);
   eq(publicApiBase('https://r.dev/path', sb), sb);
   eq(publicApiBase('not a url', sb), sb);
+});
+
+Deno.test('return page: the result goes to the page with the app URL in the fragment, then completes', async () => {
+  const PAGE = 'https://example.github.io/Mvp/steam-return.html';
+  const t = setup({}, false, PAGE);
+  try {
+    const rt = await t.start('jwt-victim');
+    const res = await t.get(callbackUrl(rt, assertion(VICTIM, rt)));
+    eq(res.status, 302, 'redirects');
+    const loc = String(res.location);
+    ok(loc.startsWith(`${PAGE}#to=`), `goes to the page: ${loc}`);
+    ok(!loc.slice(0, loc.indexOf('#')).includes('code'), 'code is not in the part sent to the page server');
+    const app = new URL(decodeURIComponent(loc.slice(loc.indexOf('#to=') + 4)).replace(/^vinq:\/\//, 'https://app/'));
+    eq(app.pathname, '/steam-linked', 'app route');
+    eq(app.searchParams.get('steam'), 'verified', 'verified');
+    const done = await t.post('jwt-victim', { action: 'complete', code: app.searchParams.get('code') });
+    eq(done.status, 200, 'complete');
+  } finally {
+    t.done();
+  }
+});
+
+Deno.test('viaReturnPage: only a plain https page is used, else the app URL directly', () => {
+  eq(viaReturnPage(undefined, 'vinq://x?a=1'), 'vinq://x?a=1', 'unset');
+  eq(viaReturnPage('http://insecure.example/p', 'vinq://x'), 'vinq://x', 'http refused');
+  eq(viaReturnPage('https://a.example/p?x=1', 'vinq://x'), 'vinq://x', 'query refused');
+  eq(viaReturnPage('https://a.example/p.html', 'vinq://x?a=1&b=2'), 'https://a.example/p.html#to=vinq%3A%2F%2Fx%3Fa%3D1%26b%3D2', 'used');
 });

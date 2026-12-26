@@ -3,13 +3,14 @@ import { ActivityIndicator, Pressable, Text as RNText, View, type PressableProps
 import { scriptTextStyle, useLanguage } from '../../lib/i18n';
 import { contrast, mixHex, spacing, useDesign, useTheme } from '../../theme';
 import type { IconName } from './base';
+import { useSurfaceLevel } from './surface';
 
 // ── Button ──────────────────────────────────────────────────────────────────
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
 /**
  * primary – the one accent button: theme primary fill, onPrimary text, 14px radius, 52px tall,
  *           full width of its parent unless `style` says otherwise
- * secondary – the raised surface (use `onCard` when the button sits on a Card)
+ * secondary – the raised surface; one tone higher inside a Card (automatic, or force it with `onCard`)
  * outline – same as secondary (kept for old call sites; there are no borders any more)
  * ghost – text only; danger – filled danger
  */
@@ -49,7 +50,10 @@ export function Button({
   const dangerFg = contrast('#FFFFFF', c.danger) >= 4.5 ? '#FFFFFF' : '#111111';
   const fg =
     variant === 'primary' ? c.onPrimary : variant === 'danger' ? dangerFg : variant === 'secondary' || variant === 'outline' ? c.text : d.primaryText;
-  const tonal = onCard ? d.surface.high : d.surface.raised;
+  // On a Card the raised tone would vanish, so step up one tone (automatic inside <Card>; `onCard` forces it).
+  const level = useSurfaceLevel();
+  const tonal =
+    level === 'high' ? mixHex(d.surface.high, c.text, 0.1) : onCard || level === 'raised' ? d.surface.high : d.surface.raised;
   const fontPx = size === 'sm' ? 14 : 16;
   return (
     <Pressable

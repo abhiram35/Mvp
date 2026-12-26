@@ -13,11 +13,11 @@ const ASPECT = 460 / 215;
  * Game artwork as a small wide capsule. Falls back to the game's emoji when there is
  * no artwork or it fails to load.
  */
-export function GameLogo({ game, height = 28 }: { game: Game | undefined; height?: number }) {
+export function GameLogo({ game, height = 28, radius }: { game: Game | undefined; height?: number; radius?: number }) {
   const s = useStyles();
   const url = gameArtUrl(game);
   const [failed, setFailed] = useState<string | null>(null);
-  const box = { height, width: Math.round(height * ASPECT) };
+  const box = { height, width: Math.round(height * ASPECT), ...(radius !== undefined ? { borderRadius: radius } : null) };
 
   if (!url || failed === url) {
     return (

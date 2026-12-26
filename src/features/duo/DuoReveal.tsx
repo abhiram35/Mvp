@@ -5,6 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Avatar, Button, Text } from '../../components/ui';
 import { OpenInDiscordButton } from '../party/DiscordButton';
 import { extractDiscordInvite } from '../party/discord';
+import type { SquadInviteState } from '../party/useSquadInvites';
 import { TrustStrip } from '../reputation/TrustStrip';
 import type { Profile, SquadmateMatch } from '../../lib/types';
 import { makeStyles, spacing, useTheme } from '../../theme';
@@ -86,6 +87,8 @@ export function DuoReveal({
   revealKey,
   gameName,
   onMessage,
+  onSquadUp,
+  squad,
   onProfile,
   onRescan,
   onBack,
@@ -102,6 +105,9 @@ export function DuoReveal({
   revealKey: number;
   gameName: string;
   onMessage: () => void;
+  /** Invite them to my party. */
+  onSquadUp: () => void;
+  squad?: SquadInviteState;
   onProfile: () => void;
   /** Not available? Search again; the next reveal is someone I haven't been shown, if anyone matches. */
   onRescan: () => void;
@@ -216,7 +222,26 @@ export function DuoReveal({
         </View>
 
         <View style={s.actions}>
-          <Button title={`Message ${name}`} icon="chatbubble-ellipses" onPress={onMessage} />
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <Button
+              title="Message"
+              icon="chatbubble-ellipses-outline"
+              variant="secondary"
+              onPress={onMessage}
+              accessibilityLabel={`Message ${name}`}
+              style={{ flex: 1 }}
+            />
+            <Button
+              title={squad === 'sent' ? 'Invited' : t.words.squadUp}
+              icon={squad === 'sent' ? 'checkmark' : 'flash'}
+              variant={squad === 'sent' ? 'secondary' : 'primary'}
+              loading={squad === 'sending'}
+              disabled={squad === 'sent'}
+              onPress={onSquadUp}
+              accessibilityLabel={squad === 'sent' ? `Invited ${name} to your party` : `${t.words.squadUp} with ${name}: invite them to your party`}
+              style={{ flex: 1 }}
+            />
+          </View>
           <OpenInDiscordButton url={extractDiscordInvite(match.profile.bio)} subject={name} />
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <Button

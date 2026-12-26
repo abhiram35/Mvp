@@ -104,9 +104,10 @@ function RootNavigator() {
         {/* LFG board ("Lobbies"), moved out of the tab bar, opened from the Play hub (Compete) */}
         {/* The board has its own editorial header (with a back link), so no stack header: avoids a doubled title. */}
         <Stack.Screen name="lfg/index" options={{ title: t.words.lobbies, headerShown: false }} />
-        {/* Chats, moved out of the tab bar — opened from the Play hub / Clips headers */}
-        {/* Own header with a "‹ Lobby" back link (like the LFG board), so no stack header. */}
-        <Stack.Screen name="chats" options={{ title: 'Chats', headerShown: false }} />
+        {/* Messages (Instagram-style inbox): opened from the paper-plane button on Clips and Me → Messages. */}
+        {/* Own top bar (back, title, new message), so no stack header. */}
+        <Stack.Screen name="chats" options={{ title: 'Messages', headerShown: false }} />
+        <Stack.Screen name="messages/new" options={{ title: 'New message' }} />
         {/* Clips (owned by the Clips engineer; screens may override these options) */}
         <Stack.Screen name="clips/[id]" options={{ title: 'Clip' }} />
         {/* LFG agent */}

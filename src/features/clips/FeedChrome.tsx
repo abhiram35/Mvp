@@ -8,17 +8,38 @@ import { useT } from '../../lib/i18n';
 import { spacing, useTheme } from '../../theme';
 import { ON_MEDIA, ON_MEDIA_MUTED, TEXT_SHADOW } from './ClipMedia';
 
-/** 44pt square icon button (post, search). */
-export function TopIconButton({ icon, label, onPress, testID }: { icon: 'add' | 'search'; label: string; onPress: () => void; testID?: string }) {
+/** 44pt square icon button (post, search, messages), with an optional unread count. */
+export function TopIconButton({
+  icon,
+  label,
+  onPress,
+  testID,
+  badge,
+}: {
+  icon: 'add' | 'search' | 'paper-plane-outline';
+  label: string;
+  onPress: () => void;
+  testID?: string;
+  badge?: number;
+}) {
+  const t = useTheme();
+  const count = badge && badge > 0 ? badge : 0;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={count > 0 ? `${label}, ${count} unread` : label}
       testID={testID}
       style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: 'rgba(255,255,255,0.12)' }]}
     >
       <Ionicons name={icon} size={icon === 'add' ? 26 : 22} color={ON_MEDIA} />
+      {count > 0 ? (
+        <View style={[styles.badge, { backgroundColor: t.colors.danger }]} pointerEvents="none">
+          <RNText style={[styles.badgeText, { fontFamily: t.fonts.bodyBold }]} maxFontSizeMultiplier={1.2}>
+            {count > 9 ? '9+' : count}
+          </RNText>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -103,6 +124,18 @@ export function FeedMessage({
 
 const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    position: 'absolute',
+    top: 4,
+    right: 2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: '#fff', fontSize: 11, lineHeight: 14 },
   feedTitle: { color: ON_MEDIA, fontSize: 20, ...TEXT_SHADOW },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
   title: { color: ON_MEDIA, fontSize: 22, textAlign: 'center', marginTop: spacing.lg },

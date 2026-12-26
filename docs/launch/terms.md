@@ -98,8 +98,10 @@ anyone you do not want to hear from. Blocked players cannot message you or send 
 
 ## 7. Third-party services
 
-Vinq links to and works with services we do not control: YouTube, Twitch, Medal, Discord, Steam, Google and Apple. Your use
+Vinq links to and works with services we do not control: YouTube, Twitch, Medal, Discord, Steam, Riot Games, Google and Apple. Your use
 of them is governed by their own terms and privacy policies. We are not responsible for their content or availability.
+
+Vinq isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Steam and Counter-Strike are trademarks or registered trademarks of Valve Corporation.
 
 ## 8. Ending your account
 

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>VALORANT on Vinq · Planned feature</title>
+<meta name="description" content="How VALORANT players will link their Riot account to Vinq with Riot Sign On and show their own stats on their profile. Planned feature, pending Riot approval.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Saira Condensed";src:url(fonts/saira-condensed-800.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"Saira";src:url(fonts/saira-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Saira";src:url(fonts/saira-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:dark;--bg:#1A1C1A;--surface:#232622;--raised:#2D312B;--line:#3A3E35;--text:#E9E4D4;--muted:#B5AF9C;--accent:#D9A23A;--on-accent:#141614;--ok:#8FBF5A;--bad:#E8655A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Saira",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.display{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{font-size:28px;text-decoration:none;letter-spacing:.06em;text-transform:uppercase}
+.back{color:var(--muted);text-decoration:none;font-weight:600;font-size:15px}
+.hero{padding:56px 0 24px}
+.tag{display:inline-block;padding:5px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:14px;font-weight:600}
+h1{font-size:clamp(40px,6vw,64px);margin:16px 0 12px}
+.lede{color:var(--muted);max-width:40em;font-size:18px;margin:0}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:40px 0}
+@media (max-width:900px){.flow{grid-template-columns:1fr;max-width:340px;margin:0 auto}}
+.step h2{font-size:24px;margin:16px 0 6px}
+.step p{color:var(--muted);margin:0;font-size:16px}
+.num{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);align-items:center;justify-content:center;font-weight:800;font-family:"Saira Condensed",sans-serif;margin-right:8px}
+.phone{border-radius:32px;background:var(--bg);border:1px solid var(--line);box-shadow:0 24px 50px -24px rgba(0,0,0,.6);padding:22px 16px;min-height:440px;font-size:14px}
+.ph-title{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:22px;margin:0 0 12px}
+.card{background:var(--surface);border-radius:18px;padding:16px;margin-bottom:12px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-weight:600;margin-top:12px}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:var(--raised);color:var(--text)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kicker{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.stat b{display:block;font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:26px;line-height:1.1}
+.match{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.w{color:var(--ok);font-weight:600}.l{color:var(--bad);font-weight:600}
+.check{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px;color:var(--muted)}
+.check i{flex:none;width:16px;height:16px;border-radius:50%;background:var(--ok);margin-top:3px}
+.rules{padding:16px 0 56px}
+.rules h2{font-size:34px;margin:0 0 16px}
+.rules ul{margin:0;padding-left:20px;color:var(--muted);max-width:46em}
+.rules li{margin:6px 0}
+.rules strong{color:var(--text)}
+footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--muted);font-size:14px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:12px}
+footer nav a{text-decoration:none}
+footer p{margin:0;font-size:13px;line-height:1.5;max-width:70em}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand display" href="index.html">Vinq</a>
+    <a class="back" href="index.html">Back to home</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="tag">Planned feature · pending Riot Games approval</span>
+    <h1 class="display">VALORANT on Vinq</h1>
+    <p class="lede">Vinq helps players find teammates who fit. VALORANT players will be able to link their Riot account with Riot Sign On and show their <em>own</em> stats on their Vinq profile. Nothing is shown for anyone who hasn't linked their account.</p>
+  </section>
+
+  <section class="flow" aria-label="How linking will work">
+    <div class="step">
+      <div class="phone" role="img" aria-label="Vinq profile with a card offering to link a Riot account">
+        <p class="ph-title">Me</p>
+        <div class="card">
+          <div class="kicker">Linked accounts</div>
+          <div class="row" style="margin-top:8px"><span>Steam</span><span class="muted small">Linked</span></div>
+          <div class="row" style="margin-top:8px"><span>Riot account</span><span class="muted small">Not linked</span></div>
+          <div class="btn primary">Sign in with Riot</div>
+          <p class="muted small" style="margin:10px 0 0">You sign in on Riot's own page. Vinq never sees your Riot password.</p>
+        </div>
+      </div>
+      <h2 class="display"><span class="num">1</span>Player chooses to link</h2>
+      <p>Linking is optional and starts from the player's own profile.</p>
+    </div>
+
+    <div class="step">
+      <div class="phone" role="img" aria-label="Consent screen explaining what linking shares">
+        <p class="ph-title">Link your Riot account</p>
+        <div class="card">
+          <div class="check"><i></i><span>Your Riot ID and VALORANT stats will show on your Vinq profile.</span></div>
+          <div class="check"><i></i><span>Only you, your friends and your squadmates can see them.</span></div>
+          <div class="check"><i></i><span>Unlink any time in Me → Linked accounts. Your Riot data is deleted from Vinq.</span></div>
+          <div class="btn primary">Continue to Riot</div>
+          <div class="btn ghost">Not now</div>
+        </div>
+      </div>
+      <h2 class="display"><span class="num">2</span>Clear opt-in</h2>
+      <p>The player sees what will be shared and with whom, then signs in with Riot Sign On (RSO).</p>
+    </div>
+
+    <div class="step">
+      <div class="phone" role="img" aria-label="Profile showing the player's own VALORANT stats">
+        <p class="ph-title">VALORANT</p>
+        <div class="card">
+          <div class="row"><strong>spid3y#IND</strong><span class="muted small">Verified with Riot</span></div>
+          <div class="grid">
+            <div class="stat"><b>Diamond 2</b><span class="kicker">Current rank</span></div>
+            <div class="stat"><b>1.18</b><span class="kicker">K/D · last 20</span></div>
+            <div class="stat"><b>27%</b><span class="kicker">Headshots</span></div>
+            <div class="stat"><b>55%</b><span class="kicker">Win rate</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="kicker" style="margin-bottom:4px">Recent matches</div>
+          <div class="match"><span>Competitive</span><span class="w">Win 13–9</span><span>21 / 14 / 6</span></div>
+          <div class="match"><span>Competitive</span><span class="l">Loss 10–13</span><span>17 / 16 / 4</span></div>
+          <div class="match"><span>Unrated</span><span class="w">Win 13–7</span><span>19 / 11 / 8</span></div>
+        </div>
+      </div>
+      <h2 class="display"><span class="num">3</span>Own stats on their card</h2>
+      <p>Stats from the player's own matches help them find teammates at their level. Sample data shown.</p>
+    </div>
+  </section>
+
+  <section class="rules" aria-labelledby="rules-h">
+    <h2 class="display" id="rules-h">How Vinq will use Riot data</h2>
+    <ul>
+      <li><strong>Opt-in only:</strong> stats appear only for players who link their own Riot account through Riot Sign On.</li>
+      <li><strong>Your own stats:</strong> no lookups of other players, no scouting before or during matches.</li>
+      <li><strong>No ranking tools:</strong> no MMR or ELO estimates, no live in-game advice, nothing that changes how the game is played.</li>
+      <li><strong>Private by default:</strong> visible only to the player, their friends and squadmates, like the rest of a Vinq player card.</li>
+      <li><strong>Deleted on request:</strong> unlinking or deleting a Vinq account removes the stored Riot data.</li>
+      <li><strong>Kept safe:</strong> the Riot API key stays on Vinq's servers and is never shipped in the app.</li>
+      <li><strong>Free:</strong> Vinq is free for players. No betting or gambling features.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="Legal">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms &amp; Community Rules</a>
+      <a href="delete-account.html">Delete your account</a>
+    </nav>
+    <p>Vinq isn&#39;t endorsed by Riot Games and doesn&#39;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Steam and Counter-Strike are trademarks or registered trademarks of Valve Corporation.</p>
+  </div>
+</footer>
+</body>
+</html>

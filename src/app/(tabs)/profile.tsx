@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { Button, EmptyState, ErrorState, LoadingState, Screen, ScreenHeader, SectionHeader } from '../../components/ui';
+import { Button, EmptyState, ErrorState, LoadingState, Screen, ScreenHeader, SectionHeader, Text } from '../../components/ui';
 import { unregisterPush } from '../../features/notifications/push';
 import { BannedBanner } from '../../features/moderation/BannedBanner';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
@@ -19,6 +19,7 @@ import { showCommunityGuidelines } from '../../features/safety/guidelines';
 import { errorMessage, supabase } from '../../lib/supabase';
 import { useAuth, useUserId } from '../../providers/AuthProvider';
 import { makeStyles, spacing, useTheme } from '../../theme';
+import { RIOT_NOTICE, VALVE_NOTICE } from '../../lib/legalNotices';
 
 export default function MyProfileScreen() {
   const t = useTheme();
@@ -170,6 +171,10 @@ export default function MyProfileScreen() {
         <ActionRow icon="log-out-outline" label={signingOut ? 'Signing out…' : 'Sign out'} disabled={signingOut} onPress={confirmSignOut} />
         <ActionRow icon="trash-outline" label={deleting ? 'Deleting…' : 'Delete account'} danger disabled={deleting} onPress={confirmDelete} last />
       </View>
+
+      <Text variant="caption" style={{ marginTop: spacing.xl, marginBottom: spacing.lg }}>
+        {RIOT_NOTICE} {VALVE_NOTICE}
+      </Text>
     </Screen>
   );
 }

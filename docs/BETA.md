@@ -1,0 +1,97 @@
+# Vinq Android beta
+
+How to build a real, installable Vinq app (no Expo Go) and get it to testers.
+
+| You want to… | Use |
+| --- | --- |
+| Give testers an app to install directly | **Android build → preview** (APK) |
+| Upload to Google Play closed testing | **Android build → production** (AAB) |
+| Ship a JS fix to phones that already have the app | **Android update** |
+
+Builds run on Expo's cloud build service (EAS) and are started from GitHub → **Actions**.
+Expo creates and keeps the app's signing key on the first build; it never passes through
+GitHub or this repository.
+
+## One-time setup
+
+### 1. Expo account and token
+
+1. Create a free account at https://expo.dev.
+2. Account settings → **Access tokens** → **Create token**.
+3. GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**:
+   name `EXPO_TOKEN`, value = the token. Never paste it in chat or commit it.
+
+### 2. EAS project ID (recommended)
+
+Create a project named `vinq` on expo.dev and put its ID in `app.json`:
+
+```json
+"owner": "<your Expo username>",
+"extra": { "eas": { "projectId": "<project id>" } },
+"updates": { "url": "https://u.expo.dev/<project id>", ... }
+```
+
+If you skip this, the first **Android build** run links the project by itself, but
+**Android update** needs the ID in `app.json`.
+
+### 3. Server address and key
+
+| Secret | Value |
+| --- | --- |
+| `VINQ_API_URL` | The Cloudflare relay URL from `relay/README.md`, e.g. `https://vinq-api.<name>.workers.dev`. Needed because Jio, Airtel and ACT block `supabase.co`. |
+| `SUPABASE_ANON_KEY` | Supabase → Project Settings → API Keys → the **anon / publishable** key. Never the `service_role` or `sb_secret_` key. |
+| `SUPABASE_URL` | Already used by other workflows. Only used for a build when `VINQ_API_URL` is missing and you tick "Build without the India relay". |
+| `EXPO_PUBLIC_SENTRY_DSN` (optional) | Sentry DSN for crash reports. |
+
+Optional repository **variable** (not secret) `EXPO_PUBLIC_AUTH_PROVIDERS`, e.g. `discord,google`,
+only after those providers are set up in Supabase.
+
+### 4. Server side, once
+
+- Apply the pending database migrations (`0020_round2`, `0021_age_and_content`). The new
+  build's age step and safety settings need them.
+- Supabase → Authentication → URL Configuration: add exactly `vinq://auth/callback`.
+- Set the Edge Function secret `VINQ_PUBLIC_API_URL` to the relay URL and redeploy
+  `steam-link`, so Steam linking works through the relay.
+
+## Build and share the beta APK
+
+1. GitHub → **Actions → Android build → Run workflow**, profile **preview**.
+2. The run's summary links to the build on expo.dev. It takes about 10–30 minutes, and
+   Expo emails you when it's done.
+3. On the build page, use **Install** (QR code or link) or download the `.apk`. Share that
+   link with testers.
+4. Testers open the link on their Android phone and allow "Install unknown apps" for their
+   browser when asked. Later builds install over the old one and keep the sign-in.
+
+## Google Play closed testing
+
+1. Run **Android build** with profile **production** and download the `.aab`.
+2. In Play Console: create the app (package `com.abhiram35.vinq`), then
+   Testing → **Closed testing** → create a track and upload the `.aab`.
+3. Fill the store listing, Data safety and content rating from `docs/launch/`. Privacy policy:
+   https://abhiram35.github.io/Mvp/privacy.html, account deletion:
+   https://abhiram35.github.io/Mvp/delete-account.html
+4. Add at least 12 testers' Gmail addresses and keep the test running for 14 days before
+   applying for production access.
+
+## Quick fixes without a new build
+
+GitHub → **Actions → Android update**, pick the channel (`preview` for APK testers,
+`production` for Play builds) and describe the change. Phones pick it up the next time the
+app opens. Only JavaScript changes travel this way; a new native module, permission or
+app version needs a new **Android build**.
+
+## Push notifications (later)
+
+Remote push on Android needs Firebase Cloud Messaging. Until it's set up, the in-app
+notification inbox still works and the app skips push quietly. To turn it on: create a
+Firebase project, add an Android app `com.abhiram35.vinq`, add its `google-services.json`
+as `android.googleServicesFile` in `app.json`, and upload an FCM V1 service-account key
+in expo.dev → project → Credentials. Then make a new build.
+
+## What the build asks for on the phone
+
+Internet, notifications, vibration, and access to the photo you pick for your profile
+picture. Camera, microphone, "display over other apps" and storage writing are
+blocked in `app.json` because Vinq doesn't use them.

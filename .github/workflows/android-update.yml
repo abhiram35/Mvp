@@ -1,0 +1,68 @@
+# Sends a JavaScript-only update (screens, text, fixes) to phones that already
+# have a Vinq build, without a new install. Native changes (new modules,
+# permissions, app.json native settings, a new app version) still need
+# "Android build". Run from GitHub → Actions → "Android update".
+name: Android update
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Which builds get the update'
+        type: choice
+        options: [preview, production]
+        default: preview
+      message:
+        description: 'What changed (shown on expo.dev)'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-update-${{ inputs.channel }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check secrets
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first (see docs/BETA.md)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Require a linked EAS project
+        run: |
+          if ! node -e "process.exit(require('./app.json').expo?.updates?.url ? 0 : 1)"; then
+            echo "::error::app.json has no updates.url yet. Add the EAS project ID first (docs/BETA.md, step 2)."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Publish the update
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          eas update --channel "$CHANNEL" --environment "$CHANNEL" --platform android \
+            --message "$MESSAGE" --non-interactive

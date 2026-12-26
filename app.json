@@ -25,7 +25,13 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.abhiram35.vinq",
-      "allowBackup": false
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -35,7 +41,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Vinq needs access to your photos so you can set a profile picture."
+          "photosPermission": "Vinq needs access to your photos so you can set a profile picture.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       "expo-font",

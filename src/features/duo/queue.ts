@@ -8,9 +8,7 @@ export type QueuePhase = 'idle' | 'searching' | 'found' | 'empty' | 'error';
 
 export interface QueueState {
   phase: QueuePhase;
-  /** Index of the player shown in the reveal (wraps around the results). */
-  index: number;
-  /** Bumped on every reveal / next so the player card re-animates. */
+  /** Bumped on every reveal so the player card re-animates. */
   revealKey: number;
   error: string | null;
 }
@@ -19,28 +17,25 @@ export type QueueAction =
   | { type: 'queue' }
   | { type: 'results'; count: number }
   | { type: 'error'; message: string }
-  | { type: 'next'; count: number }
   | { type: 'cancel' }
   | { type: 'back' };
 
-export const initialQueue: QueueState = { phase: 'idle', index: 0, revealKey: 0, error: null };
+export const initialQueue: QueueState = { phase: 'idle', revealKey: 0, error: null };
 
 export function queueReducer(state: QueueState, action: QueueAction): QueueState {
   switch (action.type) {
     case 'queue':
-      return { ...state, phase: 'searching', index: 0, error: null };
+      // Also from the reveal: "Scan again" searches afresh for someone new.
+      return { ...state, phase: 'searching', error: null };
     case 'results':
       // A late result after Cancel / Back is ignored.
       if (state.phase !== 'searching') return state;
       return action.count > 0
-        ? { ...state, phase: 'found', index: 0, revealKey: state.revealKey + 1 }
+        ? { ...state, phase: 'found', revealKey: state.revealKey + 1 }
         : { ...state, phase: 'empty' };
     case 'error':
       if (state.phase !== 'searching') return state;
       return { ...state, phase: 'error', error: action.message };
-    case 'next':
-      if (state.phase !== 'found' || action.count <= 0) return state;
-      return { ...state, index: (state.index + 1) % action.count, revealKey: state.revealKey + 1 };
     case 'cancel':
     case 'back':
       return { ...state, phase: 'idle', error: null };

@@ -10,6 +10,8 @@ import { useReducedMotion } from './motion';
 import { initialQueue, queueReducer, STYLE_STOPS, styleStopIndex } from './queue';
 import { QueueButton } from './QueueButton';
 import { RadarSearch } from './RadarSearch';
+import { rotateMatches } from './rotation';
+import { readSeen, recordSeen } from './seen';
 import { StyleSlider } from './StyleSlider';
 import { playersLabel, usePlayerCount } from './api';
 import { gameArtUrl, isSquadable } from '../games/art';
@@ -62,6 +64,10 @@ export function DuoFinder({
   const [language, setLanguage] = useState<string | null>(null);
   const [playStyle, setPlayStyle] = useState<PlayStyle | null>(null);
   const [results, setResults] = useState<SquadmateMatch[]>([]);
+  /** This scan's players in reveal order: ones I haven't been shown first (see rotation.ts). */
+  const [order, setOrder] = useState<SquadmateMatch[]>([]);
+  /** The revealed player was shown before: nobody new matches right now. */
+  const [repeat, setRepeat] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [queue, dispatch] = useReducer(queueReducer, initialQueue);
   const reqId = useRef(0);
@@ -110,8 +116,9 @@ export function DuoFinder({
     [profile?.languages, T],
   );
 
-  const visible = useMemo(() => results.filter((m) => !blockedIds.has(m.profile.id) && m.profile.id !== myId), [results, blockedIds, myId]);
-  const current = queue.phase === 'found' ? visible[queue.index % Math.max(1, visible.length)] : undefined;
+  const shownOk = useCallback((m: SquadmateMatch) => !blockedIds.has(m.profile.id) && m.profile.id !== myId, [blockedIds, myId]);
+  const visible = useMemo(() => results.filter(shownOk), [results, shownOk]);
+  const current = queue.phase === 'found' ? order.find(shownOk) : undefined;
 
   const runSearch = async () => {
     if (!gameId) return;
@@ -127,11 +134,17 @@ export function DuoFinder({
     };
     try {
       const rows = await findSquadmates({ gameId, region, language, playStyle });
+      const seen = myId ? await readSeen(myId, gameId) : [];
       await wait();
       if (id !== reqId.current) return;
+      // Someone I haven't been shown comes first; a player repeats only once I've seen everyone.
+      const ordered = rotateMatches(rows.filter(shownOk), seen);
+      const first = ordered[0];
       setResults(rows);
-      const count = rows.filter((m) => !blockedIds.has(m.profile.id) && m.profile.id !== myId).length;
-      dispatch({ type: 'results', count });
+      setOrder(ordered);
+      setRepeat(!!first && seen.includes(first.profile.id));
+      if (first && myId) void recordSeen(myId, gameId, first.profile.id);
+      dispatch({ type: 'results', count: ordered.length });
     } catch (e) {
       await wait();
       if (id !== reqId.current) return;
@@ -245,13 +258,13 @@ export function DuoFinder({
           <DuoReveal
             me={profile ?? null}
             match={current}
-            index={queue.index % visible.length}
             total={visible.length}
+            repeat={repeat}
             revealKey={queue.revealKey}
             gameName={gameName}
             onMessage={() => void openDm(current.profile.id)}
             onProfile={() => openProfile(current.profile.id)}
-            onNext={() => dispatch({ type: 'next', count: visible.length })}
+            onRescan={() => void runSearch()}
             onBack={() => leave('back')}
             onSeeAll={() => setShowAll(true)}
             hidden={showAll}

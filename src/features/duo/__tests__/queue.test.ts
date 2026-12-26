@@ -4,10 +4,17 @@ import { formatQueueTime, initialQueue, matchReasons, queueReducer, STYLE_STOPS,
 const searching: QueueState = { ...initialQueue, phase: 'searching' };
 
 describe('queueReducer', () => {
-  it('queues from idle and resets the index', () => {
-    const s = queueReducer({ ...initialQueue, index: 3 }, { type: 'queue' });
-    expect(s.phase).toBe('searching');
-    expect(s.index).toBe(0);
+  it('queues from idle', () => {
+    expect(queueReducer(initialQueue, { type: 'queue' }).phase).toBe('searching');
+  });
+
+  it('scans again from the reveal, and the next result re-animates the card', () => {
+    const found = queueReducer(searching, { type: 'results', count: 3 });
+    const again = queueReducer(found, { type: 'queue' });
+    expect(again.phase).toBe('searching');
+    const next = queueReducer(again, { type: 'results', count: 3 });
+    expect(next.phase).toBe('found');
+    expect(next.revealKey).toBe(found.revealKey + 1);
   });
 
   it('goes to found with results and bumps the reveal key', () => {
@@ -30,19 +37,6 @@ describe('queueReducer', () => {
     expect(cancelled.phase).toBe('idle');
     expect(queueReducer(cancelled, { type: 'results', count: 2 })).toBe(cancelled);
     expect(queueReducer(cancelled, { type: 'error', message: 'x' })).toBe(cancelled);
-  });
-
-  it('cycles through players with next and wraps', () => {
-    let s = queueReducer(searching, { type: 'results', count: 2 });
-    s = queueReducer(s, { type: 'next', count: 2 });
-    expect(s.index).toBe(1);
-    s = queueReducer(s, { type: 'next', count: 2 });
-    expect(s.index).toBe(0);
-    expect(s.revealKey).toBe(initialQueue.revealKey + 3);
-  });
-
-  it('ignores next outside the reveal', () => {
-    expect(queueReducer(initialQueue, { type: 'next', count: 3 })).toBe(initialQueue);
   });
 
   it('back returns to idle and clears the error', () => {

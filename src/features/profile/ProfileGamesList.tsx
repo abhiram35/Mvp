@@ -45,6 +45,9 @@ export function ProfileGamesList({
   return (
     <View>
       <SectionHeader index={1} kicker="Loadout" title="Games" style={{ marginTop: 0 }} />
+      {own && games.length > 0 ? (
+        <Text variant="label" style={s.hint}>Tap the play button next to a game to show friends what you&apos;re playing.</Text>
+      ) : null}
       {games.length === 0 ? (
         <Text muted>No games added yet.</Text>
       ) : (
@@ -54,9 +57,10 @@ export function ProfileGamesList({
               {GAME_CATEGORY_LABELS[group.category]}
             </Text>
             <View style={s.list}>
-              {group.rows.map(({ pg, game }) => (
+              {group.rows.map(({ pg, game }, i) => (
                 <GameRow
                   key={pg.game_id}
+                  first={i === 0}
                   pg={pg}
                   game={game}
                   inGameId={gameIds[pg.game_id]}
@@ -76,11 +80,13 @@ export function ProfileGamesList({
 function PlayingToggle({
   profileId,
   gameId,
+  name,
   playing,
   onChanged,
 }: {
   profileId: string;
   gameId: string;
+  name: string;
   playing: boolean;
   onChanged?: () => void;
 }) {
@@ -104,34 +110,28 @@ function PlayingToggle({
     <Pressable
       onPress={() => void toggle()}
       disabled={busy}
+      hitSlop={6}
       accessibilityRole="button"
-      accessibilityLabel={playing ? 'Playing now. Tap to stop showing this.' : 'Tap to show as playing this now'}
-      style={({ pressed }) => [
-        s.badge,
-        { minHeight: 44, justifyContent: 'center' },
-        playing && { borderColor: t.colors.accent },
-        pressed && !busy && { opacity: 0.7 },
-      ]}
+      accessibilityState={{ selected: playing, busy }}
+      accessibilityLabel={playing ? `Playing ${name} now. Tap to stop showing this.` : `Show ${name} as playing now`}
+      style={({ pressed }) => [playing ? [s.pill, s.pillPlaying] : s.iconBtn, pressed && !busy && { opacity: 0.7 }]}
     >
       {busy ? (
         <ActivityIndicator size="small" color={t.colors.accent} />
-      ) : (
+      ) : playing ? (
         <>
-          <Ionicons
-            name={playing ? 'radio-button-on' : 'play-circle-outline'}
-            size={14}
-            color={playing ? t.colors.accent : t.colors.textMuted}
-          />
-          <Text variant="caption" style={{ marginLeft: 4, color: playing ? t.colors.accent : t.colors.textMuted }}>
-            {playing ? 'Playing now' : 'Set as playing'}
-          </Text>
+          <View style={s.dot} />
+          <Text variant="caption" style={s.pillText}>Playing</Text>
         </>
+      ) : (
+        <Ionicons name="play" size={16} color={t.colors.textMuted} style={{ marginLeft: 2 }} />
       )}
     </Pressable>
   );
 }
 
 function GameRow({
+  first,
   pg,
   game,
   inGameId,
@@ -139,6 +139,7 @@ function GameRow({
   profileId,
   onChanged,
 }: {
+  first?: boolean;
   pg: ProfileGame;
   game: Game | undefined;
   inGameId?: string;
@@ -178,10 +179,11 @@ function GameRow({
   const interactive = own || !!inGameId;
 
   return (
-    <View style={s.row} accessible={!interactive} accessibilityLabel={a11y}>
-      <GameLogo game={game} height={30} />
+    <View style={[s.row, !first && s.rowDivider]} accessible={!interactive} accessibilityLabel={a11y}>
+      <GameLogo game={game} height={36} radius={8} />
       <View style={s.text}>
-        <Text variant="heading" style={s.name} numberOfLines={1}>{name}</Text>
+        <Text variant="strong" style={s.name} numberOfLines={1}>{name}</Text>
+        {details ? <Text variant="label" numberOfLines={1} style={s.details}>{details}</Text> : null}
         {inGameId ? (
           <Pressable
             onPress={() => void copy()}
@@ -207,38 +209,38 @@ function GameRow({
             ) : null}
           </Pressable>
         ) : null}
-        {details ? <Text variant="label" numberOfLines={1} style={s.details}>{details}</Text> : null}
       </View>
       {own && profileId ? (
-        <PlayingToggle profileId={profileId} gameId={pg.game_id} playing={pg.play_status === 'playing'} onChanged={onChanged} />
+        <PlayingToggle
+          profileId={profileId}
+          gameId={pg.game_id}
+          name={name}
+          playing={pg.play_status === 'playing'}
+          onChanged={onChanged}
+        />
       ) : status ? (
-        <View style={[s.badge, pg.play_status === 'playing' && s.badgePlaying]}>
-          <Text variant="caption" style={{ color: pg.play_status === 'playing' ? t.colors.text : t.colors.textMuted, fontFamily: t.fonts.bodyBold }}>
-            {status}
-          </Text>
+        <View style={[s.pill, pg.play_status === 'playing' && s.pillPlaying]}>
+          {pg.play_status === 'playing' ? <View style={s.dot} /> : null}
+          <Text variant="caption" style={s.pillText}>{status}</Text>
         </View>
       ) : null}
     </View>
   );
 }
 
-const useStyles = makeStyles((t) =>
-  StyleSheet.create({
-    group: { marginBottom: spacing.md },
-    groupLabel: { marginBottom: spacing.xs, color: t.colors.textMuted, fontFamily: t.fonts.bodyBold, letterSpacing: 1.4, textTransform: 'uppercase' },
-    list: {},
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.md,
-      minHeight: 56,
-      paddingHorizontal: spacing.xs,
-      paddingVertical: spacing.xs,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: designTokens(t).hairline,
-    },
+const useStyles = makeStyles((t) => {
+  const d = designTokens(t);
+  return StyleSheet.create({
+    hint: { marginTop: -spacing.xs, marginBottom: spacing.md },
+    group: { marginBottom: spacing.lg },
+    groupLabel: { marginBottom: spacing.sm, color: t.colors.textMuted, fontFamily: t.fonts.bodyBold, letterSpacing: 1.4, textTransform: 'uppercase' },
+    // Each group sits on one soft surface; rows are split by inset hairlines instead of boxes.
+    list: { backgroundColor: d.surface.raised, borderRadius: d.radius.card, paddingHorizontal: spacing.md },
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingVertical: spacing.sm },
+    rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: d.hairline },
     text: { flexShrink: 1, flexGrow: 1 },
     name: { flexShrink: 1 },
+    details: { marginTop: 1 },
     // ≥44pt tall tap target; negative margin keeps the row visually compact.
     idRow: {
       flexDirection: 'row',
@@ -249,19 +251,31 @@ const useStyles = makeStyles((t) =>
       marginVertical: -8,
       paddingRight: spacing.sm,
       alignSelf: 'flex-start',
-      borderRadius: t.radius.sm,
+      borderRadius: d.radius.control,
     },
-    details: { marginTop: 2, color: t.colors.textMuted },
-    badge: {
+    // Not playing: a small round play button (36pt + 6pt hit slop on each side).
+    iconBtn: {
+      marginLeft: 'auto',
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: d.surface.high,
+    },
+    pill: {
       flexDirection: 'row',
       alignItems: 'center',
+      gap: 6,
       marginLeft: 'auto',
-      backgroundColor: designTokens(t).chip.bg,
-      borderRadius: t.radius.sm,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 6,
+      minHeight: 32,
+      paddingHorizontal: 12,
+      borderRadius: d.radius.pill,
+      backgroundColor: d.surface.high,
     },
-    // "Playing now": accent-tinted fill with the plain text colour (always readable).
-    badgePlaying: { backgroundColor: mixHex(t.colors.bg, t.colors.accent, t.dark ? 0.28 : 0.22) },
-  }),
-);
+    // "Playing": accent-tinted pill with the plain text colour (always readable) and an accent dot.
+    pillPlaying: { backgroundColor: mixHex(t.colors.surface, t.colors.accent, t.dark ? 0.24 : 0.18) },
+    pillText: { color: t.colors.text, fontFamily: t.fonts.bodyBold },
+    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.colors.accent },
+  });
+});

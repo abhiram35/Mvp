@@ -9,6 +9,10 @@ Code: `src/theme/design.ts` (tokens), `src/components/ui/*` (primitives). Read t
 
 ## Rules
 
+**What a built-in theme changes:** colours and fonts only. Shapes are shared: soft corners
+(`radius` sm 8 / md 12 / lg 16 / pill), round avatars and dots, sentence-case headings, no cut corners
+or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the same on every theme.
+
 1. **Calm surfaces.** Screen background, plus ONE raised surface (`surface.raised`): cards have a
    20px radius, no border, no shadow, 16px padding (20 with `roomy`). Hairline dividers only
    between list rows. Custom themes may round their cards through their shape (clamped 12-24).
@@ -42,7 +46,7 @@ and must not drive structure.
 | `SectionHeader` | optional kicker, plain title, optional "See all" text button. `index`/`rule` ignored |
 | `ListRow` | divided row; `highlight` = bold title + small accent dot |
 | `Card` | raised surface, radius 20. `variant="hero"` = flat dark panel. `accent`/`cut`/`backdrop` ignored |
-| `Button` | primary = accent fill, 52px, radius 14; `secondary`/`outline` = raised surface (`onCard` for use on a Card); `ghost`; `danger` |
+| `Button` | primary = accent fill, 52px, radius 14; `secondary`/`outline` = raised surface, one tone higher inside a `Card` (automatic through `SurfaceContext`; `onCard` forces it); `ghost`; `danger` |
 | `Chip` | pill on the raised surface; selected = ink on paper, bold |
 | `SegmentedControl` | default `underline` (selected = bold ink + 2px accent underline); `pill` = raised track with ink thumb. Extras: `fit` (hug labels, centred), `tone="onMedia"` (light ink, no hairline, for a switcher over video) |
 | `Dot`, `Badge`, `Kicker`, `GlyphTile` (round), `Avatar` (circle), `Divider` | small pieces |

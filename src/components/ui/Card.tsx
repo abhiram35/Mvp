@@ -1,6 +1,7 @@
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { ReactNode } from 'react';
 import { spacing, useDesign, useTheme } from '../../theme';
+import { SurfaceContext, type SurfaceLevel } from './surface';
 
 // ── Card ────────────────────────────────────────────────────────────────────
 /**
@@ -57,11 +58,13 @@ export function Card({
     padding: pad,
     overflow: 'hidden',
   };
+  // Tells secondary buttons (and other tonal controls) inside which tone they sit on.
+  const level: SurfaceLevel = kind === 'tonal' ? 'raised' : kind === 'outline' ? 'high' : 'base';
   const inner = (
-    <>
+    <SurfaceContext.Provider value={level}>
       {media ? <View style={{ marginHorizontal: -pad, marginTop: -pad, marginBottom: spacing.md }}>{media}</View> : null}
       {children}
-    </>
+    </SurfaceContext.Provider>
   );
   if (onPress) {
     return (

@@ -99,6 +99,14 @@ describe('matchReasons', () => {
     expect(r).toEqual(['Both play Valorant', 'Speaks English & Hindi', 'Same region: Europe', 'Gold · Duelist']);
   });
 
+  it('explains matches with my duo preferences (mic, play times, style)', () => {
+    const r = matchReasons(
+      match({ profile: { region: 'india_south', has_mic: true, play_times: ['evening', 'morning'], play_style: 'competitive' } as never }),
+      { gameName: 'Valorant', me: { has_mic: true, play_times: ['morning', 'evening', 'late_night'], play_style: 'competitive' } },
+    );
+    expect(r).toEqual(['Both play Valorant', 'Both on mic', 'Both play mornings & evenings', 'Both play to win']);
+  });
+
   it('skips region when it differs', () => {
     const r = matchReasons(match({ profile: { region: 'europe', has_mic: true } }), { gameName: 'CS2', myRegion: 'north_america' });
     expect(r).toEqual(['Both play CS2', 'Has a mic']);

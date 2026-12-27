@@ -125,8 +125,15 @@ export function PrefsFields({
   onChange: (patch: Partial<PrefsValues>) => void;
   errors: FieldErrors;
 }) {
+  const t = useTheme();
   return (
     <View>
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+        <Ionicons name="sparkles-outline" size={16} color={t.colors.textMuted} style={{ marginTop: 2 }} />
+        <Text variant="caption" muted style={{ flex: 1 }}>
+          Languages, play style, mic and play times are used to match you with duos who fit. They aren&apos;t shown on your profile.
+        </Text>
+      </View>
       <Section label="Region" error={errors.region}>
         <ChipRow>
           {(Object.keys(REGION_LABELS) as Region[]).map((r) => (

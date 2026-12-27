@@ -1,7 +1,7 @@
 // Pure logic for the Duo "matchmaking lobby": the queue state machine, the play-style
 // slider stops, match reasons and small colour helpers. No React here, so it is unit-tested.
 
-import { REGION_LABELS, type PlayStyle, type Region, type SquadmateMatch } from '../../lib/types';
+import { PLAY_TIME_LABELS, REGION_LABELS, type PlayStyle, type PlayTime, type Region, type SquadmateMatch } from '../../lib/types';
 
 // ── Queue state machine ─────────────────────────────────────────────────────
 export type QueuePhase = 'idle' | 'searching' | 'found' | 'empty' | 'error';
@@ -67,17 +67,38 @@ export function formatQueueTime(seconds: number): string {
 export interface ReasonContext {
   gameName: string;
   myRegion?: Region | null;
+  /** My own duo preferences (they aren't shown on profiles; they explain matches here). */
+  me?: { play_style?: PlayStyle | null; has_mic?: boolean | null; play_times?: readonly PlayTime[] | null } | null;
 }
 
-/** Up to four short, true reasons why this player was matched (shown under the match ring). */
+const TIME_WORDS: Record<PlayTime, string> = { morning: 'mornings', afternoon: 'afternoons', evening: 'evenings', late_night: 'late nights' };
+
+/** "Both play evenings" / "Both play mornings & evenings" from the overlap, in day order. */
+export function sharedPlayTimes(a: readonly PlayTime[] | null | undefined, b: readonly PlayTime[] | null | undefined): PlayTime[] {
+  const mine = new Set(a ?? []);
+  return (Object.keys(PLAY_TIME_LABELS) as PlayTime[]).filter((t) => mine.has(t) && (b ?? []).includes(t));
+}
+
+/**
+ * Up to four short, true reasons why this player was matched (shown under the match ring).
+ * These are the same signals find_squadmates scores on: languages, mic, play times, style,
+ * region, then rank and reputation.
+ */
 export function matchReasons(match: SquadmateMatch, ctx: ReasonContext): string[] {
   const out: string[] = [`Both play ${ctx.gameName}`];
   const p = match.profile;
+  const me = ctx.me ?? null;
   if (match.shared_languages.length > 0) out.push(`Speaks ${match.shared_languages.slice(0, 2).join(' & ')}`);
+  if (p.has_mic && me?.has_mic) out.push('Both on mic');
+  const times = sharedPlayTimes(me?.play_times, p.play_times);
+  if (times.length > 0) out.push(`Both play ${times.slice(0, 2).map((t) => TIME_WORDS[t]).join(' & ')}`);
+  if (me?.play_style && p.play_style && me.play_style !== 'both' && p.play_style === me.play_style) {
+    out.push(me.play_style === 'competitive' ? 'Both play to win' : 'Both here for fun');
+  }
   if (ctx.myRegion && p.region === ctx.myRegion) out.push(`Same region: ${REGION_LABELS[p.region] ?? p.region}`);
   const rank = [match.game.rank, match.game.role].filter(Boolean).join(' · ');
   if (rank) out.push(rank);
-  if (p.has_mic) out.push('Has a mic');
+  if (p.has_mic && !me?.has_mic) out.push('Has a mic');
   if (match.reputation && match.reputation.level > 1) out.push(`Rep level ${match.reputation.level}`);
   return out.slice(0, 4);
 }

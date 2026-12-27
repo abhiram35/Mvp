@@ -114,7 +114,7 @@ export default function EditProfileScreen() {
       <Text variant="heading" style={styles.section}>Gamer tag</Text>
       <IdentityFields values={values} onChange={patch} errors={errors} usernameStatus={usernameStatus} />
       <Divider />
-      <Text variant="heading" style={styles.section}>How you play</Text>
+      <Text variant="heading" style={styles.section}>Duo matching</Text>
       <PrefsFields values={values} onChange={patch} errors={errors} />
       <Divider />
       <Text variant="heading" style={styles.section}>Games</Text>

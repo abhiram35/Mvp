@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, displayLineHeight, LiveDot, Stat, Text } from '../../components/ui';
-import { PLAY_STYLE_LABELS, PLAY_TIME_LABELS, REGION_LABELS, type Game, type Profile } from '../../lib/types';
+import { REGION_LABELS, type Game, type Profile } from '../../lib/types';
 import { useFriendCount } from '../friends/count';
 import { TrustStrip } from '../reputation/TrustStrip';
 import { usePlayerStats } from '../reputation/api';
@@ -22,7 +22,7 @@ function memberSince(iso: string): string | null {
 /**
  * The player card, flat on the background (no panel band, no boxes): avatar, name, @username and
  * region, what they're playing; the trust line; numbers (games, friends, followers, level) with a thin
- * XP line; actions; bio; preferences as one line of text; praise; when they joined.
+ * XP line; actions; bio; praise; when they joined. (Duo preferences aren't shown: they power matching.)
  * Expects to sit in a padded Screen.
  */
 export function ProfileHeader({
@@ -60,12 +60,6 @@ export function ProfileHeader({
   const level = stats?.level ?? null;
   const need = Math.max(1, stats?.xp_for_next ?? 50);
   const into = Math.max(0, Math.min(need, stats?.xp_into_level ?? 0));
-  const prefs = [
-    PLAY_STYLE_LABELS[profile.play_style],
-    profile.has_mic ? 'Mic on' : 'No mic',
-    ...profile.languages,
-    ...profile.play_times.map((pt) => PLAY_TIME_LABELS[pt]),
-  ].filter(Boolean);
 
   const friendsStat =
     friends !== null ? (
@@ -147,11 +141,7 @@ export function ProfileHeader({
 
       {profile.bio ? <Text style={s.bio}>{clean(profile.bio)}</Text> : null}
 
-      {prefs.length > 0 ? (
-        <Text variant="label" style={s.prefs}>
-          {prefs.join('  ·  ')}
-        </Text>
-      ) : null}
+      {/* Play style, mic, languages and play times aren't shown here: they power duo matching. */}
 
       <ReputationDetails stats={stats} hideLine />
 
@@ -179,7 +169,6 @@ const useStyles = makeStyles((t) =>
     xpFill: { height: 3, borderRadius: 2 },
     actions: { marginTop: spacing.lg },
     bio: { marginTop: spacing.lg },
-    prefs: { marginTop: spacing.sm },
     since: { marginTop: spacing.sm },
   }),
 );

@@ -38,6 +38,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withAllowBackupReplace",
       [
         "expo-image-picker",
         {

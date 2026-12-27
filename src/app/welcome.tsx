@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Screen, ScreenHeader, Text } from '../components/ui';
 import { fetchCommunityPostsPage } from '../features/community/posts';
-import { PostRow } from '../features/community/PostRow';
+import { FeedPost } from '../features/community/FeedPost';
 import { useFriendships } from '../features/friends/hooks';
 import { SuggestedFriends } from '../features/friends/SuggestedFriends';
 import { useFriendSuggestions } from '../features/friends/suggestions';
@@ -13,6 +13,7 @@ import { useGames } from '../features/games/useGames';
 import { markWelcomeSeen } from '../features/onboarding/welcome';
 import { PlayNowSection } from '../features/playnow/PlayNowSection';
 import type { CommunityPostSummary, Friendship } from '../lib/types';
+import { useNow } from '../lib/hooks';
 import { useAuth } from '../providers/AuthProvider';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../theme';
 
@@ -22,6 +23,7 @@ export default function WelcomeScreen() {
   const { session, profile } = useAuth();
   const myId = session?.user.id ?? null;
   const { byId } = useGames();
+  const now = useNow(60_000);
   const { items, loading, error, reload } = useFriendships();
   const suggestions = useFriendSuggestions(myId);
   const [posts, setPosts] = useState<CommunityPostSummary[]>([]);
@@ -83,12 +85,7 @@ export default function WelcomeScreen() {
             Join the conversation
           </Text>
           {posts.map((p) => (
-            <PostRow
-              key={p.post.id}
-              item={p}
-              game={p.post.game_id ? byId(p.post.game_id) : undefined}
-              onPress={() => router.push({ pathname: '/community/[id]', params: { id: p.post.id } })}
-            />
+            <FeedPost key={p.post.id} item={p} game={p.post.game_id ? byId(p.post.game_id) : undefined} now={now} />
           ))}
         </>
       ) : null}

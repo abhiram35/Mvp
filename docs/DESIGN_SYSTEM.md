@@ -32,6 +32,11 @@ or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the s
    - controls that aren't used every visit hide behind an icon (Community search). Filters come
      from the content: tapping a post's type or game filters the feed, shown as "Showing X ✕".
    - no cards inside cards, no dark header bands.
+   - **Community feed posts** follow Instagram's home feed (`FeedPost`): header (avatar, name, game ·
+     time, type label for questions and events), full-width photos (`PostCarousel`: swipe, dots,
+     "2/3", double tap = GG) or a large title for text posts, a tournament strip with Join, the
+     actions row (GG, reply, share; "Answer" on questions), the GG count, a caption, and "View all
+     replies". The "On now" avatar row (`OnNowRow`) sits on top like stories.
 6. **Smooth by default.** Avatars and post images use `expo-image` (cached, decoded at display
    size); uploads are shrunk first (`src/lib/images.ts`: avatars 512px, post images 1600px).
    Tabs and stacked screens use `freezeOnBlur`, so hidden screens don't re-render. Long lists set

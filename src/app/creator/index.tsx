@@ -5,10 +5,10 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
 import { Button, EmptyState, ErrorState, ListRow, LoadingState, Screen, SectionHeader, SegmentedControl, Stat, Text } from '../../components/ui';
 import { setHideFollowerCount, useCreatorStats, useFollowSummary } from '../../features/creator/api';
-import { barHeights, changeLabel, shortDay, STAT_PERIODS, type StatPeriod, type TopClip } from '../../features/creator/logic';
+import { changeLabel, STAT_PERIODS, type StatPeriod, type TopClip } from '../../features/creator/logic';
+import { ViewsChart } from '../../features/creator/ViewsChart';
 import { formatCount, thumbnailFor } from '../../features/clips/logic';
 import { clipFileUrl } from '../../features/clips/upload';
 import { SwitchRow } from '../../features/notifications/PrefsParts';
@@ -18,59 +18,11 @@ import { useUserId } from '../../providers/AuthProvider';
 import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
 
 const PERIOD_OPTIONS = STAT_PERIODS.map((p) => ({ value: String(p.value) as '7' | '30' | '90', label: p.label }));
-const CHART_HEIGHT = 96;
 
 function clipThumb(c: TopClip): string | null {
   if (c.platform === 'upload' && c.thumb) return clipFileUrl(c.thumb);
   return thumbnailFor({ platform: c.platform as never, video_id: c.video_id });
 }
-
-/** Daily views as thin bars (one per day). */
-function ViewsChart({ daily }: { daily: { day: string; views: number }[] }) {
-  const t = useTheme();
-  const [width, setWidth] = useState(0);
-  const heights = barHeights(daily);
-  const n = Math.max(1, heights.length);
-  const gap = n > 40 ? 1 : 3;
-  const bar = width > 0 ? Math.max(1, (width - gap * (n - 1)) / n) : 0;
-  const total = daily.reduce((sum, d) => sum + d.views, 0);
-  return (
-    <View
-      onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
-      accessible
-      accessibilityLabel={`Views per day: ${total} in ${daily.length} days`}
-    >
-      <Svg width="100%" height={CHART_HEIGHT}>
-        {width > 0
-          ? heights.map((h, i) => {
-              const barH = h > 0 ? Math.max(3, h * CHART_HEIGHT) : 2;
-              return (
-                <Rect
-                  key={daily[i].day}
-                  x={i * (bar + gap)}
-                  y={CHART_HEIGHT - barH}
-                  width={bar}
-                  height={barH}
-                  rx={Math.min(2, bar / 2)}
-                  fill={h > 0 ? t.colors.primary : designTokens(t).track}
-                />
-              );
-            })
-          : null}
-      </Svg>
-      {daily.length > 1 ? (
-        <View style={chartStyles.axis}>
-          <Text variant="caption" muted>{shortDay(daily[0].day)}</Text>
-          <Text variant="caption" muted>Today</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-const chartStyles = StyleSheet.create({
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
-});
 
 export default function CreatorStatsScreen() {
   const s = useStyles();
@@ -125,6 +77,10 @@ export default function CreatorStatsScreen() {
           fit
           accessibilityLabel="Period"
         />
+        <View style={s.privacy}>
+          <Ionicons name="lock-closed" size={13} color={t.colors.textMuted} />
+          <Text variant="caption" muted>Only you can see these numbers, including views on your clips.</Text>
+        </View>
 
         {stats.clips === 0 ? (
           <EmptyState
@@ -220,6 +176,7 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
     content: { paddingHorizontal: spacing.gutter, paddingTop: spacing.md, paddingBottom: spacing.xxl, gap: spacing.md },
     dim: { opacity: 0.5 },
+    privacy: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     hero: { marginTop: spacing.md, marginBottom: spacing.sm, gap: 2 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.lg, rowGap: spacing.lg },
     cell: { width: '50%', gap: 2, paddingRight: spacing.md },

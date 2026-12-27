@@ -4,13 +4,15 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
 import { Button, EmptyState, ErrorState, LoadingState, Screen, SectionHeader } from '../../components/ui';
+import { useProfileClips } from '../../features/clips/ProfileClips';
+import { coverGameId } from '../../features/profile/cover';
+import { ProfileCover } from '../../features/profile/ProfileCover';
+import { ProfileSections } from '../../features/profile/ProfileSections';
 import { ActionRow } from '../../features/profile/ActionRow';
 import { FollowButton } from '../../features/creator/FollowButton';
 import { useFollowSummary } from '../../features/creator/api';
 import { FriendButton } from '../../features/friends/FriendButton';
 import { useGames } from '../../features/games/useGames';
-import { ProfileGamesList } from '../../features/profile/ProfileGamesList';
-import { SteamCard } from '../../features/steam/SteamCard';
 import { ProfileHeader } from '../../features/profile/ProfileHeader';
 import { mainRankLabel } from '../../features/reputation/trust';
 import { useProfile } from '../../features/profile/useProfile';
@@ -35,6 +37,7 @@ export default function UserProfileScreen() {
   const [busy, setBusy] = useState(false);
   const [messaging, setMessaging] = useState(false);
   const { summary: follow, set: setFollow } = useFollowSummary(id && id !== me ? id : undefined);
+  const clips = useProfileClips(id && id !== me ? id : undefined, false);
 
   if (id && id === me) return <Redirect href="/profile" />;
 
@@ -153,6 +156,7 @@ export default function UserProfileScreen() {
   return (
     <Screen scroll edges={['bottom']}>
       {header}
+      <ProfileCover game={byId(coverGameId(games))} />
       <ProfileHeader
         profile={profile}
         gamesCount={games.length}
@@ -179,11 +183,8 @@ export default function UserProfileScreen() {
         )}
       </ProfileHeader>
 
-      <View style={styles.section}>
-        <ProfileGamesList games={games} gameIds={gameIds} />
-        <SteamCard account={steam} profileId={id} />
-      </View>
-
+      <ProfileSections own={false} profileId={id} clips={clips} games={games} gameIds={gameIds} steam={steam} />
+      <View style={{ height: spacing.xl }} />
       <SectionHeader index={2} kicker="Keep it clean" title="Safety" />
       <View>
         <ActionRow icon="flag-outline" label="Report player" onPress={() => openReport('profile', id)} />
@@ -197,6 +198,5 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
     actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    section: { marginTop: spacing.xl },
   }),
 );

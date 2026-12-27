@@ -25,18 +25,27 @@ App: `src/features/creator/`, screens `src/app/creator/index.tsx` (stats) and
 - The app calls `record_clip_view(clip)` after a clip has been on screen for 3 seconds (feed and
   single clip; not your own; once per app session).
 - The server counts one view per player per clip per UTC day (`clip_views`), never the author's own
-  or a blocked player's, and at most 1000 counted views per player per day. `clips.view_count` is
-  the running total; day rows older than 120 days are tidied up now and then.
-- Clips show "1.2k views" in their meta line once they have any.
+  or a blocked player's, and at most 1000 counted views per player per day. Day rows older than 120
+  days are tidied up now and then.
+- **Views are private to the creator (0042).** Running totals live in `clip_view_totals`, readable
+  only by the clip's author (RLS); `clips.view_count` stays 0 and is no longer written. Your own
+  clips show "1.2k views" on their page and on your profile grid; everyone else sees GGs.
 
 ## Creator stats (`get_creator_stats(p_days)`, 7 / 30 / 90)
 My clips, views, GGs, comments and shares (sent in chats by others) in total and for the period,
 followers and new followers, views per day (oldest first), and my top 3 clips by views in the
 period (ties by total views). Blocked players' activity is left out of the period numbers.
 
-Where it shows: **Me** → "Creator stats" row (views this week) and a Followers number in the
-profile stats; other players' profiles show Followers and a **Follow / Follow back / Following**
-button next to Add friend.
+Where it shows: **Me** → a "Creator stats · Only you" card (this week's views, GGs and new
+followers with a small chart) that opens the full screen; it never appears on anyone else's profile
+and the RPC only ever returns your own numbers. Other players' profiles show Followers and a
+**Follow / Follow back / Following** button next to Add friend.
+
+## Profile layout
+Cover (the main game's art, faded into the background) → header → Creator stats card (own only) →
+**Clips** grid (3 columns, first 6, "Show all") → dropdowns: **Games** (art stack preview),
+**Steam** (account avatar + game count), **Statistics** (Counter-Strike K/D and headshots from
+Steam). Components: `ProfileCover`, `ProfileSections`, `DropdownSection`, `ProfileClipsGrid`.
 
 ## Kept low-key on purpose
 No creator leaderboard and no follower ranking (clout-chasing breeds toxicity); counts can be

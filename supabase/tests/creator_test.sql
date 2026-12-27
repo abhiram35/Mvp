@@ -1,4 +1,4 @@
--- Tests for 0039_clip_shares.sql and 0040_creator.sql. Own fixtures: ids …16NN.
+-- Tests for 0039_clip_shares.sql, 0040_creator.sql and 0042_private_views.sql. Own fixtures: ids …16NN.
 
 \ir helpers.sql
 
@@ -117,13 +117,22 @@ begin
   perform t.check('a blocked player''s view doesn''t count', not t.val(t.u(6), format('select public.record_clip_view(%L)', t.clip(1)))::boolean);
   perform t.exec(t.u(3), format('select public.record_clip_view(%L)', t.clip(1)));
   perform t.exec(t.u(3), format('select public.record_clip_view(%L)', t.clip(2)));
-  perform t.check('view_count follows', (select view_count from public.clips where id = t.clip(1)) = 2
-    and (select view_count from public.clips where id = t.clip(2)) = 1);
+  -- 0042: totals live in clip_view_totals (author only); clips.view_count stays 0 for everyone.
+  perform t.check('view totals follow', (select views from public.clip_view_totals where clip_id = t.clip(1)) = 2
+    and (select views from public.clip_view_totals where clip_id = t.clip(2)) = 1);
+  perform t.check('clips.view_count is no longer public', (select max(view_count) from public.clips) = 0);
+  perform t.check('the author reads their totals',
+    t.val(t.u(1), format('select views from public.clip_view_totals where clip_id = %L', t.clip(1)))::int = 2);
+  perform t.check('nobody else can',
+    t.val(t.u(2), 'select count(*) from public.clip_view_totals')::int = 0
+    and t.val(t.u(3), format('select count(*) from public.clip_view_totals where clip_id = %L', t.clip(1)))::int = 0);
+  perform t.expect_fail('players can''t write totals', t.u(1),
+    format('update public.clip_view_totals set views = 999 where clip_id = %L', t.clip(1)), '42501');
   -- yesterday's view of clip 2 (still in the 7-day window) and an old one (outside it)
   insert into public.clip_views (clip_id, viewer_id, day) values
     (t.clip(2), t.u(4)::uuid, (now() at time zone 'utc')::date - 1),
     (t.clip(2), t.u(2)::uuid, (now() at time zone 'utc')::date - 10);
-  update public.clips set view_count = view_count + 2 where id = t.clip(2);
+  update public.clip_view_totals set views = views + 2 where clip_id = t.clip(2);
   perform t.expect_fail('players can''t read view rows', t.u(1), 'select count(*) from public.clip_views', '42501');
 end $$;
 

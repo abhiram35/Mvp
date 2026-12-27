@@ -78,7 +78,10 @@ export function ProfileHeader({
   return (
     <View style={s.wrap}>
       <View style={s.top}>
-        <Avatar uri={profile.avatar_url} name={profile.display_name} size={76} highlight={own} />
+        {/* A ring in the background colour lifts the avatar off the cover art. */}
+        <View style={[s.ring, { backgroundColor: t.colors.bg }]}>
+          <Avatar uri={profile.avatar_url} name={profile.display_name} size={84} highlight={own} />
+        </View>
         <View style={s.names}>
           <Text variant="display" style={s.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
             {profile.display_name}
@@ -164,7 +167,8 @@ export function ProfileHeader({
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
     wrap: { paddingTop: spacing.lg, paddingBottom: spacing.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: designTokens(t).hairline },
-    top: { flexDirection: 'row', alignItems: 'center' },
+    top: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
+    ring: { padding: 3, borderRadius: 999 },
     names: { marginLeft: spacing.lg, flex: 1, gap: 2 },
     name: { fontSize: fontSize.xxl, lineHeight: displayLineHeight(t, fontSize.xxl), color: t.colors.text },
     playing: { marginTop: spacing.xs },

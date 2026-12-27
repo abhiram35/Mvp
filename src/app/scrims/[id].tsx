@@ -4,7 +4,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
-import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, Text, TextField } from '../../components/ui';
+import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SelectField, Text, TextField } from '../../components/ui';
+import { serverLabel, serverOptions } from '../../features/scrims/servers';
 import { safeOpenUrl } from '../../lib/links';
 import { useGames } from '../../features/games/useGames';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
@@ -25,6 +26,7 @@ import {
   fetchTeam,
   fetchTeamStats,
   respondChallenge,
+  setScrimServer,
   reportScrimResult,
   requestScrim,
   resolveScrimDispute,
@@ -256,7 +258,9 @@ export default function ScrimRoomScreen() {
           <Text style={[s.heroMeta, { color: t.colors.onPanel, textAlign: 'center' }]}>
             {formatScrimTime(scrim.scheduled_at, now)} · {startsIn(scrim.scheduled_at, now)}
           </Text>
-          <Text style={[s.heroSub, { color: t.colors.onPanel }]}>{[FORMAT_LABELS[scrim.format], areaLabel(scrim.region), ranks].join(' · ')}</Text>
+          <Text style={[s.heroSub, { color: t.colors.onPanel }]}>
+            {[FORMAT_LABELS[scrim.format], scrim.server ? `${serverLabel(scrim.server)} server` : `${areaLabel(scrim.region)} · server not set`, ranks].join(' · ')}
+          </Text>
           {notesText ? <Text style={[s.heroSub, { color: t.colors.onPanel }]}>“{notesText}”</Text> : null}
           {notesInvite ? (
             <View style={{ alignItems: 'center' }}>
@@ -278,6 +282,18 @@ export default function ScrimRoomScreen() {
             <Text style={[s.heroSub, { color: t.colors.onPanel }]}>Streamed scrim · link appears here when it goes live</Text>
           ) : null}
         </Card>
+
+        {/* ── Server (host captain, before the start; 0038) ──────────── */}
+        {isHostCaptain && (scrim.status === 'open' || scrim.status === 'booked') && !hasStarted(scrim, now) && serverOptions(scrim.game_id).length > 0 ? (
+          <SelectField
+            label="Server"
+            options={serverOptions(scrim.game_id, scrim.host?.region)}
+            value={scrim.server ?? null}
+            allLabel="Not decided yet"
+            onChange={(v) => void run('server', () => setScrimServer(scrim.id, v), "Couldn't change the server")}
+            hint={scrim.status === 'booked' ? 'The other team is told when you change it.' : undefined}
+          />
+        ) : null}
 
         {/* ── Streaming opt-in (host, open, before any request) ──────── */}
         {scrim.status === 'open' && isHostCaptain && status !== 'expired' ? (

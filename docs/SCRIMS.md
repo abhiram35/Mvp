@@ -137,6 +137,36 @@ tournaments) and `get_scrim_ladder` (region filter) compare areas. The board and
 region filter; team and tournament forms pick the area from a dropdown (`SelectField`). Client
 helpers: `areaLabel`, `sameArea`, `regionForArea` in `src/features/scrims/logic.ts`.
 
+## Game servers (migration 0038_scrim_servers.sql)
+
+Scrims are matched by **where the match is played**, not by country. Indian VALORANT teams can play
+on Mumbai or Singapore with manageable ping, for example.
+
+- `gg_game_servers(game)` (internal) lists the servers a game's scrims can use, mirrored in
+  `src/features/scrims/servers.ts`:
+  - VALORANT: Mumbai, Singapore, Hong Kong, Tokyo, Sydney (Riot's Asia-Pacific servers), Bahrain.
+  - CS2: Mumbai, Chennai, Singapore, Dubai, Hong Kong, Tokyo, Sydney, Frankfurt.
+
+  Riot's own list doesn't include Manila, so it's not offered. Add it to both lists if it appears
+  in the in-game server picker.
+- `scrims.server` is where the scrim is played (null = not set yet). `set_scrim_server(p_scrim_id,
+  p_server)` is for the host captain, before the start. On a booked scrim it tells the other team
+  ("SOWL changed the server to Singapore").
+- `teams.servers` holds the servers the team can play on, in the captain's order (at most 8).
+  `set_team_servers(p_team_id, p_servers)` is for the captain. New teams start with their area's
+  usual servers (India: Mumbai + Singapore, CS2 also Chennai). `change_team_game` keeps only the
+  servers the new game also has.
+- The app:
+  - Post a scrim / Challenge has a **Server** dropdown, defaulting to the team's first server.
+  - The scrim card says "Singapore server".
+  - The host can change the server on the scrim page.
+  - Edit team has **Servers we can play on** (multi-select).
+  - The team page says "Plays on Mumbai · Singapore".
+  - The board's **Server** filter defaults to "My team's servers", which also shows scrims
+    without a server yet. You can pick one server, or Any server.
+- Ping hints ("Lowest ping from India", "Playable from India", "High ping from India") are words,
+  not numbers, because ping depends on the city and ISP.
+
 ## Not in Phase 1
 
 Brackets/tournaments (Phase 2), paid entry (Phase 3: needs registration with India's Online

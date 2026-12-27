@@ -3,7 +3,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
-import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SegmentedControl, Text } from '../../components/ui';
+import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SegmentedControl, SelectField, Text } from '../../components/ui';
+import { fitsServers, gameServers, serverLabel, serversLine } from '../../features/scrims/servers';
 import { useGames } from '../../features/games/useGames';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { fetchFeaturedScrims, fetchIncomingChallenges, fetchMyInvites, fetchMyScrims, fetchMyTeams, fetchOpenScrims, requestScrim, useLoader } from '../../features/scrims/api';
@@ -63,6 +64,30 @@ export default function ScrimBoardScreen() {
   const myTeamIds = useMemo(() => new Set(myTeams.map((m) => m.team.id)), [myTeams]);
   const captainOf = myTeams.filter((m) => m.role === 'captain');
 
+  // Server filter (0038): my teams' servers by game; "mine" until I pick something else.
+  const myServers = useMemo(() => {
+    const byGame = new Map<string, Set<string>>();
+    for (const m of myTeams) byGame.set(m.team.game_id, new Set([...(byGame.get(m.team.game_id) ?? []), ...(m.team.servers ?? [])]));
+    return byGame;
+  }, [myTeams]);
+  const hasMyServers = [...myServers.values()].some((x) => x.size > 0);
+  const [serverPick, setServerPick] = useState<string | null | undefined>(undefined);
+  const serverFilter = serverPick === undefined ? (hasMyServers ? 'mine' : null) : serverPick;
+  const serverChoices = useMemo(() => {
+    const ids = new Map<string, string>();
+    for (const g of gameId ? [gameId] : scrimGames.map((x) => x.id)) for (const sv of gameServers(g)) ids.set(sv.id, sv.label);
+    const mineLine = serversLine([...new Set([...myServers.entries()].filter(([g]) => !gameId || g === gameId).flatMap(([, set]) => [...set]))]);
+    return [
+      ...(hasMyServers ? [{ value: 'mine', label: "My team's servers", description: mineLine ?? undefined }] : []),
+      ...[...ids.entries()].map(([value, label]) => ({ value, label })),
+    ];
+  }, [gameId, scrimGames, myServers, hasMyServers]);
+  const serverOk = useCallback(
+    (x: Scrim) =>
+      !serverFilter ? true : serverFilter === 'mine' ? fitsServers(x.server, myServers.get(x.game_id) ?? new Set()) : x.server === serverFilter,
+    [serverFilter, myServers],
+  );
+
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
     const feat = (featured.data ?? []).filter((x) => !gameId || x.game_id === gameId);
@@ -82,14 +107,14 @@ export default function ScrimBoardScreen() {
       out.push({ kind: 'header', title: 'Your scrims', key: 'h-mine', index: out.filter((r) => r.kind === 'header').length + 1 });
       myScrims.forEach((x) => out.push({ kind: 'scrim', scrim: x, mine: true, key: `m-${x.id}` }));
     }
-    const open = (board.data ?? []).filter((x) => (!x.host_team_id || !myTeamIds.has(x.host_team_id)) && !featIds.has(x.id));
+    const open = (board.data ?? []).filter((x) => (!x.host_team_id || !myTeamIds.has(x.host_team_id)) && !featIds.has(x.id) && serverOk(x));
     out.push({ kind: 'header', title: 'Open scrims', key: 'h-open', index: out.filter((r) => r.kind === 'header').length + 1 });
     open.forEach((x) => out.push({ kind: 'scrim', scrim: x, mine: false, key: `o-${x.id}` }));
     return out;
-  }, [mine.data, board.data, featured.data, gameId, myTeamIds]);
+  }, [mine.data, board.data, featured.data, gameId, myTeamIds, serverOk]);
 
   const openCount = rows.filter((r) => r.kind === 'scrim' && r.key.startsWith('o-')).length;
-  const counts = boardCounts(board.data ?? []);
+  const counts = boardCounts((board.data ?? []).filter(serverOk));
 
   // Challenge = request this open scrim as my team. One team → confirm here; several → pick on the scrim page.
   const challenge = (scrim: Scrim) => {
@@ -146,6 +171,15 @@ export default function ScrimBoardScreen() {
         {board.data ? boardCountsLabel(counts) : ' '}
       </Text>
       <HorizontalChips options={scrimGames.map((g) => ({ value: g.id, label: g.name }))} value={gameId} onChange={setGameId} allLabel="All games" />
+      <View style={{ height: spacing.md }} />
+      <SelectField
+        label="Server"
+        options={serverChoices}
+        value={serverFilter}
+        onChange={(v) => setServerPick(v)}
+        allLabel="Any server"
+        hint={serverFilter === 'mine' ? "Scrims on your team's servers, plus ones without a server yet." : serverFilter ? `Only scrims on ${serverLabel(serverFilter)}.` : undefined}
+      />
 
       <View style={s.actions}>
         <Button

@@ -23,6 +23,7 @@ import {
   useLoader,
 } from '../../features/scrims/api';
 import { ScrimCard, TeamTag } from '../../features/scrims/components';
+import { serversLine } from '../../features/scrims/servers';
 import { areaLabel, challengerTeams, LADDER, reliabilityLabel, ROLE_LABELS, SCRIM_RULES } from '../../features/scrims/logic';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { useNow } from '../../lib/hooks';
@@ -138,6 +139,7 @@ export default function TeamScreen() {
               {team.name}
             </Text>
             <Text variant="label">{[byId(team.game_id)?.name, areaLabel(team.region)].filter(Boolean).join(' · ')}</Text>
+            {serversLine(team.servers) ? <Text variant="caption">{`Plays on ${serversLine(team.servers)}`}</Text> : null}
             <Text variant="caption" style={{ marginTop: 2 }} onPress={() => router.push({ pathname: '/scrims', params: { tab: 'ladder' } })}>
               {ladderLine}
             </Text>

@@ -3,7 +3,7 @@
 // 2px accent progress line at the very bottom (right above the tab bar).
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import { Avatar } from '../../components/ui';
 import { useT } from '../../lib/i18n';
@@ -43,6 +43,7 @@ export const ClipPage = memo(function ClipPage({
   reduced,
   now,
   showCaption,
+  active = false,
 }: {
   clip: Clip;
   height: number;
@@ -56,6 +57,8 @@ export const ClipPage = memo(function ClipPage({
   now: number;
   /** Shows the clip's caption text under the title (the single-clip page). */
   showCaption?: boolean;
+  /** This clip is the one on screen (uploaded clips play only then). */
+  active?: boolean;
 }) {
   const t = useTheme();
   const T = useT();
@@ -64,6 +67,13 @@ export const ClipPage = memo(function ClipPage({
   const clean = useFilteredText();
   const playerLabel = usePlayerName();
   const { cover, reveal } = useSensitive(baseClip.id, clip?.is_sensitive, mine);
+  // Uploaded clips: tap to pause; scrolling to another clip and back starts it again.
+  const [paused, setPaused] = useState(false);
+  const [wasActive, setWasActive] = useState(active);
+  if (wasActive !== active) {
+    setWasActive(active);
+    if (active) setPaused(false);
+  }
   if (!clip) return <View style={{ height, backgroundColor: base }} />;
 
   const hidden = isHiddenPlayer(clip.author);
@@ -73,7 +83,18 @@ export const ClipPage = memo(function ClipPage({
   return (
     <View style={{ height, backgroundColor: base, overflow: 'hidden' }}>
       {cover === 'shown' ? (
-        <ClipMedia clip={clip} game={game} onPlay={() => actions.play(clip)} playOffset={CAPTION_BLOCK} />
+        clip.platform === 'upload' ? (
+          <ClipMedia
+            clip={clip}
+            game={game}
+            playing={active && !paused}
+            onTogglePause={() => setPaused((p) => !p)}
+            onPlay={paused || !active ? () => setPaused(false) : undefined}
+            playOffset={CAPTION_BLOCK}
+          />
+        ) : (
+          <ClipMedia clip={clip} game={game} onPlay={() => actions.play(clip)} playOffset={CAPTION_BLOCK} />
+        )
       ) : (
         // No thumbnail and no play button until the viewer asks to see it.
         <View style={styles.covered}>

@@ -61,6 +61,7 @@ All **Not collected**.
 | Type | Collected | Shared | Ephemeral | Required? | Purposes |
 | --- | --- | --- | --- | --- | --- |
 | Photos (profile picture; images attached to community posts, visible to signed-in players) | Yes | No | No | Optional | App functionality |
+| Videos (clips you upload, visible to signed-in players; location metadata removed on the phone) | Yes | No | No | Optional | App functionality |
 | Videos | **No** (clips are links to YouTube/Twitch/Medal; no video is uploaded) | | | | |
 
 ### Audio files, Files and docs, Calendar, Contacts

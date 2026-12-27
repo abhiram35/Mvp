@@ -1,7 +1,8 @@
 // Clips (v1: shared links, no uploads). Mirrors docs/CLIPS_AND_PARTY.md, migration 0017.
 // Kept inside the feature so the clip screens don't depend on src/lib/types.ts changes.
 
-export type ClipPlatform = 'youtube' | 'twitch' | 'medal';
+/** Link clips (youtube, twitch, medal) or a video uploaded from the phone (migration 0033). */
+export type ClipPlatform = 'youtube' | 'twitch' | 'medal' | 'upload';
 
 /** get_clip_feed p_feed values. */
 export type ClipFeed = 'squad' | 'for_you' | 'cups';
@@ -32,6 +33,12 @@ export interface Clip {
   my_gg: boolean;
   /** Marked as mature content by its author: covered unless the viewer chose to see it. */
   is_sensitive: boolean;
+  /** Uploaded clips (platform 'upload'): paths in the public clip-videos bucket. */
+  video_path?: string | null;
+  thumb_path?: string | null;
+  duration_s?: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 
 /** table `clip_comments` (not removed) with the author's profile embedded. */

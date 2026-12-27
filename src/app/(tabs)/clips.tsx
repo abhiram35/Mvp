@@ -2,7 +2,7 @@
 // The media fills the screen; the top bar (post, title, search) floats on a dark scrim.
 // Always dark (it's video) whatever the theme; the accent and fonts still come from the theme.
 // The friends row and the Chats shortcut left this screen (Chats lives in the Play hub's player bar).
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -57,6 +57,8 @@ export default function ClipsScreen() {
   const { clips, loading, refreshing, loadingMore, hasMore, error, moreError, refresh, retry, loadMore } = useClipFeed(feed);
   const [pageHeight, setPageHeight] = useState(0);
   const [active, setActive] = useState(0);
+  // Uploaded clips play only while this tab is on screen.
+  const focused = useIsFocused();
   const list = useRef<FlatList<Clip>>(null);
   const activeRef = useRef(0);
   useEffect(() => {
@@ -102,9 +104,10 @@ export default function ClipsScreen() {
         actions={pageActions}
         reduced={reduced}
         now={now}
+        active={focused && index === active}
       />
     ),
-    [pageHeight, byId, myId, total, hasMore, squad, pageActions, reduced, now],
+    [pageHeight, byId, myId, total, hasMore, squad, pageActions, reduced, now, focused, active],
   );
 
   const getItemLayout = useCallback(

@@ -3,7 +3,7 @@
 # newest one a second time (idempotency), then runs hardening_test.sql (0019, regression on top of the latest
 # schema), round2_test.sql (0020), age_content_test.sql (0021), directory_test.sql (0023),
 # friend_count_test.sql (0024), gender_duo_test.sql (0025) and
-# community_media_test.sql (0026), suggestions_test.sql (0027), speedups_test.sql (0028), play_now_test.sql (0029, 0030) and grants_test.sql (0031, 0032). Exits non-zero on any failure.
+# community_media_test.sql (0026), suggestions_test.sql (0027), speedups_test.sql (0028), play_now_test.sql (0029, 0030), grants_test.sql (0031, 0032) and native_clips_test.sql (0033). Exits non-zero on any failure.
 #   usage: supabase/tests/run.sh            (needs a running local PostgreSQL 16; see below)
 # If PostgreSQL is stopped and you are root:  pg_ctlcluster 16 main start
 set -euo pipefail
@@ -55,3 +55,5 @@ echo "== play_now_test.sql"
 "${PSQL[@]}" -f "$HERE/play_now_test.sql"
 echo "== grants_test.sql"
 "${PSQL[@]}" -f "$HERE/grants_test.sql"
+echo "== native_clips_test.sql"
+"${PSQL[@]}" -f "$HERE/native_clips_test.sql"

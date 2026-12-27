@@ -104,3 +104,20 @@ in expo.dev → project → Credentials. Then make a new build.
 Internet, notifications, vibration, and access to the photo you pick for your profile
 picture. Camera, microphone, "display over other apps" and storage writing are
 blocked in `app.json` because Vinq doesn't use them.
+
+## Check live grants
+
+The live database once drifted from the migrations: grants from 0009/0010 never reached it, which
+broke every new Community post ("permission denied for table community_posts"). After applying
+migrations, compare the live column grants with a freshly migrated database (`supabase/tests/run.sh`
+builds one as `gg_scratch`):
+
+```sql
+select table_name || '|' || privilege_type || '|' || column_name
+from information_schema.column_privileges
+where table_schema = 'public' and grantee = 'authenticated' and privilege_type in ('INSERT', 'UPDATE')
+order by 1;
+```
+
+Run it on both and diff the output; `supabase/tests/grants_test.sql` checks the grants the app
+depends on.

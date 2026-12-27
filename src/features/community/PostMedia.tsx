@@ -16,23 +16,6 @@ import { PHASE_LABELS, slotsLabel, tournamentPhase } from '../tournaments/logic'
 import type { Tournament } from '../tournaments/types';
 import { postImageUrl } from './media';
 
-/** Feed thumbnail: the first image, with "+N" when there are more. */
-export function PostImageThumb({ images }: { images: string[] }) {
-  const s = useStyles();
-  if (images.length === 0) return null;
-  return (
-    <View style={s.thumb} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Image source={{ uri: postImageUrl(images[0]) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={images[0]} />
-      {images.length > 1 ? (
-        <View style={s.more}>
-          <Ionicons name="images-outline" size={12} color="#fff" />
-          <Text style={s.moreText}>{`+${images.length - 1}`}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 /** Post detail: one image at its own shape, or a grid; tap opens a full-screen viewer. */
 export function PostGallery({ images }: { images: string[] }) {
   const s = useStyles();
@@ -109,20 +92,35 @@ function ImageViewer({ images, index, onClose }: { images: string[]; index: numb
   );
 }
 
-interface TournamentInfo {
+export interface TournamentInfo {
   tour: Tournament | null;
   teams: number;
 }
 
-/** Loads a tournament and its team count once per id. `undefined` while loading. */
+// One request per tournament per app session: feed cards and the post screen share it.
+const tourCache = new Map<string, Promise<TournamentInfo>>();
+function loadTournamentInfo(id: string): Promise<TournamentInfo> {
+  let p = tourCache.get(id);
+  if (!p) {
+    p = Promise.all([fetchTournament(id), fetchEntryCounts([id])])
+      .then(([tour, counts]) => ({ tour, teams: counts.get(id) ?? 0 }))
+      .catch(() => {
+        tourCache.delete(id); // try again next time
+        return { tour: null, teams: 0 };
+      });
+    tourCache.set(id, p);
+    setTimeout(() => tourCache.delete(id), 5 * 60_000); // team counts change
+  }
+  return p;
+}
+
+/** Loads a tournament and its team count (cached for a few minutes). `undefined` while loading. */
 export function useTournamentInfo(id: string | null | undefined): TournamentInfo | undefined {
   const [state, setState] = useState<{ id: string; info: TournamentInfo } | null>(null);
   useEffect(() => {
     if (!id) return;
     let live = true;
-    Promise.all([fetchTournament(id), fetchEntryCounts([id])])
-      .then(([tour, counts]) => live && setState({ id, info: { tour, teams: counts.get(id) ?? 0 } }))
-      .catch(() => live && setState({ id, info: { tour: null, teams: 0 } }));
+    void loadTournamentInfo(id).then((info) => live && setState({ id, info }));
     return () => {
       live = false;
     };
@@ -221,27 +219,6 @@ function RemoveButton({ onPress }: { onPress: () => void }) {
 
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
-    thumb: {
-      marginTop: spacing.md,
-      width: '100%',
-      aspectRatio: 16 / 9,
-      borderRadius: t.radius.md,
-      overflow: 'hidden',
-      backgroundColor: designTokens(t).surface.high,
-    },
-    more: {
-      position: 'absolute',
-      right: spacing.sm,
-      bottom: spacing.sm,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: 999,
-      backgroundColor: 'rgba(0,0,0,0.6)',
-    },
-    moreText: { color: '#fff', fontSize: fontSize.xs, fontFamily: t.fonts.bodyMedium },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, justifyContent: 'space-between' },
     tile: { borderRadius: t.radius.md, overflow: 'hidden', backgroundColor: designTokens(t).surface.high },
     viewer: { flex: 1, backgroundColor: '#000' },

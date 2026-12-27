@@ -7,16 +7,18 @@ import { useLatestRef, useNow } from '../../lib/hooks';
 import { openDiscord } from '../../lib/links';
 import { useUnreadChats } from '../../features/chat/useUnreadChats';
 import { useCommunityFeed } from '../../features/community/api';
-import { PostRow } from '../../features/community/PostRow';
+import { FeedPost } from '../../features/community/FeedPost';
+import { OnNowRow } from '../../features/playnow/OnNowRow';
 import { UnderlineTabs } from '../../features/community/UnderlineTabs';
 import { useGames } from '../../features/games/useGames';
 import { COMMUNITY_KIND_LABELS, type CommunityPostKind, type CommunityPostSummary, type CommunitySort } from '../../lib/types';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 
-const SORT_OPTIONS: readonly { value: CommunitySort; label: string }[] = [
-  { value: 'hot', label: 'Hot' },
-  { value: 'new', label: 'New' },
-  { value: 'unanswered', label: 'Unanswered' },
+type FeedTab = 'hot' | 'new' | 'qa';
+const TAB_OPTIONS: readonly { value: FeedTab; label: string }[] = [
+  { value: 'hot', label: 'For you' },
+  { value: 'new', label: 'Latest' },
+  { value: 'qa', label: 'Q&A' },
 ];
 
 function useDebounced<T>(value: T, ms = 300): T {
@@ -39,8 +41,13 @@ export default function CommunityScreen() {
   const { byId, games } = useGames();
   const now = useNow();
 
-  const [sort, setSort] = useState<CommunitySort>('hot');
-  const [kind, setKind] = useState<CommunityPostKind | null>(null);
+  const [tab, setTab] = useState<FeedTab>('hot');
+  /** Q&A tab only: questions nobody has answered yet. */
+  const [unansweredOnly, setUnansweredOnly] = useState(false);
+  const [pickedKind, setKind] = useState<CommunityPostKind | null>(null);
+  // Q&A is questions, newest first (or unanswered); the other tabs use the tapped type filter.
+  const sort: CommunitySort = tab === 'qa' ? (unansweredOnly ? 'unanswered' : 'new') : tab;
+  const kind: CommunityPostKind | null = tab === 'qa' ? 'question' : pickedKind;
   const [gameId, setGameId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState('');
   /** Search is behind the header's search icon; open, it takes the sort tabs' place. */
@@ -69,22 +76,20 @@ export default function CommunityScreen() {
   );
 
   const renderItem = useCallback(
-    ({ item, index }: { item: CommunityPostSummary; index: number }) => (
-      <PostRow
+    ({ item }: { item: CommunityPostSummary }) => (
+      <FeedPost
         item={item}
-        featured={index === 0 && sort === 'hot' && !search}
         game={byId(item.post.game_id)}
         now={now}
-        onPress={() => router.push({ pathname: '/community/[id]', params: { id: item.post.id } })}
-        onFilterKind={filterKind}
+        onFilterKind={tab === 'qa' ? undefined : filterKind}
         onFilterGame={filterGame}
-        activeKind={kind}
+        activeKind={tab === 'qa' ? null : kind}
         activeGameId={gameId}
       />
     ),
     // byId is recreated every render but only depends on `games`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [now, games, sort, search, kind, gameId, filterKind, filterGame],
+    [now, games, tab, kind, gameId, filterKind, filterGame],
   );
 
   const empty = (() => {
@@ -103,7 +108,7 @@ export default function CommunityScreen() {
         <EmptyState
           icon="checkmark-done-outline"
           title="No questions waiting"
-          message={kind && kind !== 'question' ? 'Unanswered only lists questions. Ask one or check Hot.' : 'Ask one or check Hot.'}
+          message="Every question has an answer. Ask one, or help out in For you."
           action={<Button title="Ask a question" icon="help-circle-outline" onPress={() => openNew('question')} />}
         />
       );
@@ -186,6 +191,28 @@ export default function CommunityScreen() {
           />
         }
         ListEmptyComponent={empty}
+        ListHeaderComponent={
+          tab === 'qa' ? (
+            <View style={s.qaBar}>
+              {([false, true] as const).map((only) => (
+                <Pressable
+                  key={String(only)}
+                  onPress={() => setUnansweredOnly(only)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: unansweredOnly === only }}
+                  hitSlop={8}
+                  style={[s.qaOption, unansweredOnly === only && { backgroundColor: designTokens(t).chip.bg }]}
+                >
+                  <Text variant="label" style={{ color: unansweredOnly === only ? t.colors.text : t.colors.textMuted }}>
+                    {only ? 'Unanswered' : 'All questions'}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : !search && !gameId && !pickedKind ? (
+            <OnNowRow />
+          ) : undefined
+        }
         ListFooterComponent={
           loadingMore ? (
             <View style={s.footer}>
@@ -208,7 +235,7 @@ export default function CommunityScreen() {
 
   const activeGame = gameId ? byId(gameId) : undefined;
   const filters: { key: string; label: string; clear: () => void }[] = [
-    ...(kind ? [{ key: 'kind', label: `${COMMUNITY_KIND_LABELS[kind]}s`, clear: () => setKind(null) }] : []),
+    ...(tab !== 'qa' && pickedKind ? [{ key: 'kind', label: `${COMMUNITY_KIND_LABELS[pickedKind]}s`, clear: () => setKind(null) }] : []),
     ...(gameId ? [{ key: 'game', label: activeGame ? activeGame.name : 'This game', clear: () => setGameId(null) }] : []),
   ];
 
@@ -230,7 +257,7 @@ export default function CommunityScreen() {
                 onPress={() => router.push('/chats')}
                 accessibilityLabel={unreadChats > 0 ? `Messages, ${unreadChats} unread` : 'Messages'}
               />
-              <Button title="Post" icon="add" size="sm" onPress={() => openNew()} accessibilityLabel="New post" />
+              <IconButton icon="add-circle-outline" onPress={() => openNew(tab === 'qa' ? 'question' : undefined)} accessibilityLabel={tab === 'qa' ? 'Ask a question' : 'New post'} />
             </View>
           }
         />
@@ -264,7 +291,7 @@ export default function CommunityScreen() {
             </Pressable>
           </View>
         ) : (
-          <UnderlineTabs options={SORT_OPTIONS} value={sort} onChange={setSort} />
+          <UnderlineTabs options={TAB_OPTIONS} value={tab} onChange={setTab} />
         )}
       </View>
 
@@ -329,6 +356,8 @@ const useStyles = makeStyles((t) =>
     },
     clear: { minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' },
     cancel: { minHeight: 44, justifyContent: 'center' },
+    qaBar: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+    qaOption: { minHeight: 36, paddingHorizontal: spacing.md, borderRadius: 18, justifyContent: 'center' },
     filters: {
       flexDirection: 'row',
       alignItems: 'center',

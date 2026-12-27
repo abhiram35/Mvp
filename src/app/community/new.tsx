@@ -328,6 +328,45 @@ export default function NewCommunityPostScreen() {
           </View>
         )}
 
+        {editing ? null : (
+          <View style={s.section}>
+            <Text variant="label" style={s.sectionLabel}>
+              {`Photos (optional) · ${images.length}/${MAX_POST_IMAGES}`}
+            </Text>
+            <View style={s.images}>
+              {images.map((img, i) => (
+                <View key={img.uri} style={s.imageTile}>
+                  <Image source={{ uri: img.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                  <Pressable
+                    onPress={() => setImages((cur) => cur.filter((_, j) => j !== i))}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove image ${i + 1}`}
+                    hitSlop={8}
+                    style={s.imageRemove}
+                  >
+                    <Ionicons name="close" size={14} color="#fff" />
+                  </Pressable>
+                </View>
+              ))}
+              {images.length < MAX_POST_IMAGES ? (
+                <Pressable
+                  onPress={() => void addImages()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add images"
+                  disabled={picking}
+                  style={({ pressed }) => [s.imageTile, s.imageAdd, pressed && { backgroundColor: t.colors.surfaceRaised }]}
+                >
+                  <Ionicons name="image-outline" size={22} color={t.colors.textMuted} />
+                  <Text variant="caption">{picking ? 'Opening…' : 'Add'}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <Text variant="caption" style={s.sectionHint}>
+              Posters, screenshots, brackets. Up to 4; they can&apos;t be changed after posting.
+            </Text>
+          </View>
+        )}
+
         {!editing && kind === 'event' ? (
           <View style={s.section}>
             <Text variant="label" style={s.sectionLabel}>
@@ -404,44 +443,6 @@ export default function NewCommunityPostScreen() {
           style={s.bodyInput}
         />
 
-        {editing ? null : (
-          <View style={s.section}>
-            <Text variant="label" style={s.sectionLabel}>
-              {`Images (optional) · ${images.length}/${MAX_POST_IMAGES}`}
-            </Text>
-            <View style={s.images}>
-              {images.map((img, i) => (
-                <View key={img.uri} style={s.imageTile}>
-                  <Image source={{ uri: img.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-                  <Pressable
-                    onPress={() => setImages((cur) => cur.filter((_, j) => j !== i))}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove image ${i + 1}`}
-                    hitSlop={8}
-                    style={s.imageRemove}
-                  >
-                    <Ionicons name="close" size={14} color="#fff" />
-                  </Pressable>
-                </View>
-              ))}
-              {images.length < MAX_POST_IMAGES ? (
-                <Pressable
-                  onPress={() => void addImages()}
-                  accessibilityRole="button"
-                  accessibilityLabel="Add images"
-                  disabled={picking}
-                  style={({ pressed }) => [s.imageTile, s.imageAdd, pressed && { backgroundColor: t.colors.surfaceRaised }]}
-                >
-                  <Ionicons name="image-outline" size={22} color={t.colors.textMuted} />
-                  <Text variant="caption">{picking ? 'Opening…' : 'Add'}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-            <Text variant="caption" style={s.sectionHint}>
-              Posters, screenshots, brackets. Images can&apos;t be changed after posting.
-            </Text>
-          </View>
-        )}
 
         <Checkbox
           checked={spoiler}

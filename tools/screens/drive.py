@@ -18,9 +18,18 @@ def adb(*args, check=False, timeout=120):
     return subprocess.run(['adb', *args], capture_output=True, timeout=timeout, check=check)
 
 
+def motion(on):
+    """The phone's own "remove animations" setting. The app then rests, which reading the screen needs."""
+    adb('shell', 'settings', 'put', 'global', 'transition_animation_scale', '1' if on else '0')
+    time.sleep(0.8)
+
+
 def nodes():
     """Everything on screen as (label, bounds) from the accessibility tree."""
-    adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
+    adb('shell', 'rm', '-f', '/sdcard/ui.xml')
+    out = adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
+    if b'ERROR' in out.stdout + out.stderr:
+        print((out.stdout + out.stderr).decode('utf8', 'replace').strip(), flush=True)
     raw = adb('exec-out', 'cat', '/sdcard/ui.xml').stdout.decode('utf8', 'replace')
     found = []
     try:
@@ -35,13 +44,17 @@ def nodes():
 
 
 def find(pattern, timeout=30.0):
-    end = time.time() + timeout
-    while time.time() < end:
-        for label, b in nodes():
-            if re.search(pattern, label, re.I):
-                return b
-        time.sleep(1)
-    return None
+    motion(False)
+    try:
+        end = time.time() + timeout
+        while time.time() < end:
+            for label, b in nodes():
+                if re.search(pattern, label, re.I):
+                    return b
+            time.sleep(1)
+        return None
+    finally:
+        motion(True)
 
 
 def tap(pattern, timeout=30.0, last=False):
@@ -93,16 +106,13 @@ try:
         tap(r'^Your password$')
         time.sleep(1)
         adb('shell', 'input', 'text', 'sample-password')
-        adb('shell', 'input', 'keyevent', '111')
-        time.sleep(1)
-        # The heading says "Sign in" too: the button is the last one.
-        hits = [b for label, b in nodes() if re.fullmatch(r'sign in', label, re.I)]
-        if hits:
-            b = hits[-1]
-            adb('shell', 'input', 'tap', str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+        shot('02-signin-typed')
+        adb('shell', 'input', 'keyevent', '66')  # "Go" on the keyboard signs in
     if not find(r'^Search posts$', 60):
-        shot('02-not-home')
+        shot('03-not-home')
+        motion(False)
         print([label for label, _ in nodes()], flush=True)
+        motion(True)
     time.sleep(3)
 
     for i, theme in enumerate(['Arena', 'Strike', 'Sakura']):

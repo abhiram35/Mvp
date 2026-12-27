@@ -1,0 +1,100 @@
+INFO         | queryConfigs: Host EGL config 0x39 was not added
+INFO         | queryConfigs: Host EGL config 0x3a was not added
+INFO         | queryConfigs: Host EGL config 0x3b was not added
+INFO         | queryConfigs: Host EGL config 0x3c was not added
+INFO         | queryConfigs: Host EGL config 0x3d was not added
+INFO         | queryConfigs: Host EGL config 0x3f was not added
+INFO         | queryConfigs: Host EGL config 0x40 was not added
+INFO         | queryConfigs: Host EGL config 0x41 was not added
+INFO         | queryConfigs: Host EGL config 0x42 was not added
+INFO         | queryConfigs: Host EGL config 0x43 was not added
+INFO         | queryConfigs: Host EGL config 0x44 was not added
+INFO         | queryConfigs: Host EGL config 0x45 was not added
+INFO         | queryConfigs: Host EGL config 0x46 was not added
+INFO         | queryConfigs: Host EGL config 0x47 was not added
+INFO         | queryConfigs: Host EGL config 0x48 was not added
+INFO         | queryConfigs: Host EGL config 0x49 was not added
+INFO         | queryConfigs: Host EGL config 0x4a was not added
+INFO         | queryConfigs: Host EGL config 0x4b was not added
+INFO         | queryConfigs: Host EGL config 0x1 was not added
+INFO         | queryConfigs: Host EGL config 0x2 was not added
+INFO         | queryConfigs: Host EGL config 0x3 was not added
+INFO         | queryConfigs: Host EGL config 0x5 was not added
+INFO         | queryConfigs: Host EGL config 0x6 was not added
+INFO         | queryConfigs: Host EGL config 0x7 was not added
+INFO         | queryConfigs: Host EGL config 0x8 was not added
+INFO         | queryConfigs: Host EGL config 0xa was not added
+INFO         | queryConfigs: Host EGL config 0xb was not added
+INFO         | queryConfigs: Host EGL config 0xc was not added
+INFO         | queryConfigs: Host EGL config 0xd was not added
+INFO         | queryConfigs: Host EGL config 0xe was not added
+INFO         | queryConfigs: Host EGL config 0xf was not added
+INFO         | Initializing VkEmulation features:
+INFO         |     glInteropSupported: false
+INFO         |     useDeferredCommands: true
+INFO         |     createResourceWithRequirements: true
+INFO         |     useVulkanComposition: false
+INFO         |     useVulkanNativeSwapchain: false
+INFO         |     enable guestRenderDoc: false
+INFO         |     enable Ycbcr emulation: false
+INFO         |     guestVulkanOnly: false
+INFO         |     useDedicatedAllocations: false
+INFO         |     guestVulkanMaxApiVersion: 1.3.0
+INFO         |     enableProtectedMemoryEmulation: false
+INFO         |     VulkanDisableShaderFloatControls2: disabled ((vk_util::extensionSupported(mDeviceInfo.extensions, VK_KHR_SHADER_FLOAT_CONTROLS_2_EXTENSION_NAME) || mDeviceInfo.physdevProps.apiVersion >= VK_API_VERSION_1_4) && mDeviceInfo.physdevProps.vendorID == 0x1010)
+INFO         | Graphics Adapter Vendor Google (Google Inc.)
+INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Google SwiftShader)
+INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 
+INFO         | Graphics Device Extensions N/A
+INFO         | Disabling sparse binding feature support
+INFO         | Sending adb public key [QAAAAI969pSRm9AwNWN0nA2nEh0f7hC2+2fdfe0I4N8o0ILVR/vLgCyqDvrkmCfgA+8v3MEa1IR09UBt1/BXMckw2pdrhwzz+qM/Tooo2RxIwk9fJVcHv2nDSR/J7dI8wPIAKH/IVHSakAWM62aKMlyqPLo494iUlWAApgKqhF4PihBWjjXWAu4OUp7SmUZIgFone6DbMemmCvgCREjDiEJ3cvXwXlRW5PhCsZoewHHWzGXOd+dia0FYnvIvND2bczvy7F5EhVfwWh6oaU+NhiMYQOvdGfIiXz0j+6ys40/ZXR8Au2jJ90r6A7Xgz6ydxqftrDbmmpHeBvM7ScN3SnLnGFrp/KfqD+OOajmBVniyVqr4JXGmM1uJpVhB3EBKeaKvaZO/10lecZ7FczEnnYbO08hMaxIfEoXXnwiOGUAWhYgN0fk6aEc5kMcSlOyyqONi3+eGGlIf6kWlYINjNjy0BrmIDH4Sf8YChIgVRx40K6vhyR4HvlTDo4Q8gsFijrsJtce5h8AdhgCdhrNDAsHMTFjXvtqPIMjc/RVH3iMmfYv/j50mgGBNfMgUqWt500rfZae4cL1tqgZupWNKtJAM8IglIcW3OdXqX+YVBBzCkqpyupFOprR2bMCLMD0ACR01uHuUB5xIx6FUQIqZgmpeiaL+dOdzkzQZ64VEMxyDxuQ3MAwiFgEAAQA= runner@unknown]
+INFO         | Userspace boot properties:
+INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
+INFO         |   androidboot.dalvik.vm.heapsize=576m
+INFO         |   androidboot.debug.hwui.renderer=skiagl
+INFO         |   androidboot.debug.sf.nobootanimation=1
+INFO         |   androidboot.hardware=ranchu
+INFO         |   androidboot.hardware.gltransport=pipe
+INFO         |   androidboot.hardware.vulkan=ranchu
+INFO         |   androidboot.logcat=*:V
+INFO         |   androidboot.opengles.version=196608
+INFO         |   androidboot.qemu=1
+INFO         |   androidboot.qemu.adb.pubkey=QAAAAI969pSRm9AwNWN0nA2nEh0f7hC2+2fdfe0I4N8o0ILVR/vLgCyqDvrkmCfgA+8v3MEa1IR09UBt1/BXMckw2pdrhwzz+qM/Tooo2RxIwk9fJVcHv2nDSR/J7dI8wPIAKH/IVHSakAWM62aKMlyqPLo494iUlWAApgKqhF4PihBWjjXWAu4OUp7SmUZIgFone6DbMemmCvgCREjDiEJ3cvXwXlRW5PhCsZoewHHWzGXOd+dia0FYnvIvND2bczvy7F5EhVfwWh6oaU+NhiMYQOvdGfIiXz0j+6ys40/ZXR8Au2jJ90r6A7Xgz6ydxqftrDbmmpHeBvM7ScN3SnLnGFrp/KfqD+OOajmBVniyVqr4JXGmM1uJpVhB3EBKeaKvaZO/10lecZ7FczEnnYbO08hMaxIfEoXXnwiOGUAWhYgN0fk6aEc5kMcSlOyyqONi3+eGGlIf6kWlYINjNjy0BrmIDH4Sf8YChIgVRx40K6vhyR4HvlTDo4Q8gsFijrsJtce5h8AdhgCdhrNDAsHMTFjXvtqPIMjc/RVH3iMmfYv/j50mgGBNfMgUqWt500rfZae4cL1tqgZupWNKtJAM8IglIcW3OdXqX+YVBBzCkqpyupFOprR2bMCLMD0ACR01uHuUB5xIx6FUQIqZgmpeiaL+dOdzkzQZ64VEMxyDxuQ3MAwiFgEAAQA= runner@unknown
+INFO         |   androidboot.qemu.avd_name=phone
+INFO         |   androidboot.qemu.camera_hq_edge_processing=0
+INFO         |   androidboot.qemu.camera_protocol_ver=1
+INFO         |   androidboot.qemu.cpuvulkan.version=4206592
+INFO         |   androidboot.qemu.gltransport.drawFlushInterval=800
+INFO         |   androidboot.qemu.gltransport.name=pipe
+INFO         |   androidboot.qemu.hwcodec.avcdec=2
+INFO         |   androidboot.qemu.hwcodec.hevcdec=2
+INFO         |   androidboot.qemu.hwcodec.vpxdec=2
+INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
+INFO         |   androidboot.qemu.skin=1080x2400
+INFO         |   androidboot.qemu.virtiowifi=1
+INFO         |   androidboot.qemu.vsync=60
+INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2bc5bb30a5c3ff23679ca15d3bcd3
+INFO         |   androidboot.vbmeta.hash_alg=sha256
+INFO         |   androidboot.vbmeta.size=6656
+INFO         |   androidboot.veritymode=enforcing
+WARNING: cannnot unmap ptr 0x7f4ae9201000 as it is in the protected range from 0x7f49e9200000 to 0x7f4ae9400000
+pc_memory_init: above 4g size: 40000000
+INFO         | Monitoring duration of emulator setup.
+WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
+INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2634/jwks/46ddd72b-60f0-4767-b650-3d9dd5620d0f/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/2634/jwks/46ddd72b-60f0-4767-b650-3d9dd5620d0f for jwk keys.
+INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+INFO         | Advertising in: /run/user/1001/avd/running/pid_2634.ini
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Successfully initialized netsim WiFi
+INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 36036 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.

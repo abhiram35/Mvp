@@ -91,6 +91,7 @@ export function normaliseClip(raw: unknown, myGg?: boolean): Clip | null {
     tournament_id: strOrNull(c.tournament_id),
     gg_count: num(c.gg_count),
     comment_count: num(c.comment_count),
+    view_count: num(c.view_count),
     created_at: str(c.created_at, new Date().toISOString()),
     author: normaliseAuthor(c.author, authorId),
     my_gg: myGg ?? c.my_gg === true,

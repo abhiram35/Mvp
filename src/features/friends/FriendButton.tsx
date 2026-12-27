@@ -15,7 +15,7 @@ import {
 } from './api';
 
 /** Add friend / Requested / Accept + Decline / Friends ✓ — and performs the action. */
-export function FriendButton({ profileId }: { profileId: string }) {
+export function FriendButton({ profileId, quiet }: { profileId: string; /** "Add friend" as a secondary button (next to Follow). */ quiet?: boolean }) {
   const myId = useUserId();
   const t = useTheme();
   const [friendship, setFriendship] = useState<Friendship | null>(null);
@@ -96,6 +96,7 @@ export function FriendButton({ profileId }: { profileId: string }) {
     return (
       <Button
         size="sm"
+        variant={quiet ? 'secondary' : 'primary'}
         title="Add friend"
         icon="person-add-outline"
         loading={busy}

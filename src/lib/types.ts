@@ -197,6 +197,8 @@ export interface Message {
   conversation_id: UUID;
   sender_id: UUID;
   body: string; // 1–2000 chars
+  /** 0039: a clip shared in chat (set only by share_clip). null when it was deleted. */
+  clip_id?: UUID | null;
   created_at: ISODate;
 }
 
@@ -425,7 +427,8 @@ export type NotificationType =
   | 'tournament_update' // registration, start, your match is ready, results, cancelled
   | 'organiser_application' // organiser application submitted (mods) / reviewed (applicant)
   | 'clip_comment' // someone commented on your clip (route /clips/[id])
-  | 'party_invite'; // invited to a party (route /lobby)
+  | 'party_invite' // invited to a party (route /lobby)
+  | 'follow'; // 0040: someone started following you (route /user/[id])
 
 /** Where tapping a notification goes. `params` are Expo Router params. */
 export interface NotificationRoute {

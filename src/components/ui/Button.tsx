@@ -26,6 +26,7 @@ export function Button({
   onCard,
   accessibilityLabel,
   testID,
+  iconOnly,
 }: {
   title: string;
   onPress?: PressableProps['onPress'];
@@ -41,6 +42,8 @@ export function Button({
   backdrop?: string;
   accessibilityLabel?: string;
   testID?: string;
+  /** Square button with just the icon (the title becomes its accessibility label). */
+  iconOnly?: boolean;
 }) {
   const t = useTheme();
   const d = useDesign();
@@ -68,7 +71,8 @@ export function Button({
       style={({ pressed }) => [
         {
           minHeight: size === 'sm' ? 40 : 48,
-          paddingHorizontal: size === 'sm' ? spacing.lg : spacing.xl,
+          paddingHorizontal: iconOnly ? 0 : size === 'sm' ? spacing.lg : spacing.xl,
+          ...(iconOnly ? { width: size === 'sm' ? 40 : 48 } : null),
           paddingVertical: spacing.sm,
           borderRadius: d.radius.button,
           alignItems: 'center',
@@ -87,15 +91,17 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-          {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 20} color={fg} style={{ marginRight: spacing.sm }} /> : null}
-          <RNText
-            style={[
-              { fontFamily: t.fonts.heading, fontSize: fontPx, lineHeight: Math.round(fontPx * 1.3), color: fg, letterSpacing: 0, textTransform: 'none', flexShrink: 1, textAlign: 'center' },
-              scriptTextStyle(lang, fontPx),
-            ]}
-          >
-            {title}
-          </RNText>
+          {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 20} color={fg} style={iconOnly ? undefined : { marginRight: spacing.sm }} /> : null}
+          {iconOnly ? null : (
+            <RNText
+              style={[
+                { fontFamily: t.fonts.heading, fontSize: fontPx, lineHeight: Math.round(fontPx * 1.3), color: fg, letterSpacing: 0, textTransform: 'none', flexShrink: 1, textAlign: 'center' },
+                scriptTextStyle(lang, fontPx),
+              ]}
+            >
+              {title}
+            </RNText>
+          )}
         </View>
       )}
     </Pressable>

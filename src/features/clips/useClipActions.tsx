@@ -12,7 +12,8 @@ import { INVITE_TTL_MS } from '../party/types';
 import { isHiddenPlayer } from '../../lib/players';
 import { usePlayerName } from '../../lib/safety';
 import { useTheme } from '../../theme';
-import { clipErrorMessage, deleteClip, inviteToParty, shareClip, toggleClipGg } from './api';
+import { clipErrorMessage, deleteClip, inviteToParty, toggleClipGg } from './api';
+import { ShareClipSheet } from './ShareClipSheet';
 import { firstName, PLATFORM_LABELS } from './logic';
 import type { ToastMessage } from './Toast';
 import type { Clip } from './types';
@@ -93,16 +94,11 @@ export function useClipActions(toast: (m: ToastMessage) => void, opts: { onDelet
     [banned, toast, t.words.gg],
   );
 
-  const share = useCallback(
-    async (clip: Clip) => {
-      try {
-        await shareClip(clip);
-      } catch {
-        toast({ text: "Couldn't open the share sheet.", tone: 'error' });
-      }
-    },
-    [toast],
-  );
+  // Share opens the "Send to" sheet (friends and chats first, other apps one tap away).
+  const [shareFor, setShareFor] = useState<Clip | null>(null);
+  const share = useCallback((clip: Clip) => setShareFor(clip), []);
+  const closeShare = useCallback(() => setShareFor(null), []);
+  const shareSheet = <ShareClipSheet clip={shareFor} onClose={closeShare} toast={toast} />;
 
   const squadUp = useCallback(
     async (clip: Clip) => {
@@ -165,5 +161,5 @@ export function useClipActions(toast: (m: ToastMessage) => void, opts: { onDelet
     if (!isHiddenPlayer(clip.author)) router.push({ pathname: '/user/[id]', params: { id: clip.author_id } });
   }, []);
 
-  return { play, gg, share, squadUp, more, openAuthor, squad, banned };
+  return { play, gg, share, squadUp, more, openAuthor, squad, banned, shareSheet };
 }

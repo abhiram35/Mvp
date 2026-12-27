@@ -11,6 +11,7 @@ import { ClipPage, type ClipPageActions } from '../../features/clips/ClipPage';
 import { CommentsPanel, type CommentsPanelHandle } from '../../features/clips/Comments';
 import { useToast } from '../../features/clips/Toast';
 import { useClipActions } from '../../features/clips/useClipActions';
+import { useRecordView } from '../../features/creator/api';
 import { useReducedMotion } from '../../features/duo/motion';
 import { useGames } from '../../features/games/useGames';
 import { useNow } from '../../lib/hooks';
@@ -40,7 +41,7 @@ export default function ClipScreen() {
     if (router.canGoBack()) router.back();
     else router.replace('/clips');
   }, []);
-  const { play, gg, share, squadUp, more, openAuthor, squad } = useClipActions(toast, { onDeleted });
+  const { play, gg, share, squadUp, more, openAuthor, squad, shareSheet } = useClipActions(toast, { onDeleted });
   const comments = useCallback(() => panel.current?.focusComposer(), []);
   const actions = useMemo<ClipPageActions>(
     () => ({ play, gg, comments, share, squadUp, more, openAuthor }),
@@ -48,6 +49,7 @@ export default function ClipScreen() {
   );
 
   const focused = useIsFocused();
+  useRecordView(clip?.id, focused, !!clip && clip.author_id === myId);
   const header = <Stack.Screen options={{ title: 'Clip' }} />;
 
   if (loading && !clip) {
@@ -111,6 +113,7 @@ export default function ClipScreen() {
         />
       </KeyboardAvoidingView>
       {toastNode}
+      {shareSheet}
     </View>
   );
 }

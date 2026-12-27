@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useClipFeed } from '../../features/clips/api';
+import { useRecordView } from '../../features/creator/api';
 import { ClipPage, type ClipPageActions } from '../../features/clips/ClipPage';
 import { NIGHT_BG, ON_MEDIA } from '../../features/clips/ClipMedia';
 import { CommentsSheet } from '../../features/clips/Comments';
@@ -71,9 +72,12 @@ export default function ClipsScreen() {
     if (pageHeight > 0) list.current?.scrollToOffset({ offset: activeRef.current * pageHeight, animated: false });
   }, [pageHeight]);
   const [commentsFor, setCommentsFor] = useState<Clip | null>(null);
+  // A view counts after 3 s on screen (creator stats, 0040).
+  const onScreen = clips[active];
+  useRecordView(onScreen?.id, focused && !commentsFor, onScreen?.author_id === myId);
 
   const { show: toast, node: toastNode } = useToast(100);
-  const { play, gg, share, squadUp, more, openAuthor, squad } = useClipActions(toast);
+  const { play, gg, share, squadUp, more, openAuthor, squad, shareSheet } = useClipActions(toast);
   const comments = useCallback((clip: Clip) => setCommentsFor(clip), []);
   // One stable object for the memoised pages (every callback in it is stable).
   const pageActions = useMemo<ClipPageActions>(
@@ -203,6 +207,7 @@ export default function ClipsScreen() {
       <View style={{ flex: 1 }} onLayout={onLayout}>
         {body}
         {toastNode}
+        {shareSheet}
       </View>
 
       {/* edges top: under the BannedBanner (which pads the top inset itself) this only pads

@@ -21,7 +21,7 @@ function memberSince(iso: string): string | null {
 
 /**
  * The player card, flat on the background (no panel band, no boxes): avatar, name, @username and
- * region, what they're playing; the trust line; three numbers (games, friends, level) with a thin
+ * region, what they're playing; the trust line; numbers (games, friends, followers, level) with a thin
  * XP line; actions; bio; preferences as one line of text; praise; when they joined.
  * Expects to sit in a padded Screen.
  */
@@ -31,6 +31,8 @@ export function ProfileHeader({
   own,
   nowPlaying,
   rank,
+  followers,
+  onFollowersPress,
   children,
 }: {
   profile: Profile;
@@ -41,6 +43,10 @@ export function ProfileHeader({
   nowPlaying?: Game | null;
   /** "VALORANT · Diamond 2" (see mainRankLabel); shown in the trust line. */
   rank?: string | null;
+  /** 0040: follower count; null/undefined = hidden or not available (no stat shown). */
+  followers?: number | null;
+  /** Own profile: open the followers list. */
+  onFollowersPress?: () => void;
   /** Optional actions rendered under the stats (e.g. Friend / Message buttons). */
   children?: ReactNode;
 }) {
@@ -108,6 +114,22 @@ export function ProfileHeader({
             <View style={s.statCell}>{friendsStat}</View>
           )
         ) : null}
+        {typeof followers === 'number' ? (
+          onFollowersPress ? (
+            <Pressable
+              onPress={onFollowersPress}
+              accessibilityRole="button"
+              accessibilityLabel={`${followers} ${followers === 1 ? 'follower' : 'followers'}. Open followers`}
+              style={({ pressed }) => [s.statCell, pressed && { opacity: 0.7 }]}
+            >
+              <Stat value={formatCount(followers)} label={followers === 1 ? 'Follower' : 'Followers'} />
+            </Pressable>
+          ) : (
+            <View style={s.statCell}>
+              <Stat value={formatCount(followers)} label={followers === 1 ? 'Follower' : 'Followers'} />
+            </View>
+          )
+        ) : null}
         {level !== null ? (
           <View style={s.statCell} accessible accessibilityLabel={`Level ${level}. ${formatCount(need - into)} XP to level ${level + 1}.`}>
             <Stat value={String(level)} label="Level" />
@@ -148,7 +170,7 @@ const useStyles = makeStyles((t) =>
     playing: { marginTop: spacing.xs },
     trust: { marginTop: spacing.md },
     stats: { flexDirection: 'row', marginTop: spacing.lg },
-    statCell: { flex: 1, paddingRight: spacing.md },
+    statCell: { flex: 1, paddingRight: spacing.sm },
     xpTrack: { height: 3, borderRadius: 2, marginTop: spacing.xs, overflow: 'hidden', maxWidth: 96 },
     xpFill: { height: 3, borderRadius: 2 },
     actions: { marginTop: spacing.lg },

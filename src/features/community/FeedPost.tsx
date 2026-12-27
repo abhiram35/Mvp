@@ -26,6 +26,8 @@ import { compactCount, plural, timeAgo } from './format';
 import { PostCarousel } from './PostCarousel';
 import { useTournamentInfo } from './PostMedia';
 import { communityErrorMessage, isOwnGgError } from './shared';
+import { gameInk } from '../space/accents';
+import { NewsMark, NewsSourceRow } from './News';
 import { KindTag, SolvedTag, SpoilerTag } from './Tags';
 
 export const FeedPost = memo(function FeedPost({
@@ -66,6 +68,7 @@ export const FeedPost = memo(function FeedPost({
   // Spoiler and covered posts keep their photos hidden in the feed, like their text.
   const images = shown && !post.is_spoiler ? (post.images ?? []) : [];
   const isQuestion = post.kind === 'question';
+  const isNews = post.kind === 'news';
 
   const open = () => {
     if (cover === 'covered') reveal();
@@ -83,7 +86,8 @@ export const FeedPost = memo(function FeedPost({
   };
 
   const share = () => {
-    void Share.share({ message: `${title}\n\nOn Vinq: vinq://community/${post.id}` }).catch(() => undefined);
+    const link = isNews && post.link_url ? `\n${post.link_url}` : '';
+    void Share.share({ message: `${title}${link}\n\nOn Vinq: vinq://community/${post.id}` }).catch(() => undefined);
   };
 
   return (
@@ -91,7 +95,7 @@ export const FeedPost = memo(function FeedPost({
       {/* Header: who, which game, when; the post type on the right. */}
       <View style={s.header}>
         <Pressable onPress={openAuthor} accessibilityRole="button" accessibilityLabel={`${name}. Open profile`} hitSlop={4}>
-          <Avatar uri={author.avatar_url} name={name} size={36} />
+          {isNews ? <NewsMark gameId={post.game_id} /> : <Avatar uri={author.avatar_url} name={name} size={36} />}
         </Pressable>
         <View style={s.who}>
           <Text style={s.name} numberOfLines={1} onPress={openAuthor}>
@@ -107,9 +111,16 @@ export const FeedPost = memo(function FeedPost({
                 accessibilityLabel={activeGameId === game.id ? `Showing ${game.name} only` : `Show only ${game.name} posts`}
                 style={{ flexShrink: 1 }}
               >
-                <Text variant="caption" numberOfLines={1} style={activeGameId === game.id ? s.metaActive : undefined}>
-                  {game.name}
-                </Text>
+                <View style={s.gameTag}>
+                  <View style={[s.gameDot, { backgroundColor: gameInk(t, game.id, t.colors.textMuted) }]} />
+                  <Text
+                    variant="caption"
+                    numberOfLines={1}
+                    style={[s.gameName, { color: gameInk(t, game.id, t.colors.textMuted) }, activeGameId === game.id && s.metaActive]}
+                  >
+                    {game.name}
+                  </Text>
+                </View>
               </Pressable>
             ) : null}
             <Text variant="caption" numberOfLines={1}>
@@ -121,7 +132,7 @@ export const FeedPost = memo(function FeedPost({
           {is_solved ? <SolvedTag /> : null}
           {post.is_spoiler ? <SpoilerTag /> : null}
           {post.kind !== 'take' || activeKind === 'take' ? (
-            <KindTag kind={post.kind} active={activeKind === post.kind} onPress={onFilterKind ? () => onFilterKind(post.kind) : undefined} />
+            <KindTag kind={post.kind} active={activeKind === post.kind} onPress={onFilterKind && !isNews ? () => onFilterKind(post.kind) : undefined} />
           ) : null}
         </View>
       </View>
@@ -147,6 +158,12 @@ export const FeedPost = memo(function FeedPost({
           ) : null}
         </Pressable>
       )}
+
+      {shown && isNews && post.link_url ? (
+        <View style={s.pad}>
+          <NewsSourceRow url={post.link_url} source={post.source_name} />
+        </View>
+      ) : null}
 
       {shown && post.tournament_id ? <TournamentStrip id={post.tournament_id} hasPhotos={images.length > 0} /> : null}
 
@@ -257,7 +274,10 @@ const useStyles = makeStyles((t) => {
     who: { flex: 1, minWidth: 0 },
     name: { fontFamily: t.fonts.bodyBold, fontSize: fontSize.md, color: t.colors.text },
     meta: { flexDirection: 'row', alignItems: 'center' },
-    metaActive: { color: t.colors.text, textDecorationLine: 'underline' },
+    metaActive: { textDecorationLine: 'underline' },
+    gameTag: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
+    gameDot: { width: 6, height: 6, borderRadius: 1, transform: [{ rotate: '45deg' }] },
+    gameName: { fontFamily: t.fonts.bodyBold, flexShrink: 1 },
     tags: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     media: {},
     textPost: { paddingHorizontal: spacing.lg, gap: spacing.sm },

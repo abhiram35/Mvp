@@ -15,6 +15,7 @@ function tagColors(t: AppTheme) {
     question: ensureContrast(t.colors.info, on, 4.5),
     event: d.primaryText,
     take: t.colors.textMuted,
+    news: ensureContrast(t.colors.danger, on, 4.5),
     solved: ensureContrast(t.colors.accent, on, 4.5),
     spoiler: ensureContrast(t.colors.warning, on, 4.5),
   };
@@ -22,13 +23,22 @@ function tagColors(t: AppTheme) {
 const useTagColors = makeStyles(tagColors);
 
 /**
- * The post type as a small coloured word: Question (info), Event (primary), Take (muted).
- * With `onPress` it is a button (the feed uses it to filter by type).
+ * The post type as a small coloured word: Question (info), Event (primary), Take (muted),
+ * News (a red "live" dot and the word, like a broadcast ticker).
+ * With `onPress` it is a button (the feed uses it to filter by type; never for News).
  */
 export function KindTag({ kind, onPress, active }: { kind: CommunityPostKind; onPress?: () => void; active?: boolean }) {
   const s = useStyles();
   const color = useTagColors()[kind];
   const label = <Text style={[s.text, { color }, active && s.active]}>{COMMUNITY_KIND_LABELS[kind]}</Text>;
+  if (kind === 'news') {
+    return (
+      <View style={s.row} accessibilityLabel="News">
+        <View style={[s.dot, { backgroundColor: color }]} />
+        {label}
+      </View>
+    );
+  }
   if (!onPress) return label;
   return (
     <Pressable
@@ -69,6 +79,7 @@ export function SpoilerTag() {
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+    dot: { width: 6, height: 6, borderRadius: 3, marginRight: 1 },
     text: {
       fontFamily: t.fonts.heading,
       fontSize: fontSize.xs,

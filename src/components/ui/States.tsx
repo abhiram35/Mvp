@@ -1,16 +1,55 @@
-import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, Easing, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from '../../features/duo/motion';
 import { fontSize, spacing, useTheme } from '../../theme';
 import { Text, type IconName } from './base';
 import { Button } from './Button';
 import { GlyphTile, Kicker } from './decor';
 
 // ── States ──────────────────────────────────────────────────────────────────
-export function LoadingState({ label }: { label?: string }) {
+const BAR_COUNT = 4;
+
+/**
+ * A HUD-style loader: four bars bouncing like an audio meter in the primary colour (native driver,
+ * transform only). With Reduce Motion on it's the platform spinner instead.
+ */
+export function HudLoader({ size = 28 }: { size?: number }) {
   const t = useTheme();
+  const reduced = useReducedMotion();
+  const [anim] = useState(() => Array.from({ length: BAR_COUNT }, () => new Animated.Value(0.35)));
+  useEffect(() => {
+    if (reduced) return;
+    const loops = anim.map((v, i) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(i * 110),
+          Animated.timing(v, { toValue: 1, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+          Animated.timing(v, { toValue: 0.35, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+          Animated.delay((BAR_COUNT - 1 - i) * 110),
+        ]),
+      ),
+    );
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [anim, reduced]);
+  if (reduced) return <ActivityIndicator color={t.colors.primary} size="large" />;
+  const w = Math.max(3, Math.round(size / 7));
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: w, height: size }}>
+      {anim.map((v, i) => (
+        <Animated.View
+          key={i}
+          style={{ width: w, height: size, borderRadius: w / 2, backgroundColor: t.colors.primary, transform: [{ scaleY: v }] }}
+        />
+      ))}
+    </View>
+  );
+}
+
+export function LoadingState({ label }: { label?: string }) {
   return (
     <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel={label ?? 'Loading'}>
-      <ActivityIndicator color={t.colors.primary} size="large" />
+      <HudLoader />
       {label ? <Text variant="kicker" style={{ marginTop: spacing.lg }}>{label}</Text> : null}
     </View>
   );

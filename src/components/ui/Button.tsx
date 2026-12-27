@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, Text as RNText, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { scriptTextStyle, useLanguage } from '../../lib/i18n';
-import { contrast, mixHex, spacing, useDesign, useTheme } from '../../theme';
+import { alpha, contrast, mixHex, spacing, useDesign, useTheme } from '../../theme';
 import type { IconName } from './base';
 import { useSurfaceLevel } from './surface';
 
@@ -9,7 +9,8 @@ import { useSurfaceLevel } from './surface';
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
 /**
  * primary – the one accent button: theme primary fill, onPrimary text, 14px radius, 52px tall,
- *           full width of its parent unless `style` says otherwise
+ *           full width of its parent unless `style` says otherwise. On dark themes it glows softly
+ *           in its own colour (like a game's "Play" button); never while disabled or pressed
  * secondary – the raised surface; one tone higher inside a Card (automatic, or force it with `onCard`)
  * outline – same as secondary (kept for old call sites; there are no borders any more)
  * ghost – text only; danger – filled danger
@@ -77,9 +78,9 @@ export function Button({
           borderRadius: d.radius.button,
           alignItems: 'center',
           justifyContent: 'center',
-          overflow: 'hidden',
         },
         variant === 'primary' && { backgroundColor: pressed ? c.primaryPressed : c.primary },
+        variant === 'primary' && t.dark && !isDisabled && !pressed && size === 'md' && !iconOnly && { boxShadow: `0 0 18px ${alpha(c.primary, 0.38)}` },
         variant === 'danger' && { backgroundColor: c.danger, opacity: pressed ? 0.8 : 1 },
         (variant === 'secondary' || variant === 'outline') && { backgroundColor: pressed ? mixHex(tonal, c.text, 0.08) : tonal },
         variant === 'ghost' && { backgroundColor: pressed ? d.surface.raised : 'transparent' },

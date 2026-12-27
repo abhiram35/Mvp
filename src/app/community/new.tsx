@@ -20,18 +20,18 @@ import { BannedBanner } from '../../features/moderation/BannedBanner';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { SwitchRow } from '../../features/notifications/PrefsParts';
 import { useT } from '../../lib/i18n';
-import type { CommunityPostKind } from '../../lib/types';
+import type { PostableKind } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { confirmKindness } from '../../lib/kindnessPrompt';
 
-const KIND_OPTIONS: { kind: CommunityPostKind; title: string; hint: string; icon: IconName }[] = [
+const KIND_OPTIONS: { kind: PostableKind; title: string; hint: string; icon: IconName }[] = [
   { kind: 'take', title: 'Share a take', hint: 'Opinions, reviews, tier lists, patch rants', icon: 'megaphone-outline' },
   { kind: 'question', title: 'Ask a question', hint: 'Get help from players: lag, settings, ranked tips', icon: 'help-circle-outline' },
   { kind: 'event', title: 'Post an event', hint: 'Tournaments, scrims, LAN meetups, watch parties', icon: 'calendar-outline' },
 ];
 
-const PLACEHOLDERS: Record<CommunityPostKind, { title: string; body: string }> = {
+const PLACEHOLDERS: Record<PostableKind, { title: string; body: string }> = {
   take: {
     title: 'e.g. The new patch made snipers way too strong',
     body: 'Say what you think and why. Keep it about the game, not the players.',
@@ -61,7 +61,7 @@ function askPostAsTake(): Promise<boolean> {
   });
 }
 
-function isKind(v: string | undefined): v is CommunityPostKind {
+function isKind(v: string | undefined): v is PostableKind {
   return v === 'take' || v === 'question' || v === 'event';
 }
 
@@ -98,7 +98,7 @@ export default function NewCommunityPostScreen() {
   const { games, loading: gamesLoading, error: gamesError } = useGames();
   const existing = useCommunityPost(editId);
 
-  const [kind, setKind] = useState<CommunityPostKind | null>(
+  const [kind, setKind] = useState<PostableKind | null>(
     presetTournament && !editId ? 'event' : isKind(presetKind) ? presetKind : null,
   );
   const [tournamentId, setTournamentId] = useState<string | null>(editId ? null : (presetTournament ?? null));
@@ -133,7 +133,7 @@ export default function NewCommunityPostScreen() {
   // Editing: fill the form once the post has loaded (state adjusted during render, not in an effect).
   if (editing && !prefilled && existing.summary) {
     const p = existing.summary.post;
-    setKind(p.kind);
+    setKind(p.kind === 'news' ? null : p.kind);
     setGameId(p.game_id);
     setTitle(p.title);
     setBody(p.body);
@@ -181,7 +181,7 @@ export default function NewCommunityPostScreen() {
         else router.replace({ pathname: '/community/[id]', params: { id: editId } });
       } else {
         const paths = images.length > 0 && myId ? await uploadPostImages(myId, images) : [];
-        const create = (k: CommunityPostKind) =>
+        const create = (k: PostableKind) =>
           createPost({
             kind: k,
             game_id: gameId,

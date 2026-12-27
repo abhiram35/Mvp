@@ -31,7 +31,9 @@ export type LfgStatus = 'open' | 'full' | 'closed';
 export type RequestStatus = 'pending' | 'accepted' | 'declined';
 export type FriendshipStatus = 'pending' | 'accepted';
 export type ReportTarget = 'profile' | 'message' | 'lfg_post' | 'community_post' | 'community_reply' | 'clip' | 'clip_comment';
-export type CommunityPostKind = 'take' | 'question' | 'event';
+export type CommunityPostKind = 'take' | 'question' | 'event' | 'news';
+/** Kinds players can post; 'news' comes only from the Vinq News bot (migration 0045). */
+export type PostableKind = Exclude<CommunityPostKind, 'news'>;
 export type CommunitySort = 'hot' | 'new' | 'unanswered';
 export type GameCategory = 'competitive' | 'story' | 'casual';
 export type PlayStatus = 'playing' | 'finished';
@@ -249,6 +251,9 @@ export interface CommunityPost {
   images?: string[];
   /** A tournament the post invites people to (migration 0026). */
   tournament_id?: UUID | null;
+  /** News posts (migration 0045): the story's https link and where it's from. */
+  link_url?: string | null;
+  source_name?: string | null;
 }
 
 /** table: community_replies */
@@ -408,6 +413,7 @@ export const COMMUNITY_KIND_LABELS: Record<CommunityPostKind, string> = {
   take: 'Take',
   question: 'Question',
   event: 'Event',
+  news: 'News',
 };
 
 // ═════════════════════════════════════════════════════════════════════════════

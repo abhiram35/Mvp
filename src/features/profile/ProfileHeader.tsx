@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Avatar, displayLineHeight, LiveDot, Stat, Text } from '../../components/ui';
+import { Avatar, displayLineHeight, LevelRing, LiveDot, ringProgress, Stat, Text } from '../../components/ui';
 import { REGION_LABELS, type Game, type Profile } from '../../lib/types';
 import { useFriendCount } from '../friends/count';
 import { TrustStrip } from '../reputation/TrustStrip';
@@ -72,10 +72,19 @@ export function ProfileHeader({
   return (
     <View style={s.wrap}>
       <View style={s.top}>
-        {/* A ring in the background colour lifts the avatar off the cover art. */}
-        <View style={[s.ring, { backgroundColor: t.colors.bg }]}>
-          <Avatar uri={profile.avatar_url} name={profile.display_name} size={84} highlight={own} />
-        </View>
+        {/* The XP ring (progress to the next level) and an LV chip, like a game's player card. Until
+            stats load, a ring in the background colour lifts the avatar off the cover art. */}
+        {level !== null ? (
+          <View style={[s.ring, { backgroundColor: t.colors.bg }]}>
+            <LevelRing size={96} progress={ringProgress(into, need)} level={level}>
+              <Avatar uri={profile.avatar_url} name={profile.display_name} size={84} highlight={own} />
+            </LevelRing>
+          </View>
+        ) : (
+          <View style={[s.ring, { backgroundColor: t.colors.bg }]}>
+            <Avatar uri={profile.avatar_url} name={profile.display_name} size={84} highlight={own} />
+          </View>
+        )}
         <View style={s.names}>
           <Text variant="display" style={s.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
             {profile.display_name}

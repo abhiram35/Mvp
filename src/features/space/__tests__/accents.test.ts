@@ -1,5 +1,5 @@
 import { contrast, THEMES, tintedTheme, tintTheme } from '../../../theme';
-import { gameAccent } from '../accents';
+import { gameAccent, gameInk } from '../accents';
 
 describe('game accents', () => {
   it('known games use their colour, All games keeps the theme', () => {
@@ -31,5 +31,20 @@ describe('tinting a theme', () => {
     const base = THEMES.defuse;
     expect(tintedTheme(base, '#FF4655')).toBe(tintedTheme(base, '#FF4655'));
     expect(tintedTheme(base, null)).toBe(base);
+  });
+});
+
+describe('gameInk', () => {
+  it('reads as text (4.5:1) on every built-in theme, and falls back for General', () => {
+    for (const t of Object.values(THEMES)) {
+      for (const id of ['valorant', 'cs2', 'bgmi', 'minecraft']) {
+        const ink = gameInk(t, id, 'fallback');
+        expect(contrast(ink, t.colors.bg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(ink, t.colors.surface)).toBeGreaterThanOrEqual(4.5);
+        expect(gameInk(t, id, 'fallback')).toBe(ink); // cached
+      }
+      expect(gameInk(t, null, 'fallback')).toBe('fallback');
+      expect(gameInk(t, 'other', 'fallback')).toBe('fallback');
+    }
   });
 });

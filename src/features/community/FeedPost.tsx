@@ -10,7 +10,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { memo } from 'react';
-import { Alert, Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Avatar, Button, displayLineHeight, Text } from '../../components/ui';
 import { useT } from '../../lib/i18n';
 import { useFilteredText, usePlayerName, useSensitive } from '../../lib/safety';

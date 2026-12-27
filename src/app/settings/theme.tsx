@@ -1,6 +1,7 @@
 import { errorMessage } from '../../lib/supabase';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, Screen, Text } from '../../components/ui';
 import { ThemeOptionCard, ThemePickerList } from '../../features/profile/ThemeOptionCard';
 import { CreateThemeCard } from '../../features/themes/CreateThemeCard';

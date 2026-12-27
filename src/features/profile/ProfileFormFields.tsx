@@ -2,7 +2,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Avatar, Button, Card, Chip, ChipRow, Text, TextField } from '../../components/ui';
 import {
   LANGUAGES,

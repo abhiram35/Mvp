@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Avatar, Button, Card, EmptyState, ErrorState, LoadingState, Screen, Text } from '../../components/ui';
 import { unblockUser } from '../../features/safety/blocks';
 import { useT } from '../../lib/i18n';

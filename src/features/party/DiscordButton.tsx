@@ -1,7 +1,8 @@
 // "Open in Discord" action + the leader's invite-link editor. Links open only when they are a
 // validated https Discord invite (see discord.ts).
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, Text, TextField } from '../../components/ui';
 import { t as translate, useT } from '../../lib/i18n';
 import { safeOpenUrl } from '../../lib/links';

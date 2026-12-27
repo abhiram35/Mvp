@@ -46,6 +46,13 @@ or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the s
    `Button`, `SegmentedControl`, `ScreenHeader`, `SectionHeader` and the tab labels already apply
    `scriptTextStyle(lang, size)` from `src/lib/i18n`. For raw `RNText`, spread it last.
 
+9. **Dialogs are themed.** Never use React Native's `Alert` directly: import `Alert` from
+   `src/lib/dialog` (same `Alert.alert(title, message?, buttons?, options?)` signature). `DialogHost`
+   (mounted once in `src/app/_layout.tsx`) draws it on the raised surface with the card radius:
+   title, scrollable message, buttons as `Button`s (cancel = secondary, destructive = danger, the
+   rest primary; stacked when there are 3+ or long labels). Tapping outside / Back presses the
+   cancel button, or dismisses when `cancelable`.
+
 ## Tokens (`useDesign()`)
 
 `surface.{sunken,base,raised,high}` · `radius.{card:20,button:14,control:14,sheet:24,pill}` ·

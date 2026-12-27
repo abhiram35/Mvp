@@ -6,7 +6,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
-import { Alert, AppState, Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { supabase } from '../../lib/supabase';
 import type { NotificationRoute } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';

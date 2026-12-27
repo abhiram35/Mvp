@@ -1,4 +1,5 @@
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
+import { Alert } from './dialog';
 
 /**
  * Vinq's community Discord server (suggestions, bugs, announcements).

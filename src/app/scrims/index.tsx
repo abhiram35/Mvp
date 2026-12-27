@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SegmentedControl, Text } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';

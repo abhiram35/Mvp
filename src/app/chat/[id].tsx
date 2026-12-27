@@ -3,16 +3,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  KeyboardAvoidingView,
-  Pressable,
-  StyleSheet,
-  View,
-  type AlertButton,
-} from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View, type AlertButton } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Avatar, EmptyState, ErrorState, LiveDot, LoadingState, Screen, Text, textStyle } from '../../components/ui';
 import { openReport } from '../../lib/actions';
 import { isHiddenPlayer } from '../../lib/players';

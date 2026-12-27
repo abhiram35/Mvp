@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, ErrorState, ListRow, LoadingState, Screen, SectionHeader, Text } from '../../components/ui';
 import { SwitchRow, TimeStepper } from '../../features/notifications/PrefsParts';
 import {

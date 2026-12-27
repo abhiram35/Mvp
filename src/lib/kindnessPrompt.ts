@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert } from './dialog';
 import { isHarsh } from './kindness';
 
 /**

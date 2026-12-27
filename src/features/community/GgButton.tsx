@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Notch, Text } from '../../components/ui';
 import { designTokens, fontSize, makeStyles, mixHex, spacing, useTheme } from '../../theme';
 import { communityErrorMessage, isOwnGgError, toggleGg, useGgState, type GgState, type GgTarget } from './api';

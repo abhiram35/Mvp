@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../lib/dialog';
 import { LoadingState, Screen } from '../components/ui';
 import { claimSteamOutcome, finishSteamResult, notifySteamChanged, steamReturnToResult } from '../features/steam/api';
 import { readSteamParams } from '../features/steam/linkFlow';

@@ -1,6 +1,6 @@
 import type { ReportTarget } from './types';
 import { router } from 'expo-router';
-import { Alert } from 'react-native';
+import { Alert } from './dialog';
 import { errorMessage, supabase } from './supabase';
 
 /** Opens (creating if needed) the 1-to-1 chat with another player. Any feature may call this. */

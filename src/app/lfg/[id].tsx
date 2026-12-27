@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Avatar, Button, Card, EmptyState, ErrorState, LoadingState, PanelFrame, Screen, SegmentBar, Text, TextField, type IconName } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
 import {

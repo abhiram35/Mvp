@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, Screen, Text, TextField } from '../../components/ui';
 import { errorMessage, supabase } from '../../lib/supabase';
 import { makeStyles, spacing, useTheme } from '../../theme';

@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert } from '../../lib/dialog';
 
 export const COMMUNITY_GUIDELINES = [
   '• Respect every player. No harassment, bullying, threats or slurs.',

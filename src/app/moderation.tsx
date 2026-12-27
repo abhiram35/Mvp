@@ -1,7 +1,8 @@
 import { errorMessage } from '../lib/supabase';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert } from '../lib/dialog';
 import { Avatar, Button, Card, EmptyState, ErrorState, LoadingState, Screen, Text, TextField } from '../components/ui';
 import { HorizontalChips } from '../features/lfg/HorizontalChips';
 import { BetaStats } from '../features/moderation/BetaStats';

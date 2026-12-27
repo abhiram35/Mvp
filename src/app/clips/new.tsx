@@ -3,7 +3,8 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, ErrorState, LoadingState, Screen, SegmentedControl, Text, TextField } from '../../components/ui';
 import { ClipVideo } from '../../features/clips/ClipVideo';
 import { MAX_CLIP_SECONDS, pickClipVideo, uploadClip, type PickedClipVideo, type UploadStage } from '../../features/clips/upload';

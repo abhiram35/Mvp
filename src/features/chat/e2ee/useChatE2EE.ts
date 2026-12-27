@@ -32,7 +32,7 @@ export interface ChatE2EE {
 }
 
 export function useChatE2EE(myId: string, peerId: string | null, isGroup: boolean): ChatE2EE {
-  const myKeys = useMyKeys(myId);
+  const { keys: myKeys, status: myStatus } = useMyKeys(myId);
   const [peer, setPeer] = useState<{ id: string | null; key: PeerKey | null; loaded: boolean }>({ id: peerId, key: null, loaded: false });
   const [seen, setSeen] = useState<{ id: string | null; key: string | null; loaded: boolean }>({ id: peerId, key: null, loaded: false });
   const [verifiedKey, setVerifiedKey] = useState<{ id: string | null; key: string | null }>({ id: peerId, key: null });
@@ -70,14 +70,15 @@ export function useChatE2EE(myId: string, peerId: string | null, isGroup: boolea
     void acceptKey(myId, peerId, peerKey.publicKey).then(() => setSeen({ id: peerId, key: peerKey.publicKey, loaded: true }));
   }, [myId, peerId, peerKey, seenKey, seenLoaded]);
 
+  // Never 'on'-less while still setting up: the screen waits instead of sending unencrypted.
   const mode: E2EEMode = isGroup
     ? 'group'
-    : !peer.loaded || peer.id !== peerId
+    : myStatus === 'loading' || !peer.loaded || peer.id !== peerId
       ? 'loading'
-      : !peerKey
-        ? 'peer_missing'
-        : !myKeys
-          ? 'mine_missing'
+      : !myKeys
+        ? 'mine_missing'
+        : !peerKey
+          ? 'peer_missing'
           : 'on';
 
   const encrypt = useCallback(

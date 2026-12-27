@@ -22,6 +22,8 @@ const secretKeyName = (uid: string) => `vinq_e2ee_sk_${uid.replace(/[^A-Za-z0-9]
 let mine: { uid: string; promise: Promise<KeyPair | null> } | null = null;
 const myListeners = new Set<() => void>();
 let myKeys: { uid: string; keys: KeyPair } | null = null;
+/** Set when setting up the key failed for this account (offline, older database). */
+let myFailed: string | null = null;
 
 async function loadOrCreate(uid: string): Promise<KeyPair | null> {
   try {
@@ -40,12 +42,17 @@ async function loadOrCreate(uid: string): Promise<KeyPair | null> {
     const { error } = await supabase.rpc('publish_e2ee_key', { p_public_key: toBase64(pair.publicKey) });
     if (error) {
       // Older database or offline: keep the key; chats fall back to unencrypted until it's published.
+      myFailed = uid;
+      myListeners.forEach((l) => l());
       return null;
     }
     myKeys = { uid, keys: pair };
+    myFailed = null;
     myListeners.forEach((l) => l());
     return pair;
   } catch {
+    myFailed = uid;
+    myListeners.forEach((l) => l());
     return null;
   }
 }
@@ -61,8 +68,10 @@ export function ensureMyKeys(uid: string): Promise<KeyPair | null> {
   return mine.promise;
 }
 
-/** My key pair once ready (null until then, or when encryption isn't available). */
-export function useMyKeys(uid: string | null | undefined): KeyPair | null {
+export type MyKeyStatus = 'loading' | 'ready' | 'failed';
+
+/** My key pair once ready, and whether it's still being set up or failed. */
+export function useMyKeys(uid: string | null | undefined): { keys: KeyPair | null; status: MyKeyStatus } {
   const [, bump] = useState(0);
   useEffect(() => {
     const l = () => bump((n) => n + 1);
@@ -72,7 +81,8 @@ export function useMyKeys(uid: string | null | undefined): KeyPair | null {
       myListeners.delete(l);
     };
   }, [uid]);
-  return uid && myKeys?.uid === uid ? myKeys.keys : null;
+  if (uid && myKeys?.uid === uid) return { keys: myKeys.keys, status: 'ready' };
+  return { keys: null, status: uid && myFailed === uid ? 'failed' : 'loading' };
 }
 
 // ── Peer keys ───────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Game } from '../../lib/types';
 
@@ -22,9 +22,16 @@ export async function fetchGames(): Promise<Game[]> {
   return inflight;
 }
 
-/** All supported games, plus a lookup by id. */
+/**
+ * Games that exist for data reasons but are never offered in pickers or filters:
+ * 'other' (0036) is the game of a clip that's untagged or tagged with an unlisted game.
+ */
+export const HIDDEN_GAME_IDS: readonly string[] = ['other'];
+const visible = (list: Game[]) => list.filter((g) => !HIDDEN_GAME_IDS.includes(g.id));
+
+/** All supported games (pickers, filters), plus a lookup by id that also knows hidden ones. */
 export function useGames() {
-  const [games, setGames] = useState<Game[]>(cache ?? []);
+  const [all, setGames] = useState<Game[]>(cache ?? []);
   const [loading, setLoading] = useState(!cache);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +47,7 @@ export function useGames() {
   }, []);
 
   // Stable while the list is unchanged, so it can be a memo / effect dependency.
-  const byId = useCallback((id: string | null | undefined) => games.find((g) => g.id === id), [games]);
+  const games = useMemo(() => visible(all), [all]);
+  const byId = useCallback((id: string | null | undefined) => all.find((g) => g.id === id), [all]);
   return { games, byId, loading, error };
 }

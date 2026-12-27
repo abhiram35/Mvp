@@ -82,6 +82,7 @@ export function normaliseClip(raw: unknown, myGg?: boolean): Clip | null {
     id: c.id,
     author_id: authorId,
     game_id: strOrNull(c.game_id),
+    game_label: strOrNull(c.game_label),
     url: c.url,
     platform,
     video_id: str(c.video_id),
@@ -418,6 +419,12 @@ export function useClip(id: string | undefined) {
 }
 
 // ── Post / delete ───────────────────────────────────────────────────────────
+
+/** 0036: tag an 'other'-game clip with the game's name (null clears it). Author only. */
+export async function setClipGameLabel(clipId: string, label: string | null): Promise<void> {
+  const { error } = await supabase.rpc('set_clip_game_label', { p_clip_id: clipId, p_label: label?.trim() || null });
+  if (error) throw error;
+}
 
 export async function postClip(input: { url: string; gameId: string; title: string; caption: string | null; tournamentId?: string | null; sensitive?: boolean }): Promise<string> {
   const { data, error } = await supabase.rpc('post_clip', {

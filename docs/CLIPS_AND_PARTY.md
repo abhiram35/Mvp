@@ -71,3 +71,19 @@ party_invites by sender, recipient and party members. All writes through RPCs.
 Reports: extend the existing reports system so `clip` and `clip_comment` can be reported and a
 moderator "remove content" sets `removed_at` (follow how 0009/0012 handle other target types).
 Notifications: add types `clip_comment`, `party_invite`. Realtime: `party_members`, `party_invites`.
+
+## Game tags (migration 0036_clip_game_tags.sql)
+
+Share a clip has an optional **Tag a game** field (`src/features/games/GameTagField.tsx`) instead of
+the list of every game: tap it, search ("spiderman" finds "Marvel's Spider-Man 2"), or tag a game
+Vinq doesn't list by typing its name ("Tag “Hollow Knight”").
+
+- Untagged clips and unlisted games use the catalogue row **`other`** ("Other game"). The app hides
+  it from every picker and filter (`HIDDEN_GAME_IDS` in `useGames`); `byId` still knows it.
+  Server-side it's a story game, so never squadable.
+- **`clips.game_label`** (2–40 characters) holds the typed name, set right after posting with
+  **`set_clip_game_label(p_clip_id, p_label)`** (author only, only on `other` clips, same
+  toxicity check as titles; null clears). It works for link and uploaded clips.
+- Feeds return the column automatically (`gg_clip_json` is `to_jsonb(clip)`); the app shows the
+  typed name as the clip's game (`clipGame()` in `src/features/clips/logic.ts`), or no game for
+  an untagged clip.

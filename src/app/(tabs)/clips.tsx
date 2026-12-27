@@ -23,7 +23,7 @@ import { ClipPage, type ClipPageActions } from '../../features/clips/ClipPage';
 import { NIGHT_BG, ON_MEDIA } from '../../features/clips/ClipMedia';
 import { CommentsSheet } from '../../features/clips/Comments';
 import { FeedLoading, FeedMessage, FeedTitle, TopIconButton, useOnline } from '../../features/clips/FeedChrome';
-import { DEFAULT_FEED, emptyFeedCopy } from '../../features/clips/logic';
+import { clipGame, DEFAULT_FEED, emptyFeedCopy } from '../../features/clips/logic';
 import { useToast } from '../../features/clips/Toast';
 import { emptyClipsCta } from '../../features/startHere/logic';
 import { StartHereCard } from '../../features/startHere/StartHereCard';
@@ -97,7 +97,7 @@ export default function ClipsScreen() {
       <ClipPage
         clip={item}
         height={pageHeight}
-        game={item.game_id ? byId(item.game_id) : undefined}
+        game={clipGame(item, byId)}
         mine={item.author_id === myId}
         progress={total > 1 ? (index + 1) / (hasMore ? total + 1 : total) : undefined}
         squadState={squad[item.author_id]}

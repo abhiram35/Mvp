@@ -9,11 +9,11 @@ import { ClipVideo } from '../../features/clips/ClipVideo';
 import { MAX_CLIP_SECONDS, pickClipVideo, uploadClip, type PickedClipVideo, type UploadStage } from '../../features/clips/upload';
 import { confirmKindness } from '../../lib/kindnessPrompt';
 import { isClipUploadOffError } from '../../lib/serverErrors';
-import { clipErrorMessage, postClip } from '../../features/clips/api';
+import { clipErrorMessage, postClip, setClipGameLabel } from '../../features/clips/api';
 import { logFirstClipPosted } from '../../features/telemetry';
 import { ClipMedia } from '../../features/clips/ClipMedia';
-import { CLIP_LIMITS, clipCupChoices, keepCupChoice, parseClipUrl, PLATFORM_LABELS, validateClipDraft } from '../../features/clips/logic';
-import { GamePicker } from '../../features/games/GamePicker';
+import { CLIP_LIMITS, clipCupChoices, keepCupChoice, OTHER_GAME_ID, parseClipUrl, PLATFORM_LABELS, validateClipDraft } from '../../features/clips/logic';
+import { GameTagField, type GameTag } from '../../features/games/GameTagField';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { fetchMyClipTournaments, useLoader } from '../../features/tournaments/api';
 import { SwitchRow } from '../../features/notifications/PrefsParts';
@@ -42,7 +42,11 @@ export default function NewClipScreen() {
   const [video, setVideo] = useState<PickedClipVideo | null>(null);
   const [stage, setStage] = useState<{ stage: UploadStage; progress?: number } | null>(null);
   const [url, setUrl] = useState('');
-  const [gameId, setGameId] = useState<string | null>(null);
+  // Tag a game (optional): a catalogue game, or any game by name (0036, stored on 'other').
+  const [gameTag, setGameTag] = useState<GameTag>(null);
+  const gameId = gameTag?.kind === 'game' ? gameTag.gameId : null;
+  const postGameId = gameId ?? OTHER_GAME_ID;
+  const customGame = gameTag?.kind === 'custom' ? gameTag.label : null;
   const [title, setTitle] = useState('');
   const [caption, setCaption] = useState('');
   const [cupPick, setCupPick] = useState<string | null>(null);
@@ -85,7 +89,7 @@ export default function NewClipScreen() {
 
   const submit = async () => {
     setTouched(true);
-    if (!valid || !gameId || submitting || banned) return;
+    if (!valid || submitting || banned) return;
     if (!(await confirmKindness(title, caption))) return;
     setSubmitting(true);
     try {
@@ -94,10 +98,14 @@ export default function NewClipScreen() {
           ? await uploadClip(
               myId,
               video,
-              { gameId, title, caption: caption.trim() || null, tournamentId, sensitive },
+              { gameId: postGameId, title, caption: caption.trim() || null, tournamentId, sensitive },
               (st, progress) => setStage({ stage: st, progress }),
             )
-          : await postClip({ url, gameId, title, caption, tournamentId, sensitive });
+          : await postClip({ url, gameId: postGameId, title, caption, tournamentId, sensitive });
+      if (customGame) {
+        // The clip is posted either way; a failed name just leaves it untagged.
+        await setClipGameLabel(id, customGame).catch(() => undefined);
+      }
       logFirstClipPosted();
       router.replace({ pathname: '/clips/[id]', params: { id } });
     } catch (e) {
@@ -224,12 +232,7 @@ export default function NewClipScreen() {
         </>
       ) : null}
 
-      <GamePicker label="Game" value={gameId} onChange={setGameId} />
-      {touched && errors.game ? (
-        <Text variant="caption" style={{ color: t.colors.danger, marginTop: -spacing.md, marginBottom: spacing.lg }}>
-          {errors.game}
-        </Text>
-      ) : null}
+      <GameTagField value={gameTag} onChange={setGameTag} label="Game (optional)" hint="Tag the game so players find your clip. Any game works." />
 
       {cups.length > 0 ? (
         <View style={{ marginBottom: spacing.lg }}>

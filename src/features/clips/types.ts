@@ -33,6 +33,8 @@ export interface Clip {
   my_gg: boolean;
   /** Marked as mature content by its author: covered unless the viewer chose to see it. */
   is_sensitive: boolean;
+  /** 0036: the game's name as typed by the author, for clips on the hidden 'other' game. */
+  game_label?: string | null;
   /** Uploaded clips (platform 'upload'): paths in the public clip-videos bucket. */
   video_path?: string | null;
   thumb_path?: string | null;

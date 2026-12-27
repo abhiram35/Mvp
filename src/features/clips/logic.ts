@@ -167,7 +167,6 @@ export function validateClipDraft(d: ClipDraft): Partial<Record<'url' | 'game' |
   const errors: Partial<Record<'url' | 'game' | 'title' | 'caption', string>> = {};
   const url = validateClipUrl(d.url);
   if (url) errors.url = url;
-  if (!d.gameId) errors.game = 'Pick the game';
   const title = validateClipTitle(d.title);
   if (title) errors.title = title;
   const caption = validateClipCaption(d.caption);
@@ -291,4 +290,32 @@ export function clipCupChoices<T extends CupLike>(cups: readonly T[], gameId: st
 /** Keeps the picked cup only while it's still on offer (e.g. after the game changes). */
 export function keepCupChoice(choice: string | null, offered: readonly { id: string }[]): string | null {
   return choice && offered.some((c) => c.id === choice) ? choice : null;
+}
+
+// ── Game tags (0036) ─────────────────────────────────────────────────────────
+/** The hidden catalogue game for untagged clips and games Vinq doesn't list. */
+export const OTHER_GAME_ID = 'other';
+export const GAME_LABEL_MAX = 40;
+
+/** A typed game name is 2–40 characters (after tidying spaces); null when fine. */
+export function validateGameLabel(label: string): string | null {
+  const v = label.trim().replace(/\s+/g, ' ');
+  if (v.length < 2) return 'Type at least 2 characters';
+  if (v.length > GAME_LABEL_MAX) return `Keep it under ${GAME_LABEL_MAX} characters`;
+  return null;
+}
+
+/**
+ * What a clip shows as its game: the catalogue game, the author's typed name for 'other', or
+ * nothing for an untagged clip.
+ */
+export function clipGame<G extends { id: string; name: string; emoji: string }>(
+  clip: { game_id: string | null; game_label?: string | null },
+  byId: (id: string | null | undefined) => G | undefined,
+): G | undefined {
+  const g = clip.game_id ? byId(clip.game_id) : undefined;
+  if (clip.game_id !== OTHER_GAME_ID) return g;
+  const label = clip.game_label?.trim();
+  if (!label) return undefined;
+  return { ...(g ?? ({ id: OTHER_GAME_ID, emoji: '🎮' } as G)), name: label };
 }

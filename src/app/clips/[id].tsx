@@ -1,4 +1,5 @@
 // One clip + its comments (target of `clip_comment` notifications, route /clips/[id]).
+import { clipGame } from '../../features/clips/logic';
 import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useContext, useMemo, useRef } from 'react';
 import { KeyboardAvoidingView, useWindowDimensions, View } from 'react-native';
@@ -97,7 +98,7 @@ export default function ClipScreen() {
             <ClipPage
               clip={clip}
               height={mediaHeight}
-              game={clip.game_id ? byId(clip.game_id) : undefined}
+              game={clipGame(clip, byId)}
               mine={clip.author_id === myId}
               squadState={squad[clip.author_id]}
               actions={actions}

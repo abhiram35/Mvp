@@ -11,7 +11,9 @@ export function AuthHero({ size = 96 }: { size?: number }) {
   return (
     <View style={s.wrap} accessible accessibilityRole="header" accessibilityLabel={`Vinq. ${AUTH_TAGLINE}`}>
       <View style={s.top}>
-        <VinqMark size={Math.round(size * 0.8)} />
+        <View style={{ zIndex: 1 }}>
+          <VinqMark size={Math.round(size * 0.8)} />
+        </View>
         <ThemeEmblem room={90} large />
       </View>
       <Text variant="display" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[s.word, { fontSize: size, lineHeight: size * 1.02 }]}>

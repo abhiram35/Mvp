@@ -7,7 +7,7 @@
 import { memo, useId } from 'react';
 import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { useTheme } from '../../theme';
+import { mixHex, useTheme } from '../../theme';
 import { MuzzleFlash, Petal, Slash, Streak } from './art';
 import { track, useFxClock } from './clock';
 import { useFxOn } from './store';
@@ -36,9 +36,11 @@ const LightSweep = memo(function LightSweep({ color, second, strength }: { color
         <Defs>
           <LinearGradient id={`w${id}`} x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0" stopColor={color} stopOpacity={0} />
-            <Stop offset="0.42" stopColor={color} stopOpacity={0.2 * strength} />
-            <Stop offset="0.6" stopColor="#FFFFFF" stopOpacity={0.24 * strength} />
-            <Stop offset="0.66" stopColor={second} stopOpacity={0.22 * strength} />
+            {/* The core is the two colours, brightened: plain white turns grey over a dark screen. */}
+            <Stop offset="0.4" stopColor={color} stopOpacity={0.24 * strength} />
+            <Stop offset="0.56" stopColor={mixHex(color, '#FFFFFF', 0.4)} stopOpacity={0.34 * strength} />
+            <Stop offset="0.62" stopColor={mixHex(second, '#FFFFFF', 0.35)} stopOpacity={0.34 * strength} />
+            <Stop offset="0.74" stopColor={second} stopOpacity={0.2 * strength} />
             <Stop offset="1" stopColor={second} stopOpacity={0} />
           </LinearGradient>
         </Defs>

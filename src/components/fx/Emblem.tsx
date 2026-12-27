@@ -228,7 +228,7 @@ export const SlashFx = memo(function SlashFx({ width, color }: { width: number; 
 
 /**
  * The scene beside a heading. `room` is the free width to its left: a rifle aims that way, and its
- * tracers cross it. `theme`: another theme's scene, for a preview.
+ * tracers cross it (give the heading `zIndex: 1`, so they pass behind the words). `theme`: another theme's scene, for a preview.
  */
 export function ThemeEmblem({ room, large = false, theme }: { room: number; large?: boolean; theme?: AppTheme }) {
   const active = useTheme();

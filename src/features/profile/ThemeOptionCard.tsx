@@ -24,7 +24,7 @@ export function ThemePreview({ theme: p, size = 'sm' }: { theme: AppTheme; size?
     >
       <StageLights theme={p} />
       <View style={s.previewTop}>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, zIndex: 1 }}>
           <RNText style={{ fontFamily: p.fonts.display, fontSize: lg ? 56 : 40, lineHeight: lg ? 66 : 48, color: p.colors.text, ...caps }}>Ace</RNText>
           <RNText style={{ fontFamily: p.fonts.body, fontSize: fontSize.xs, color: p.colors.textMuted }}>
             5 {p.words.gg} · {p.words.squad}

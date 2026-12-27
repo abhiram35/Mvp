@@ -231,7 +231,8 @@ export default function CommunityScreen() {
             <View>
               <View style={s.hub}>
                 <View style={s.hubTop}>
-                  <View style={{ flex: 1 }}>
+                  {/* Above the emblem: rounds fly past behind the words. */}
+                  <View style={{ flex: 1, zIndex: 1 }}>
                     <Text variant="heading" numberOfLines={2}>
                       {space.game ? `${spaceMoment()} in ${space.game.name}` : `${spaceMoment()} on Vinq`}
                     </Text>

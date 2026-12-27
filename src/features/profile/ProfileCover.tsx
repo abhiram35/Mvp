@@ -1,7 +1,7 @@
 // The soft cover behind the top of a profile (`Screen backdrop`): the player's main game art, faded
-// into the background so the header text stays readable on every theme. It starts at the very top
-// of the screen, behind the status bar and header (`inset` is their height). Light themes take only
-// the game's colour as a soft wash: dark art under a light page looks like dirt.
+// into the background so the header text stays readable. It starts at the very top of the screen,
+// behind the status bar and header (`inset` is their height). Dark themes only: under a light page
+// dark art looks like dirt, and the stage lights are cover enough.
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import { GradientFill } from '../../components/ui';
@@ -17,8 +17,8 @@ const COVER_HEIGHT = 230;
 export function ProfileCover({ game, inset }: { game: Game | undefined; inset: number }) {
   const t = useTheme();
   const steam = useSteamArt(!t.dark || game?.logo_url ? null : game?.steam_appid);
-  const url = t.dark ? (game?.logo_url ?? steam.url) : null;
-  const palette = tilePalette(game?.id ?? 'vinq');
+  const url = game?.logo_url ?? steam.url;
+  if (!t.dark) return null;
   return (
     <View style={{ height: COVER_HEIGHT + inset, overflow: 'hidden' }}>
       {url ? (
@@ -34,17 +34,15 @@ export function ProfileCover({ game, inset }: { game: Game | undefined; inset: n
           onError={game?.logo_url ? undefined : steam.onError}
           accessible={false}
         />
-      ) : t.dark ? (
-        <GradientFill from={palette.from} to={t.colors.bg} fromOpacity={0.55} toOpacity={0} />
-      ) : null}
+      ) : (
+        <GradientFill from={tilePalette(game?.id ?? 'vinq').from} to={t.colors.bg} fromOpacity={0.55} toOpacity={0} />
+      )}
       {/* The game's colour washes over the art, so the card has the game's mood. */}
-      <GradientFill from={gameAccent(game?.id) ?? t.colors.primary} to={t.look.second} fromOpacity={t.dark ? 0.5 : 0.34} toOpacity={t.dark ? 0.12 : 0.2} />
+      <GradientFill from={gameAccent(game?.id) ?? t.colors.primary} to={t.look.second} fromOpacity={0.5} toOpacity={0.12} />
       {/* Fade: a little at the top (under the title), fully into the background at the bottom. */}
-      {t.dark ? (
-        <View style={s.fadeTop}>
-          <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={0.45} toOpacity={0} direction="vertical" />
-        </View>
-      ) : null}
+      <View style={s.fadeTop}>
+        <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={0.45} toOpacity={0} direction="vertical" />
+      </View>
       <View style={s.fadeBottom}>
         <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={0} toOpacity={1} direction="vertical" />
       </View>

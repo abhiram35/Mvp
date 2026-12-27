@@ -1,3 +1,4 @@
+import { errorMessage } from '../../lib/supabase';
 import { router, Stack } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -75,7 +76,7 @@ export default function CreateTournamentScreen() {
       });
       router.replace({ pathname: '/tournaments/[id]', params: { id } });
     } catch (e) {
-      Alert.alert("Couldn't create the tournament", (e as Error).message);
+      Alert.alert("Couldn't create the tournament", errorMessage(e));
     } finally {
       setBusy(false);
     }

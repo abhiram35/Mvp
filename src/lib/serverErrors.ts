@@ -55,3 +55,86 @@ export function friendlyServerCode(err: unknown): string | null {
   }
   return null;
 }
+
+// ── Plain messages for everything else ──────────────────────────────────────
+export const NETWORK_MESSAGE = "Can't reach Vinq. Check your internet and try again.";
+export const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
+export const EVENTS_OFF_MESSAGE = "Event posts aren't switched on yet. Post it as a take for now.";
+
+/** The server doesn't take Event posts yet (its post-type rule predates them). */
+export function isEventsOffError(err: unknown): boolean {
+  const { code, text } = fields(err);
+  return code === '23514' && text.includes('community_posts_kind_check');
+}
+
+/** Database / storage / programming words that must never reach a player. */
+const TECHNICAL =
+  /\b(relation|column|function|schema|constraint|violates|syntax|null value|invalid input|duplicate key|operator|pgrst|postgres|sql|jwt|uuid|jsonb?|bucket|rpc|undefined|exception|cannot read|is not a function|unexpected token|row-level|errcode)\b/i;
+
+function fields(err: unknown) {
+  if (typeof err === 'string') return { code: '', message: err, name: '', status: NaN, text: err.toLowerCase() };
+  const e = (err && typeof err === 'object' ? err : {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  const message = str(e.message);
+  const code = str(e.code);
+  const status = Number(e.status ?? e.statusCode);
+  const text = [code, message, str(e.details), str(e.hint), str(e.error)].join('\n').toLowerCase();
+  return { code, message, name: str(e.name), status, text };
+}
+
+/**
+ * A short, plain sentence for any error: known backend codes first, then network, storage,
+ * session and common database failures. A message is passed through only when it already reads
+ * like something written for players (our own refusals, auth messages); anything technical
+ * becomes "Something went wrong. Please try again."
+ */
+export function plainErrorMessage(err: unknown): string {
+  const known = friendlyServerCode(err);
+  if (known) return known;
+  const { code, message, name, status, text } = fields(err);
+
+  // Database codes first: a statement timeout is not a network problem.
+  switch (code) {
+    case '23505':
+      return 'That already exists.';
+    case '23503':
+      return 'This was deleted or is no longer available.';
+    case '23514':
+      return /community_posts_kind_check/.test(text) ? EVENTS_OFF_MESSAGE : "Some of that isn't allowed. Check it and try again.";
+    case '22001':
+      return "That's too long. Shorten it and try again.";
+    case '23502':
+      return 'Something is missing. Fill everything in and try again.';
+    case 'PGRST202':
+    case 'PGRST205':
+    case '42883':
+    case '42P01':
+      return 'This part of Vinq is being updated. Try again later.';
+    case 'PGRST116':
+      return 'Not found. It may have been deleted.';
+    case '57014':
+      return 'That took too long. Try again.';
+    case '40001':
+    case '40P01':
+      return GENERIC_MESSAGE;
+  }
+  if (
+    name === 'AbortError' ||
+    /network request failed|failed to fetch|fetch failed|networkerror|network error|load failed|timed out|timeout|internet connection appears to be offline|enotfound|econn/.test(text)
+  ) {
+    return NETWORK_MESSAGE;
+  }
+  if (/bucket not found/.test(text)) return "Image uploads aren't switched on yet. Try again later.";
+  if (status === 413 || /exceeded the maximum allowed size|payload too large|entity too large/.test(text)) {
+    return 'That image is too big. Pick one under 4 MB.';
+  }
+  if (/mime type|invalid_mime_type/.test(text)) return 'Only JPEG, PNG or WebP images work.';
+  if (status === 401 || /jwt expired|invalid jwt|invalid refresh token|auth session missing/.test(text)) {
+    return 'Your session ran out. Sign in again.';
+  }
+  if (status === 429 || /too many requests|over_.*_rate_limit/.test(text)) return RATE_LIMITED_MESSAGE;
+
+  if (Number.isFinite(status) && status >= 500) return 'Vinq is having trouble right now. Try again in a moment.';
+  if (message && message.length <= 160 && !TECHNICAL.test(message)) return message;
+  return GENERIC_MESSAGE;
+}

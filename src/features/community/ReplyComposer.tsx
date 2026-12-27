@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 import { Notch, Text } from '../../components/ui';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { COMMUNITY_LIMITS } from './format';
+import { confirmKindness } from '../../lib/kindnessPrompt';
 
 /** Reply box pinned under a thread. `onSend` should throw on failure (the draft is restored). */
 export function ReplyComposer({ onSend, placeholder = 'Write a reply' }: { onSend: (text: string) => Promise<void>; placeholder?: string }) {
@@ -18,6 +19,7 @@ export function ReplyComposer({ onSend, placeholder = 'Write a reply' }: { onSen
 
   const submit = async () => {
     if (!canSend) return;
+    if (!(await confirmKindness(trimmed))) return;
     const draft = text;
     setSending(true);
     setText('');

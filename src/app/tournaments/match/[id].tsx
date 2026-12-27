@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../lib/supabase';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
@@ -100,7 +101,7 @@ export default function TournamentMatchScreen() {
       await fn();
       await data.reload();
     } catch (e) {
-      Alert.alert(failTitle, (e as Error).message);
+      Alert.alert(failTitle, errorMessage(e));
     } finally {
       setBusy(null);
     }

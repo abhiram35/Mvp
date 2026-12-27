@@ -1,6 +1,6 @@
 // Shared helpers for the community data modules: RPC result normalisers, error mapping, ids.
 import { pausedMessageFor, supabase } from '../../lib/supabase';
-import { friendlyServerCode } from '../../lib/serverErrors';
+import { friendlyServerCode, plainErrorMessage } from '../../lib/serverErrors';
 import type {
   CommunityPost,
   CommunityPostSummary,
@@ -177,9 +177,9 @@ export function communityErrorMessage(e: unknown): string {
       // Also the code for RLS refusals (a paused account, replying across a block), not just set_solution.
       return /row-level security|permission denied/i.test(messageOf(e))
         ? (pausedMessageFor(e) ?? "You can't do that on this post.")
-        : messageOf(e);
+        : plainErrorMessage(e);
     default:
-      return messageOf(e);
+      return plainErrorMessage(e);
   }
 }
 

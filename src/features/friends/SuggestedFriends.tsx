@@ -26,6 +26,7 @@ export function SuggestedFriends({
   reloadFriendships,
   onDismiss,
   onSeeAll,
+  showHeader = true,
 }: {
   myId: string | null;
   items: FriendSuggestion[];
@@ -33,6 +34,8 @@ export function SuggestedFriends({
   reloadFriendships: () => Promise<void>;
   onDismiss: (playerId: string) => void;
   onSeeAll: () => void;
+  /** False when the screen already has its own heading above the row. */
+  showHeader?: boolean;
 }) {
   const t = useTheme();
   const s = useStyles();
@@ -155,7 +158,7 @@ export function SuggestedFriends({
 
   return (
     <View style={s.wrap}>
-      <View style={s.head}>
+      <View style={[s.head, !showHeader && { display: 'none' }]}>
         <Text variant="label" style={s.title}>
           Suggested for you
         </Text>

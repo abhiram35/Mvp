@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 import { Notch, Text } from '../../components/ui';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { MAX_MESSAGE_LENGTH } from './useMessages';
+import { confirmKindness } from '../../lib/kindnessPrompt';
 
 /** Multiline message box + send button. `onSend` should throw on failure (text is restored). */
 export function Composer({ onSend }: { onSend: (text: string) => Promise<void> }) {
@@ -17,6 +18,7 @@ export function Composer({ onSend }: { onSend: (text: string) => Promise<void> }
 
   const submit = async () => {
     if (!canSend) return;
+    if (!(await confirmKindness(trimmed))) return;
     const draft = text;
     setSending(true);
     setText('');

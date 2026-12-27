@@ -1,3 +1,4 @@
+import { errorMessage } from '../../lib/supabase';
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -39,7 +40,7 @@ export default function CreateTeamScreen() {
       const id = await createTeam(game, name, tag, region);
       router.replace({ pathname: '/teams/[id]', params: { id } });
     } catch (e) {
-      Alert.alert("Couldn't create the team", (e as Error).message);
+      Alert.alert("Couldn't create the team", errorMessage(e));
     } finally {
       setBusy(false);
     }

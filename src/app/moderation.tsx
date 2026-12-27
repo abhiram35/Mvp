@@ -1,3 +1,4 @@
+import { errorMessage } from '../lib/supabase';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -36,7 +37,7 @@ const EMPTY_COPY: Record<Report['status'], { title: string; message: string }> =
 };
 
 function errText(err: unknown): string {
-  return err instanceof Error ? err.message : 'Something went wrong. Please try again.';
+  return errorMessage(err);
 }
 
 function ReportList({ status }: { status: Report['status'] }) {
@@ -368,7 +369,7 @@ function ApplicationCard({ app, onDone }: { app: OrganiserApplication; onDone: (
       await reviewApplication(app.id, approve, note);
       onDone();
     } catch (e) {
-      Alert.alert("Couldn't review", (e as Error).message);
+      Alert.alert("Couldn't review", errorMessage(e));
     } finally {
       setBusy(null);
     }

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -95,7 +96,7 @@ export default function TournamentScreen() {
       await fn();
       await data.reload();
     } catch (e) {
-      Alert.alert(failTitle, (e as Error).message);
+      Alert.alert(failTitle, errorMessage(e));
     } finally {
       setBusy(null);
     }

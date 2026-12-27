@@ -1,10 +1,14 @@
+import { router } from 'expo-router';
 import { Tabs, BottomTabBar } from 'expo-router/js-tabs';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BAR_HEIGHT, BarTab, BarToneContext, barToneFor, PlayTabButton } from '../../features/lobby/PlayTabButton';
 import { tabTestId } from '../../features/lobby/playRoutes';
 import { usePendingPartyInvites } from '../../features/lobby/usePlayBadge';
 import { BannedBanner, BannedBannerHost } from '../../features/moderation/BannedBanner';
+import { shouldShowWelcome } from '../../features/onboarding/welcome';
+import { useAuth } from '../../providers/AuthProvider';
 import { useT } from '../../lib/i18n';
 import { useDesign, useTheme } from '../../theme';
 
@@ -20,6 +24,21 @@ export default function TabsLayout() {
   const T = useT();
   const insets = useSafeAreaInsets();
   const partyInvites = usePendingPartyInvites();
+  const { session, profile } = useAuth();
+  const uid = session?.user.id ?? null;
+  const createdAt = profile?.created_at ?? null;
+
+  // New players see the welcome screen once, the first time they reach the app.
+  useEffect(() => {
+    if (!uid || !createdAt) return;
+    let live = true;
+    void shouldShowWelcome(uid, createdAt).then((show) => {
+      if (live && show) router.push('/welcome');
+    });
+    return () => {
+      live = false;
+    };
+  }, [uid, createdAt]);
   const community = T('tab.community', { community: t.words.community });
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.bg }}>

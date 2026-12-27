@@ -1,5 +1,6 @@
-// The Play tab's home: header (title + party pill), the Duo card (the one card on the screen),
-// then plain rows for Lobbies, Scrims and the next Cup. Every number comes from a real query; a
+// The Play tab's home: header (title + party pill), "On now" (who's playing right now), a rating
+// reminder when one is due, the Duo card (the one card on the screen), then plain rows for
+// Lobbies, Scrims and the next Cup. Every number comes from a real query; a
 // count that is unknown is left out (the row keeps its copy, no number).
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -14,6 +15,8 @@ import { useLoader } from '../scrims/api';
 import { fetchModeCounts, fetchNextCup } from './api';
 import { cupWhenT, hubTilesT } from './logic';
 import { PartyPill } from './PartyPill';
+import { PlayNowSection } from '../playnow/PlayNowSection';
+import { RateReminder } from '../reputation/RateReminder';
 
 const RADIUS = 20;
 
@@ -68,6 +71,10 @@ export function PlayHub({
         </Text>
         <PartyPill partyState={partyState} onPress={onOpenParty} />
       </View>
+
+      {/* Who's on right now, and a reminder to rate your last squad. */}
+      <PlayNowSection />
+      <RateReminder />
 
       {/* Duo */}
       <View testID="play-duo-card" style={[s.card, s.duo, { backgroundColor: d.surface.raised }]}>

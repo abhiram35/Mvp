@@ -1,3 +1,4 @@
+import { errorMessage } from '../../lib/supabase';
 import { router, Stack } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Switch, View } from 'react-native';
@@ -89,12 +90,12 @@ export default function PostScrimScreen() {
         try {
           await setScrimStreaming(id, true);
         } catch (e) {
-          Alert.alert('Posted without streaming', (e as Error).message);
+          Alert.alert('Posted without streaming', errorMessage(e));
         }
       }
       router.replace({ pathname: '/scrims/[id]', params: { id } });
     } catch (e) {
-      Alert.alert("Couldn't post the scrim", (e as Error).message);
+      Alert.alert("Couldn't post the scrim", errorMessage(e));
     } finally {
       setBusy(false);
     }

@@ -103,6 +103,8 @@ function RootNavigator() {
       {/* Fully set up: the main app */}
       <Stack.Protected guard={onboarded} redirectTo={home}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        {/* One-time welcome for new players (features/onboarding/welcome), opened from the tabs. */}
+        <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
         {/* LFG board ("Lobbies"), moved out of the tab bar, opened from the Play hub (Compete) */}
         {/* The board has its own editorial header (with a back link), so no stack header: avoids a doubled title. */}
         <Stack.Screen name="lfg/index" options={{ title: t.words.lobbies, headerShown: false }} />

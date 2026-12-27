@@ -6,6 +6,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Button, EmptyState, ErrorState, LoadingState, Screen, Text, TextField, type IconName } from '../../components/ui';
 import { communityErrorMessage, createPost, updatePost, useCommunityPost } from '../../features/community/api';
 import { COMMUNITY_LIMITS, spoilerForGame } from '../../features/community/format';
+import { isEventsOffError } from '../../lib/serverErrors';
 import { MAX_POST_IMAGES, pickPostImages, removePostImages, uploadPostImages, type LocalImage } from '../../features/community/media';
 import { TournamentInviteCard, useTournamentInfo } from '../../features/community/PostMedia';
 import { fetchTournaments } from '../../features/tournaments/api';
@@ -21,6 +22,7 @@ import { useT } from '../../lib/i18n';
 import type { CommunityPostKind } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
+import { confirmKindness } from '../../lib/kindnessPrompt';
 
 const KIND_OPTIONS: { kind: CommunityPostKind; title: string; hint: string; icon: IconName }[] = [
   { kind: 'take', title: 'Share a take', hint: 'Opinions, reviews, tier lists, patch rants', icon: 'megaphone-outline' },
@@ -42,6 +44,21 @@ const PLACEHOLDERS: Record<CommunityPostKind, { title: string; body: string }> =
     body: 'When it is, who can join, the format and how to sign up. Add a poster below if you have one.',
   },
 };
+
+/** Asks whether to post an event as a take while Event posts are switched off on the server. */
+function askPostAsTake(): Promise<boolean> {
+  return new Promise((resolve) => {
+    Alert.alert(
+      "Event posts aren't on yet",
+      'Post it as a take for now? The tournament and images stay on the post.',
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Post as a take', onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    );
+  });
+}
 
 function isKind(v: string | undefined): v is CommunityPostKind {
   return v === 'take' || v === 'question' || v === 'event';
@@ -154,6 +171,7 @@ export default function NewCommunityPostScreen() {
   const submit = async () => {
     setTouched(true);
     if (!valid || !kind || submitting) return;
+    if (!(await confirmKindness(trimmedTitle, trimmedBody))) return;
     setSubmitting(true);
     try {
       if (editing && editId) {
@@ -162,10 +180,9 @@ export default function NewCommunityPostScreen() {
         else router.replace({ pathname: '/community/[id]', params: { id: editId } });
       } else {
         const paths = images.length > 0 && myId ? await uploadPostImages(myId, images) : [];
-        let id: string;
-        try {
-          id = await createPost({
-            kind,
+        const create = (k: CommunityPostKind) =>
+          createPost({
+            kind: k,
             game_id: gameId,
             title: trimmedTitle,
             body: trimmedBody,
@@ -174,9 +191,26 @@ export default function NewCommunityPostScreen() {
             images: paths,
             tournament_id: kind === 'event' ? tournamentId : null,
           });
+        let id: string;
+        try {
+          id = await create(kind);
         } catch (e) {
-          void removePostImages(paths);
-          throw e;
+          // Until the server takes Event posts, offer to post it as a take (tournament and images kept).
+          if (kind === 'event' && isEventsOffError(e) && (await askPostAsTake())) {
+            try {
+              id = await create('take');
+            } catch (e2) {
+              void removePostImages(paths);
+              throw e2;
+            }
+          } else {
+            void removePostImages(paths);
+            if (kind === 'event' && isEventsOffError(e)) {
+              setSubmitting(false);
+              return;
+            }
+            throw e;
+          }
         }
         router.replace({ pathname: '/community/[id]', params: { id } });
       }

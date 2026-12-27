@@ -171,7 +171,7 @@ export function TournamentInviteCard({ info, onRemove }: { info: TournamentInfo 
           <Text variant="label" style={{ color: open ? d.primaryText : t.colors.textMuted }}>
             {`Tournament · ${PHASE_LABELS[phase]}`}
           </Text>
-          <Text variant="heading" numberOfLines={2} style={s.tourName}>
+          <Text variant="heading" asTyped numberOfLines={2} style={s.tourName}>
             {tour.name}
           </Text>
         </View>

@@ -81,12 +81,12 @@ export function DialogHost() {
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={dismiss}>
       <Pressable style={[s.backdrop, { backgroundColor: 'rgba(0,0,0,0.6)' }]} onPress={dismiss} accessibilityLabel="Close" accessibilityRole="button">
         <Pressable
-          style={[s.card, { backgroundColor: d.surface.raised, borderRadius: d.radius.card }]}
+          style={[s.card, { backgroundColor: d.surface.raised, borderRadius: d.radius.card, borderWidth: 1, borderColor: d.edge }]}
           onPress={() => undefined}
           accessibilityViewIsModal
           accessibilityRole="alert"
         >
-          <Text variant="heading" accessibilityRole="header">
+          <Text variant="heading" asTyped accessibilityRole="header">
             {current.title}
           </Text>
           {current.message ? (

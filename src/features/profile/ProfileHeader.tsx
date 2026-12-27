@@ -94,7 +94,7 @@ export function ProfileHeader({
           )}
         </View>
         <View style={s.names}>
-          <Text variant="display" style={s.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
+          <Text variant="display" asTyped style={s.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
             {profile.display_name}
           </Text>
           <Text variant="label" numberOfLines={1}>
@@ -217,7 +217,7 @@ const useStyles = makeStyles((t) =>
     top: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
     ring: { padding: 3, borderRadius: 999 },
     names: { marginLeft: spacing.lg, flex: 1, gap: 2 },
-    name: { fontSize: 30, lineHeight: displayLineHeight(t, 30), color: t.colors.text, textTransform: 'none' },
+    name: { fontSize: 30, lineHeight: displayLineHeight(t, 30), color: t.colors.text },
     playing: { marginTop: spacing.xs },
     rank: { marginTop: spacing.lg },
     trust: { marginTop: spacing.md },

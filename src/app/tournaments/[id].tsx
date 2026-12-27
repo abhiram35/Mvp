@@ -191,7 +191,7 @@ export default function TournamentScreen() {
             <Ionicons name="trophy" size={28} color={t.colors.primary} />
             <View style={{ flex: 1 }}>
               <Text variant="label">Champion</Text>
-              <Text variant="heading">{`${champion.name} [${champion.tag}]`}</Text>
+              <Text variant="heading" asTyped>{`${champion.name} [${champion.tag}]`}</Text>
             </View>
           </Card>
         ) : null}

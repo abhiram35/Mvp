@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
-import { Button, Chip, Divider, ErrorState, LoadingState, Screen, Text, TextField } from '../../components/ui';
+import { Button, Chip, Divider, ErrorState, LoadingState, Screen, Text, TextField, Toggle } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
 import { createLfgPost } from '../../features/lfg/api';
 import { DURATION_OPTIONS, hostCta, LFG_LIMITS, REGIONS, regionLabel } from '../../features/lfg/format';
@@ -229,13 +229,10 @@ export default function NewLfgPostScreen() {
             <Text variant="body">Mic required</Text>
             <Text variant="caption">Only players with a mic should ask</Text>
           </View>
-          <Switch
+          <Toggle
             value={micRequired}
             onValueChange={setMicRequired}
             accessibilityLabel="Mic required"
-            trackColor={{ false: t.colors.border, true: t.colors.primary }}
-            thumbColor={micRequired ? t.colors.onPrimary : t.colors.surface}
-            ios_backgroundColor={t.colors.border}
           />
         </View>
 

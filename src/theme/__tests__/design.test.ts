@@ -1,6 +1,8 @@
 import { CLEAN_LANGUAGE, contrast, designLanguage, designTokens, ensureContrast, formatIndex, mixHex } from '../design';
 import { customThemeId, specToAppTheme, validateSpec } from '../custom';
-import { THEMES, THEME_ORDER, type AppTheme } from '../themes';
+import { DEFAULT_THEME, THEMES, THEME_FONTS, THEME_ORDER, type AppTheme } from '../themes';
+import { tintedTheme } from '../tint';
+import { GAME_ACCENTS } from '../../features/space/accents';
 
 function spec(shape: { radius: number; cut: number }, dark = true) {
   const raw = {
@@ -60,17 +62,31 @@ describe('designTokens', () => {
     expect(contrast(d.tabBarVideo.inactive, d.tabBarVideo.bg)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(ALL.map((t) => [t.name + (t.dark ? ' dark' : ' light'), t] as const))('%s: one clean layout for every theme', (_name, t) => {
+  it.each(ALL.map((t) => [t.name + (t.dark ? ' dark' : ' light'), t] as const))('%s: one layout, shaped by its look', (_name, t) => {
     const d = designTokens(t);
     expect(d.lang).toBe(CLEAN_LANGUAGE);
     expect(d.lang.heroAngle).toBe(0);
-    expect(d.radius.card).toBeGreaterThanOrEqual(12);
+    expect(d.look).toBe(t.look);
+    expect(d.radius.card).toBe(t.look.card);
     expect(d.radius.card).toBeLessThanOrEqual(24);
-    expect(d.radius.button).toBe(14);
+    expect(d.radius.sheet).toBeGreaterThanOrEqual(16);
+    expect(['neon', 'tracers', 'blossom', 'slash']).toContain(t.look.fx);
   });
 
-  it('gives built-in themes a 20px card radius', () => {
-    for (const id of THEME_ORDER) expect(designTokens(THEMES[id]).radius.card).toBe(20);
+  it.each(ALL.map((t) => [t.name + (t.dark ? ' dark' : ' light'), t] as const))('%s: button labels read across the whole fill, also in every game space', (_name, base) => {
+    for (const accent of [null, ...Object.values(GAME_ACCENTS)]) {
+      const t = tintedTheme(base, accent);
+      const d = designTokens(t);
+      // Built-ins and tints promise AA; an AI theme's own primary was only checked at 3:1.
+      const min = accent || !t.id.startsWith('custom:') ? 4.4 : 3;
+      for (const end of d.fill) expect(contrast(t.colors.onPrimary, end)).toBeGreaterThanOrEqual(min);
+    }
+  });
+
+  it('a flat fill stays flat in a game space (Sakura)', () => {
+    const [from, to] = designTokens(tintedTheme(THEMES.sakura, '#6BBE45')).fill;
+    expect(from).toBe(to);
+    expect(new Set(designTokens(THEMES.arena).fill).size).toBe(2);
   });
 
   it('keeps the theme personality available for fonts only', () => {
@@ -115,5 +131,27 @@ describe('colour helpers', () => {
     expect(mixHex('rgba(0,0,0,1)', '#FFFFFF', 0.5)).toBe('rgba(0,0,0,1)');
     const fixed = ensureContrast('#D63A2F', ['#EEE9E0'], 4.5);
     expect(contrast(fixed, '#EEE9E0')).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('built-in themes', () => {
+  it('Arena is the default, and every font is bundled', () => {
+    expect(DEFAULT_THEME).toBe('arena');
+    expect(THEME_ORDER.slice(0, 3)).toEqual(['arena', 'strike', 'sakura']);
+    for (const id of THEME_ORDER) {
+      expect(THEMES[id].id).toBe(id);
+      for (const font of Object.values(THEMES[id].fonts)) expect(Object.keys(THEME_FONTS)).toContain(font);
+    }
+  });
+
+  it.each(THEME_ORDER.map((id) => [id, THEMES[id]] as const))('%s: body, muted and error text read on every surface', (_id, t) => {
+    const c = t.colors;
+    for (const on of [c.bg, c.surface]) {
+      expect(contrast(c.text, on)).toBeGreaterThanOrEqual(7);
+      expect(contrast(c.textMuted, on)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(c.textFaint, on)).toBeGreaterThanOrEqual(3);
+      expect(contrast(c.danger, on)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(c.accent, on)).toBeGreaterThanOrEqual(3);
+    }
   });
 });

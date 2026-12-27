@@ -405,6 +405,6 @@ const useStyles = makeStyles((t) =>
     blockedText: { flex: 1, marginLeft: spacing.sm, color: t.colors.textMuted, lineHeight: 20 },
     headerTitle: { flexDirection: 'row', alignItems: 'center', minHeight: 44, maxWidth: 260 },
     menuButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.md },
-    headerName: { ...textStyle(t, 'heading'), fontSize: fontSize.lg, lineHeight: 22 },
+    headerName: { ...textStyle(t, 'heading'), fontSize: fontSize.lg, lineHeight: 22, textTransform: 'none' },
   }),
 );

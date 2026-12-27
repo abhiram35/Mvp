@@ -1,7 +1,7 @@
 // Building blocks of the notification settings screen: a switch row and an hour/minute stepper.
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
-import { GlyphTile, Text, type IconName } from '../../components/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { GlyphTile, type IconName, Text, Toggle } from '../../components/ui';
 import { spacing, useDesign, useTheme } from '../../theme';
 import { formatClock, parseClock } from './prefs';
 
@@ -25,7 +25,6 @@ export function SwitchRow({
   divider?: boolean;
   testID?: string;
 }) {
-  const t = useTheme();
   const d = useDesign();
   return (
     <Pressable
@@ -42,13 +41,10 @@ export function SwitchRow({
         <Text variant="strong" numberOfLines={2}>{title}</Text>
         {subtitle ? <Text variant="label" numberOfLines={3}>{subtitle}</Text> : null}
       </View>
-      <Switch
+      <Toggle
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
-        trackColor={{ false: d.track, true: t.colors.primary }}
-        thumbColor={t.colors.onPrimary}
-        ios_backgroundColor={d.track}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       />

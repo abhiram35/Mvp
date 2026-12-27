@@ -2,8 +2,7 @@
 // it. Import from '../../components/ui', not this file.
 //
 // Titles and headings follow the theme's look (capitals and tracking); kickers are small muted
-// capitals. Anything a player wrote (names, post titles) must stay as typed: give it
-// `textTransform: 'none'` or use a body variant.
+// capitals. Anything a player wrote (names, post titles) must stay as typed: use `asTyped`.
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'react-native';
@@ -69,9 +68,15 @@ export function textStyle(t: AppTheme, variant: TextVariant): TextStyle {
 export function Text({
   variant = 'body',
   muted,
+  asTyped,
   style,
   ...rest
-}: TextProps & { variant?: TextVariant; muted?: boolean }) {
+}: TextProps & {
+  variant?: TextVariant;
+  muted?: boolean;
+  /** Something a player wrote (a name, a post title): never turned into capitals by the theme. */
+  asTyped?: boolean;
+}) {
   const t = useTheme();
   const lang = useLanguage();
   const base = textStyle(t, variant);
@@ -81,7 +86,7 @@ export function Text({
   const size = (typeof flat.fontSize === 'number' ? flat.fontSize : base.fontSize) ?? fontSize.md;
   const script = scriptTextStyle(lang, size);
   if (script.lineHeight !== undefined && typeof flat.lineHeight === 'number') script.lineHeight = Math.max(script.lineHeight, flat.lineHeight);
-  return <RNText style={[base, muted && { color: t.colors.textMuted }, style, script]} {...rest} />;
+  return <RNText style={[base, muted && { color: t.colors.textMuted }, style, asTyped && { textTransform: 'none' }, script]} {...rest} />;
 }
 
 // ── Retired decoration ──────────────────────────────────────────────────────

@@ -163,7 +163,7 @@ export default function TeamScreen() {
         <View style={s.head}>
           <TeamTag team={team} size={72} highlight />
           <View style={{ flex: 1 }}>
-            <Text variant="heading" accessibilityRole="header">
+            <Text variant="heading" asTyped accessibilityRole="header">
               {team.name}
             </Text>
             <Text variant="label">{[byId(team.game_id)?.name, areaLabel(team.region)].filter(Boolean).join(' · ')}</Text>

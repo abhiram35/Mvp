@@ -38,6 +38,15 @@ export function useBarTokens(tone: BarTone): TabBarTokens {
   return tone === 'video' ? d.tabBarVideo : d.tabBar;
 }
 
+/**
+ * Whether the navigator says this tab is selected. React Navigation 8 (expo-router/js-tabs) passes
+ * `aria-selected`; older versions passed accessibilityState. Reading only the old one meant no tab
+ * ever looked selected on a phone.
+ */
+export function isTabSelected(p: { 'aria-selected'?: boolean | null; accessibilityState?: { selected?: boolean } | null }): boolean {
+  return !!(p['aria-selected'] ?? p.accessibilityState?.selected);
+}
+
 // ── Tab button ──────────────────────────────────────────────────────────────
 /**
  * One tab: 24px icon over a 12px label. Selected = filled icon on a pill in the theme's fill + bold
@@ -59,9 +68,7 @@ export function BarTab({
   const d = useDesign();
   const lang = useLanguage();
   const tokens = useBarTokens(useContext(BarToneContext));
-  // React Navigation 8 (expo-router/js-tabs) marks the selected tab with `aria-selected`; older
-  // versions used accessibilityState. Read both, or no tab ever looks selected.
-  const focused = !!(rest['aria-selected'] ?? accessibilityState?.selected);
+  const focused = isTabSelected({ 'aria-selected': rest['aria-selected'], accessibilityState });
   // The selected tab lights up like a game menu: a filled icon on a pill in the theme's fill, and
   // its label in the primary colour (≥ 4.5:1 on the bar).
   const color = focused ? ensureContrast(t.colors.primary, [tokens.bg], 4.5) : tokens.inactive;

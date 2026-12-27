@@ -13,6 +13,7 @@ export { SegmentedControl, type SegmentOption } from './SegmentedControl';
 export { IconButton, Screen, ScreenHeader } from './Screen';
 export { Button } from './Button';
 export { TextField } from './TextField';
+export { Toggle } from './Toggle';
 export { SelectField, type SelectOption } from './SelectField';
 export { MultiSelectField } from './MultiSelectField';
 export { Card } from './Card';

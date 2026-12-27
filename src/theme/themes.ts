@@ -79,7 +79,7 @@ export interface AppTheme {
   shape: {
     /** Size in px of the diagonal notch cut from the top-right / bottom-left of panels and buttons. 0 = none. */
     cut: number;
-    /** Headings and buttons in capitals (shooter UIs) or as written. */
+    /** Custom (AI) themes: capitals everywhere, names included. Built-ins use `look.uppercase`, which leaves names alone. */
     headingUppercase: boolean;
     headingLetterSpacing: number;
     /** Round avatars / dots (Ronin, and custom themes with radius ≥ 8). Defaults to false. */
@@ -139,7 +139,7 @@ export const THEMES: Record<BuiltInThemeId, AppTheme> = {
       bodyBold: 'Outfit_700Bold',
     },
     radius: { sm: 8, md: 12, lg: 16, pill: 999 },
-    shape: { cut: 0, headingUppercase: true, headingLetterSpacing: 0.4, round: true },
+    shape: { cut: 0, headingUppercase: false, headingLetterSpacing: 0, round: true },
     look: { card: 18, button: 12, uppercase: true, tracking: 0.4, second: '#DB1F86', glow: ['#7A2BFF', '#FF2D92'], skew: 0, tiles: 'bold', fx: 'neon' },
     words: { gg: 'GGs', squad: 'squad', squadUp: 'Squad up', lobbies: 'Lobbies', community: 'Community' },
   },
@@ -175,7 +175,7 @@ export const THEMES: Record<BuiltInThemeId, AppTheme> = {
       bodyBold: 'Barlow_600SemiBold',
     },
     radius: { sm: 3, md: 4, lg: 6, pill: 999 },
-    shape: { cut: 0, headingUppercase: true, headingLetterSpacing: 0.3, round: true },
+    shape: { cut: 0, headingUppercase: false, headingLetterSpacing: 0, round: true },
     look: { card: 6, button: 4, uppercase: true, tracking: 0.3, second: '#FF8A2B', glow: ['#FF4338', '#1E6FA8'], skew: 8, tiles: 'bold', fx: 'tracers' },
     words: { gg: 'GGs', squad: 'squad', squadUp: 'Squad up', lobbies: 'Lobbies', community: 'Community' },
   },

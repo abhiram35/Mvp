@@ -88,7 +88,7 @@ export function Button({
         variant === 'primary' && { backgroundColor: pressed ? c.primaryPressed : c.primary },
         variant === 'primary' && t.dark && !isDisabled && !pressed && size === 'md' && !iconOnly && { boxShadow: `0 0 18px ${alpha(c.primary, 0.38)}` },
         variant === 'danger' && { backgroundColor: c.danger, opacity: pressed ? 0.8 : 1 },
-        (variant === 'secondary' || variant === 'outline') && { backgroundColor: pressed ? mixHex(tonal, c.text, 0.08) : tonal },
+        (variant === 'secondary' || variant === 'outline') && { backgroundColor: pressed ? mixHex(tonal, c.text, 0.08) : tonal, borderWidth: 1, borderColor: d.edge },
         variant === 'ghost' && { backgroundColor: pressed ? d.surface.raised : 'transparent' },
         isDisabled && { opacity: 0.5 },
         style,

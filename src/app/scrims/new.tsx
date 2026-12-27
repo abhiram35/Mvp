@@ -1,9 +1,9 @@
 import { errorMessage } from '../../lib/supabase';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
-import { Button, Chip, ChipRow, EmptyState, LoadingState, Screen, SelectField, Text, TextField } from '../../components/ui';
+import { Button, Chip, ChipRow, EmptyState, LoadingState, Screen, SelectField, Text, TextField, Toggle } from '../../components/ui';
 import { defaultServers, serverOptions } from '../../features/scrims/servers';
 import { useGames } from '../../features/games/useGames';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
@@ -25,14 +25,13 @@ import {
 import type { ScrimFormat } from '../../features/scrims/types';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { useUserId } from '../../providers/AuthProvider';
-import { makeStyles, spacing, useTheme } from '../../theme';
+import { makeStyles, spacing } from '../../theme';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00` }));
 const MINUTES = ['0', '15', '30', '45'].map((m) => ({ value: m, label: `:${m.padStart(2, '0')}` }));
 
 
 export default function PostScrimScreen() {
-  const t = useTheme();
   const s = useStyles();
   const myId = useUserId();
   const { byId } = useGames();
@@ -180,7 +179,7 @@ export default function PostScrimScreen() {
       <Stack.Screen options={{ title: screenTitle }} />
       {target ? (
         <View style={s.section}>
-          <Text variant="heading">{`Challenging ${teamLabel(target)}`}</Text>
+          <Text variant="heading" asTyped>{`Challenging ${teamLabel(target)}`}</Text>
           <Text muted style={{ marginTop: spacing.xs }}>
             Only they can take this slot. Their captain accepts or declines; results count on the ladder.
           </Text>
@@ -261,12 +260,10 @@ export default function PostScrimScreen() {
               : 'Teams that request this scrim agree it may be streamed on YouTube or Twitch. Team voice stays off stream unless players agree.'}
           </Text>
         </View>
-        <Switch
+        <Toggle
           value={streamOk}
           onValueChange={setStreamOk}
           accessibilityLabel="OK to stream this scrim"
-          trackColor={{ true: t.colors.primary, false: t.colors.surfaceRaised }}
-          thumbColor={t.colors.surface}
         />
       </View>
 

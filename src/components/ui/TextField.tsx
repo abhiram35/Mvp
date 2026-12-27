@@ -4,7 +4,7 @@ import { fontSize, spacing, useDesign, useTheme } from '../../theme';
 import { Text } from './base';
 
 // ── TextField ───────────────────────────────────────────────────────────────
-/** Tonal rounded input (14px radius, raised surface); a 2px primary edge shows on focus, danger on error. */
+/** An input on the raised surface with a thin edge; a primary ring shows on focus, danger on error. */
 export function TextField({
   label,
   error,
@@ -17,8 +17,8 @@ export function TextField({
   const t = useTheme();
   const d = useDesign();
   const [focused, setFocused] = useState(false);
-  // The focus ring is the one place a 2px edge appears: it marks the active input.
-  const line = error ? t.colors.danger : focused ? t.colors.primary : 'transparent';
+  // A thin edge at rest; the active input (or one with an error) gets a second, coloured ring.
+  const line = error ? t.colors.danger : focused ? t.colors.primary : null;
   return (
     <View style={{ marginBottom: spacing.lg }}>
       {label ? <Text variant="label" style={{ marginBottom: spacing.xs }}>{label}</Text> : null}
@@ -29,8 +29,9 @@ export function TextField({
         style={[
           {
             backgroundColor: d.surface.raised,
-            borderWidth: 2,
-            borderColor: line,
+            borderWidth: 1,
+            borderColor: line ?? d.edge,
+            boxShadow: line ? `0 0 0 1px ${line}` : undefined,
             borderRadius: d.radius.control,
             paddingHorizontal: spacing.lg,
             paddingVertical: spacing.md,

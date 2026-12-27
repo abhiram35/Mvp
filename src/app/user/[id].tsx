@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
 import { Button, EmptyState, ErrorState, LoadingState, Screen, SectionHeader } from '../../components/ui';
 import { ActionRow } from '../../features/profile/ActionRow';
+import { FollowButton } from '../../features/creator/FollowButton';
+import { useFollowSummary } from '../../features/creator/api';
 import { FriendButton } from '../../features/friends/FriendButton';
 import { useGames } from '../../features/games/useGames';
 import { ProfileGamesList } from '../../features/profile/ProfileGamesList';
@@ -32,6 +34,7 @@ export default function UserProfileScreen() {
   const { blockedIds } = useBlockedIds();
   const [busy, setBusy] = useState(false);
   const [messaging, setMessaging] = useState(false);
+  const { summary: follow, set: setFollow } = useFollowSummary(id && id !== me ? id : undefined);
 
   if (id && id === me) return <Redirect href="/profile" />;
 
@@ -150,13 +153,30 @@ export default function UserProfileScreen() {
   return (
     <Screen scroll edges={['bottom']}>
       {header}
-      <ProfileHeader profile={profile} gamesCount={games.length} nowPlaying={nowPlaying} rank={mainRankLabel(games, (gid) => byId(gid)?.name)}>
-        <View style={styles.actions}>
-          <View style={{ flex: 1 }}>
-            <FriendButton profileId={id} />
+      <ProfileHeader
+        profile={profile}
+        gamesCount={games.length}
+        nowPlaying={nowPlaying}
+        rank={mainRankLabel(games, (gid) => byId(gid)?.name)}
+        followers={follow?.followers}
+      >
+        {follow && (follow.i_follow || follow.can_follow) ? (
+          // Follow first (like Reels / Shorts), then friend; Message becomes an icon to keep one row.
+          <View style={styles.actions}>
+            <FollowButton profileId={id} summary={follow} onChange={setFollow} size="sm" style={{ flex: 1 }} />
+            <View style={{ flex: 1 }}>
+              <FriendButton profileId={id} quiet />
+            </View>
+            <Button title="Message" iconOnly size="sm" icon="chatbubble-outline" variant="secondary" onPress={message} loading={messaging} />
           </View>
-          <Button title="Message" icon="chatbubble-outline" variant="secondary" onPress={message} loading={messaging} style={{ flex: 1 }} />
-        </View>
+        ) : (
+          <View style={styles.actions}>
+            <View style={{ flex: 1 }}>
+              <FriendButton profileId={id} />
+            </View>
+            <Button title="Message" icon="chatbubble-outline" variant="secondary" onPress={message} loading={messaging} style={{ flex: 1 }} />
+          </View>
+        )}
       </ProfileHeader>
 
       <View style={styles.section}>
@@ -175,7 +195,7 @@ export default function UserProfileScreen() {
 
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
-    actions: { flexDirection: 'row', gap: spacing.md },
+    actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     section: { marginTop: spacing.xl },
   }),

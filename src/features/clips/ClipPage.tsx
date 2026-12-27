@@ -195,6 +195,7 @@ export const ClipPage = memo(function ClipPage({
         <View style={styles.metaRow}>
           <RNText style={[styles.sub, { fontFamily: t.fonts.body }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
             {PLATFORM_LABELS[clip.platform]} · {ago}
+            {clip.view_count ? ` · ${formatCount(clip.view_count)} ${clip.view_count === 1 ? 'view' : 'views'}` : ''}
           </RNText>
           {clip.tournament_id ? (
             <Pressable

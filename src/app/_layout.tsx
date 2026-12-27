@@ -132,6 +132,9 @@ function RootNavigator() {
         <Stack.Screen name="feedback" options={{ title: 'Send feedback', presentation: 'modal' }} />
         {/* Engagement agent */}
         <Stack.Screen name="notifications" options={{ title: 'Activity' }} />
+        {/* Creator v1 (0040) */}
+        <Stack.Screen name="creator/index" options={{ title: 'Creator stats' }} />
+        <Stack.Screen name="creator/followers" options={{ title: 'Followers' }} />
         {/* Safety agent: moderators only (screen checks get_my_status) */}
         <Stack.Screen name="moderation" options={{ title: 'Moderation' }} />
         {/* Community agent */}

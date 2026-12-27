@@ -99,3 +99,27 @@ whole with bars (`uploadFit()`).
 Budget on the Free plan: 1 GB storage ≈ 30 one-minute 1080p clips (shorter clips go further), and
 5 GB of downloads a month ≈ 150 full views of a one-minute clip. Move videos to Cloudflare R2
 (10 GB free, no download fees) or Supabase Pro before uploads get busy.
+
+## Sharing a clip (migration 0039_clip_shares.sql)
+
+The share button on a clip opens a **Send to** sheet (`src/features/clips/ShareClipSheet.tsx`),
+like sharing a reel: people you chatted with recently come first (newest chat first), then your
+friends A–Z; search by name or @username; pick up to 15; add an optional note; send. Each person
+gets the clip in your DM with them. **Copy link** and **More apps** (the phone's share sheet) are at
+the bottom when nobody is picked.
+
+- `messages.clip_id` (nullable, `on delete set null`): a chat message can carry one clip. Only
+  `share_clip()` sets it; players' column grant on `messages` doesn't include it, so a shared clip
+  is always one the sender could see.
+- `share_clip(p_clip_id, p_recipient_ids uuid[], p_note text)` → `[{recipient_id, ok,
+  conversation_id, error, code}]`. Refuses a removed clip or one whose author blocked you
+  (`clip_unavailable`), no recipients, more than 15, or a note over 500 characters. Each recipient
+  is tried on its own with the usual chat rules (blocks, friends-only players, age step, rate
+  limits, text filters); one failure doesn't stop the rest. Yourself is skipped.
+- The message body is the note, or "Shared a clip" — so chat lists, push notifications and older
+  app versions still show something sensible.
+- In chat (`src/features/chat/ClipShareCard.tsx`) the clip shows as a tall card: the author,
+  thumbnail, title and game; tap to open it. A note shows as a normal bubble under it. Sensitive
+  clips stay covered for players who hide them; a deleted or hidden clip shows "Clip no longer
+  available".
+- Shares count towards the author's creator stats (`docs/CREATOR.md`).

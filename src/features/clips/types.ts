@@ -27,6 +27,8 @@ export interface Clip {
   tournament_id: string | null;
   gg_count: number;
   comment_count: number;
+  /** 0040: views from other players (one per player per day). Missing on older databases. */
+  view_count?: number;
   created_at: string;
   author: ClipAuthor;
   /** I have given this clip a GG. */

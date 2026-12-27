@@ -24,6 +24,7 @@ const TYPES: NotificationType[] = [
   'organiser_application',
   'clip_comment',
   'party_invite',
+  'follow',
 ];
 
 function channelName(base: string): string {

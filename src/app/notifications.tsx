@@ -42,6 +42,7 @@ const TYPE_ICONS: Record<NotificationType, IconName> = {
   organiser_application: 'ribbon',
   clip_comment: 'film',
   party_invite: 'people-circle',
+  follow: 'person-add',
 };
 
 function ggThumb(g: GgGroup): string | null {

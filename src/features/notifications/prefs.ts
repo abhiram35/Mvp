@@ -36,11 +36,12 @@ export const PREF_GROUPS: readonly PrefGroup[] = [
   },
   {
     key: 'friends',
-    title: 'Friends & party',
-    hint: 'Requests and invites',
+    title: 'Friends & followers',
+    hint: 'Requests, followers and invites',
     types: [
       { type: 'friend_request', label: 'Friend requests' },
       { type: 'friend_accepted', label: 'Friend request accepted' },
+      { type: 'follow', label: 'New followers' },
       { type: 'party_invite', label: 'Party invites' },
     ],
   },

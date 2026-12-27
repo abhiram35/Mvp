@@ -32,6 +32,9 @@ Account & preferences (Edit profile, Notifications, Theme) · Privacy & safety (
 Blocked players, Moderation for moderators) · Help & feedback (Send feedback, Discord, Community
 guidelines) · Legal (Terms, Privacy) · Sign out · Delete account.
 
+## Follows
+New followers arrive as `follow` notifications (0040, `docs/CREATOR.md`): shown under All, tap opens their profile.
+
 ## Not yet
 Push notifications for GGs ("kira GG'd your clip") need new notification types, which means
 changing the `notifications_type_check` rule (a confirmation from a computer). Until then GGs

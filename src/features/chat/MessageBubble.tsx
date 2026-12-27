@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ui';
 import { useFilteredText, usePlayerName } from '../../lib/safety';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
+import { SHARED_CLIP_BODY } from '../clips/share';
+import { ClipShareCard } from './ClipShareCard';
 import { formatDayLabel, formatMessageTime } from './format';
 import type { ChatMessage } from './useMessages';
 
@@ -44,6 +46,12 @@ export const MessageBubble = memo(function MessageBubble({
         {layout.showSender && !mine ? (
           <Text style={s.sender} numberOfLines={1}>{senderName}</Text>
         ) : null}
+        {message.clip_id ? (
+          <View style={[s.clip, mine ? { alignSelf: 'flex-end' } : { alignSelf: 'flex-start' }, message.pending && { opacity: 0.6 }]}>
+            <ClipShareCard clipId={message.clip_id} onLongPress={onLongPress ? () => onLongPress(message) : undefined} />
+          </View>
+        ) : null}
+        {message.clip_id && message.body === SHARED_CLIP_BODY ? null : (
         <Pressable
           onLongPress={onLongPress ? () => onLongPress(message) : undefined}
           delayLongPress={350}
@@ -61,6 +69,7 @@ export const MessageBubble = memo(function MessageBubble({
             {body}
           </Text>
         </Pressable>
+        )}
         {layout.showTime ? (
           <Text variant="caption" style={[s.time, mine && { textAlign: 'right' }]}>
             {message.pending ? 'Sending…' : time}
@@ -104,5 +113,6 @@ const useStyles = makeStyles((t) => {
     bodyMine: { fontFamily: t.fonts.body, fontSize: fontSize.md, lineHeight: 22, color: t.colors.onPrimary },
     bodyTheirs: { fontFamily: t.fonts.body, fontSize: fontSize.md, lineHeight: 22, color: t.colors.text },
     time: { marginTop: 2, marginHorizontal: spacing.xs },
+    clip: { marginBottom: 2 },
   });
 });

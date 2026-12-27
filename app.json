@@ -41,7 +41,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Vinq needs access to your photos so you can set a profile picture.",
+          "photosPermission": "Vinq needs access to your photos and videos so you can set a profile picture, add photos to posts and upload clips.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -70,7 +70,9 @@
         }
       ],
       "expo-secure-store",
-      "@sentry/react-native/expo"
+      "@sentry/react-native/expo",
+      "expo-video",
+      "react-native-compressor"
     ],
     "scheme": "vinq",
     "experiments": {

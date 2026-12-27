@@ -8,7 +8,7 @@ describe('plainErrorMessage', () => {
   });
 
   it('explains storage problems', () => {
-    expect(plainErrorMessage({ message: 'Bucket not found', statusCode: '404' })).toMatch(/Image uploads/);
+    expect(plainErrorMessage({ message: 'Bucket not found', statusCode: '404' })).toMatch(/Uploads aren't switched on/);
     expect(plainErrorMessage({ message: 'The object exceeded the maximum allowed size', statusCode: '413' })).toMatch(/too big/);
     expect(plainErrorMessage({ message: 'mime type image/gif is not supported' })).toMatch(/JPEG, PNG or WebP/);
   });

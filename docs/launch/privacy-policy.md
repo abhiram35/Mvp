@@ -45,7 +45,7 @@ Under India's Digital Personal Data Protection Act, 2023 ("DPDP Act") the develo
 | **In-game IDs** (optional, e.g. a Riot ID or BGMI UID) | So friends and squad-mates can add you in-game | Only you, your accepted friends and people you share a chat with |
 | **Steam account** (optional, only if you tap "Sign in through Steam"): your Steam ID, Steam name, Steam picture, profile link, and, if your Steam library is public, your number of games, your top games with hours played and, if you own Counter-Strike, your lifetime Counter-Strike stats (kills, deaths, headshots, MVPs, rounds and matches won) | Show your verified Steam games on your card | Only you, your accepted friends and people you share a chat with |
 | **Riot account** (coming soon; optional, only if you tap "Sign in with Riot"): your Riot ID, your Riot account ID (PUUID) and your VALORANT match history and stats | Show your own VALORANT stats on your card | Only you, your accepted friends and people you share a chat with |
-| **Things you post**: lobbies (LFG posts) and join requests, community posts (blogs, questions, events) with any images you attach, and replies, clip links with a title and caption, clip comments, "GG" reactions, team, scrim and tournament details, organiser applications (organisation name, optional Discord handle, description), a Discord voice-channel link for your party | Run the features you use | Depends on the feature: most posts are visible to every signed-in player; party, team and match details to the people taking part |
+| **Things you post**: lobbies (LFG posts) and join requests, community posts (blogs, questions, events) with any images you attach, clips you upload (videos are shrunk on your phone and their location data removed before upload), and replies, clip links with a title and caption, clip comments, "GG" reactions, team, scrim and tournament details, organiser applications (organisation name, optional Discord handle, description), a Discord voice-channel link for your party | Run the features you use | Depends on the feature: most posts are visible to every signed-in player; party, team and match details to the people taking part |
 | **Messages**: direct messages and squad / team / match group chats | Let you talk to other players | The people in that chat; a moderator if a message is reported |
 | **Friends, blocks, parties and teams** | Run those features and keep blocked players away from you | Friends and party / team members see that you are connected; blocks are private |
 | **Teammate ratings** you give and receive (tags such as "good comms" or "toxic") | Reputation, XP and safety | Positive totals appear on profiles; "toxic" ratings are visible only to moderators |
@@ -70,7 +70,7 @@ Under India's Digital Personal Data Protection Act, 2023 ("DPDP Act") the develo
 ### 3.3 Data stored only on your phone
 
 Your sign-in session is kept in your phone's secure storage (Android Keystore / iOS Keychain). Small settings such as your
-chosen theme are kept in the app's local storage. Your photo library is only opened when you choose a profile picture or add images to a community post, and
+chosen theme are kept in the app's local storage. Your photo library is only opened when you choose a profile picture or add images to a community post or upload a clip, and
 only the pictures you pick are uploaded (post images are resized first).
 
 ### 3.4 What we do not collect
@@ -94,7 +94,7 @@ We do not sell or rent your data. We use these service providers, who process da
 
 | Provider | What it does | Where |
 | --- | --- | --- |
-| **Supabase** | Database, sign-in, file storage for profile pictures and community post images, server functions | Japan (Tokyo, AWS ap-northeast-1) |
+| **Supabase** | Database, sign-in, file storage for profile pictures, community post images and uploaded clips, server functions | Japan (Tokyo, AWS ap-northeast-1) |
 | **Cloudflare** | Relays the app's connection to our servers (helps where some Indian networks block the database address). It forwards traffic, including your IP address, and is set up not to store it | Cloudflare's global network |
 | **Expo (650 Industries)** and **Google Firebase Cloud Messaging / Apple Push Notification service** | Deliver push notifications. They receive your push token and the notification's title and short text (for a chat message or reply, the sender's name and the first part of the message) | United States / global |
 | **Sentry** (only if crash reporting is switched on) | Crash reports with personal data removed | [SENTRY DATA REGION: United States or Germany] |

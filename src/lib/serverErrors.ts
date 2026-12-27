@@ -61,6 +61,12 @@ export const NETWORK_MESSAGE = "Can't reach Vinq. Check your internet and try ag
 export const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
 export const EVENTS_OFF_MESSAGE = "Event posts aren't switched on yet. Post it as a take for now.";
 
+/** The server can't take uploaded clips yet (migration 0033 not applied). */
+export function isClipUploadOffError(err: unknown): boolean {
+  const { code, text } = fields(err);
+  return /bucket not found/.test(text) || ((code === 'PGRST202' || code === '42883') && text.includes('post_upload_clip'));
+}
+
 /** The server doesn't take Event posts yet (its post-type rule predates them). */
 export function isEventsOffError(err: unknown): boolean {
   const { code, text } = fields(err);
@@ -124,7 +130,7 @@ export function plainErrorMessage(err: unknown): string {
   ) {
     return NETWORK_MESSAGE;
   }
-  if (/bucket not found/.test(text)) return "Image uploads aren't switched on yet. Try again later.";
+  if (/bucket not found/.test(text)) return "Uploads aren't switched on yet. Try again later.";
   if (status === 413 || /exceeded the maximum allowed size|payload too large|entity too large/.test(text)) {
     return 'That image is too big. Pick one under 4 MB.';
   }

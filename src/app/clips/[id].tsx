@@ -1,5 +1,5 @@
 // One clip + its comments (target of `clip_comment` notifications, route /clips/[id]).
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useContext, useMemo, useRef } from 'react';
 import { KeyboardAvoidingView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,6 +46,7 @@ export default function ClipScreen() {
     [play, gg, comments, share, squadUp, more, openAuthor],
   );
 
+  const focused = useIsFocused();
   const header = <Stack.Screen options={{ title: 'Clip' }} />;
 
   if (loading && !clip) {
@@ -103,6 +104,7 @@ export default function ClipScreen() {
               reduced={reduced}
               now={now}
               showCaption
+              active={focused}
             />
           }
         />

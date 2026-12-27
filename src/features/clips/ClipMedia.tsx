@@ -8,8 +8,10 @@ import { GradientFill } from '../../components/ui';
 import { useFilteredText } from '../../lib/safety';
 import type { Game } from '../../lib/types';
 import { useTheme } from '../../theme';
+import { ClipVideo } from './ClipVideo';
 import { artGradient, PLATFORM_LABELS, thumbnailFor, watchLabel } from './logic';
 import type { Clip } from './types';
+import { clipFileUrl } from './upload';
 
 /** Text colours over media (with the scrims below they stay ≥ 4.5:1). */
 export const ON_MEDIA = '#F2EFE8';
@@ -33,7 +35,7 @@ export function useMediaPalette() {
   }, [t]);
 }
 
-type MediaClip = Pick<Clip, 'platform' | 'video_id' | 'title' | 'game_id'>;
+type MediaClip = Pick<Clip, 'platform' | 'video_id' | 'title' | 'game_id'> & Partial<Pick<Clip, 'video_path' | 'thumb_path'>>;
 
 export const ClipMedia = memo(function ClipMedia({
   clip,
@@ -41,6 +43,8 @@ export const ClipMedia = memo(function ClipMedia({
   onPlay,
   compact,
   playOffset = 0,
+  playing = false,
+  onTogglePause,
 }: {
   clip: MediaClip;
   game?: Game;
@@ -50,10 +54,15 @@ export const ClipMedia = memo(function ClipMedia({
   compact?: boolean;
   /** Moves the play button up (px), to sit above the caption block. */
   playOffset?: number;
+  /** Uploaded clips: plays inside the app while true (the clip on screen). */
+  playing?: boolean;
+  /** Uploaded clips: tapping the video pauses or resumes it. */
+  onTogglePause?: () => void;
 }) {
   const t = useTheme();
   const { base, accents } = useMediaPalette();
-  const thumb = thumbnailFor(clip);
+  const uploaded = clip.platform === 'upload' && !!clip.video_path;
+  const thumb = clip.platform === 'upload' ? (clip.thumb_path ? clipFileUrl(clip.thumb_path) : null) : thumbnailFor(clip);
   const art = useMemo(() => artGradient(base, accents, clip.game_id ?? clip.title), [base, accents, clip.game_id, clip.title]);
   const titleSize = compact ? 26 : 44;
   const title = useFilteredText()(clip.title);
@@ -81,7 +90,7 @@ export const ClipMedia = memo(function ClipMedia({
           <View style={[styles.poster, compact && { paddingHorizontal: 16, top: '14%' }]}>
             {game ? (
               <RNText style={[styles.posterKicker, { fontFamily: t.fonts.heading }]} numberOfLines={1}>
-                {game.name} · {PLATFORM_LABELS[clip.platform]}
+                {clip.platform === 'upload' ? game.name : `${game.name} · ${PLATFORM_LABELS[clip.platform]}`}
               </RNText>
             ) : null}
             <RNText
@@ -102,6 +111,20 @@ export const ClipMedia = memo(function ClipMedia({
         </View>
       )}
 
+      {uploaded && clip.video_path ? (
+        <>
+          <ClipVideo uri={clipFileUrl(clip.video_path)} playing={playing} />
+          {onTogglePause ? (
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={onTogglePause}
+              accessibilityRole="button"
+              accessibilityLabel={playing ? `Pause “${title}”` : `Play “${title}”`}
+            />
+          ) : null}
+        </>
+      ) : null}
+
       {/* Scrims: keep the header area and the caption block readable on any thumbnail. */}
       <GradientFill from="#000000" to="#000000" fromOpacity={0.6} toOpacity={0} direction="vertical" style={styles.topScrim} />
       <GradientFill from="#000000" to="#000000" fromOpacity={0} toOpacity={0.88} direction="vertical" style={styles.bottomScrim} />
@@ -112,13 +135,13 @@ export const ClipMedia = memo(function ClipMedia({
             onPress={onPlay}
             accessibilityRole="button"
             accessibilityLabel={`Play “${title}”`}
-            accessibilityHint={`Opens the clip: ${watchLabel(clip.platform)}`}
+            accessibilityHint={uploaded ? undefined : `Opens the clip: ${watchLabel(clip.platform)}`}
             hitSlop={12}
             style={({ pressed }) => [styles.play, compact && styles.playCompact, pressed && { backgroundColor: 'rgba(0,0,0,0.7)', transform: [{ scale: 0.96 }] }]}
           >
             <Ionicons name="play" size={compact ? 28 : 40} color={ON_MEDIA} style={{ marginLeft: compact ? 3 : 5 }} />
           </Pressable>
-          {!compact ? (
+          {!compact && !uploaded ? (
             <RNText style={[styles.watch, { fontFamily: t.fonts.heading }]} accessibilityElementsHidden importantForAccessibility="no">
               {watchLabel(clip.platform)}
             </RNText>

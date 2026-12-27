@@ -41,7 +41,7 @@ export function thumbnailFor(clip: Pick<Clip, 'platform' | 'video_id'>): string 
   return `https://i.ytimg.com/vi/${clip.video_id}/hqdefault.jpg`;
 }
 
-export const PLATFORM_LABELS: Record<ClipPlatform, string> = { youtube: 'YouTube', twitch: 'Twitch', medal: 'Medal' };
+export const PLATFORM_LABELS: Record<ClipPlatform, string> = { youtube: 'YouTube', twitch: 'Twitch', medal: 'Medal', upload: 'Vinq' };
 
 export function watchLabel(platform: ClipPlatform): string {
   return `Watch on ${PLATFORM_LABELS[platform] ?? 'the web'}`;

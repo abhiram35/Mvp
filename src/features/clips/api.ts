@@ -69,7 +69,7 @@ function normaliseAuthor(raw: unknown, fallbackId: string): ClipAuthor {
   };
 }
 
-const PLATFORMS: readonly ClipPlatform[] = ['youtube', 'twitch', 'medal'];
+const PLATFORMS: readonly ClipPlatform[] = ['youtube', 'twitch', 'medal', 'upload'];
 
 export function normaliseClip(raw: unknown, myGg?: boolean): Clip | null {
   const c = unwrap(raw, 'id');
@@ -94,6 +94,15 @@ export function normaliseClip(raw: unknown, myGg?: boolean): Clip | null {
     author: normaliseAuthor(c.author, authorId),
     my_gg: myGg ?? c.my_gg === true,
     is_sensitive: c.is_sensitive === true,
+    ...(platform === 'upload'
+      ? {
+          video_path: strOrNull(c.video_path),
+          thumb_path: strOrNull(c.thumb_path),
+          duration_s: typeof c.duration_s === 'number' || typeof c.duration_s === 'string' ? Number(c.duration_s) || null : null,
+          width: typeof c.width === 'number' ? c.width : null,
+          height: typeof c.height === 'number' ? c.height : null,
+        }
+      : {}),
   };
 }
 

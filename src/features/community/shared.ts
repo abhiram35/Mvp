@@ -74,7 +74,7 @@ export function normalisePost(raw: unknown): CommunityPost | null {
   return {
     id: p.id,
     author_id: str(p.author_id),
-    kind: p.kind === 'question' || p.kind === 'event' ? p.kind : 'take',
+    kind: p.kind === 'question' || p.kind === 'event' || p.kind === 'news' ? p.kind : 'take',
     game_id: typeof p.game_id === 'string' && p.game_id ? p.game_id : null,
     title: str(p.title),
     body: str(p.body),
@@ -88,6 +88,8 @@ export function normalisePost(raw: unknown): CommunityPost | null {
     updated_at: str(p.updated_at) || str(p.created_at),
     images: Array.isArray(p.images) ? p.images.filter((x): x is string => typeof x === 'string' && x.length > 0).slice(0, 4) : [],
     tournament_id: typeof p.tournament_id === 'string' && p.tournament_id ? p.tournament_id : null,
+    link_url: typeof p.link_url === 'string' && /^https:\/\/\S+$/.test(p.link_url) ? p.link_url : null,
+    source_name: typeof p.source_name === 'string' && p.source_name.trim() ? p.source_name.trim() : null,
   };
 }
 

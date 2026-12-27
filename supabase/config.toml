@@ -20,6 +20,11 @@ verify_jwt = false
 [functions.check-clips]
 verify_jwt = false
 
+# news-bot: called by Supabase Cron (pg_net) with no JWT; it runs at most once per 20 minutes
+# (gg_news_run_gate), so an extra call from anyone else does nothing.
+[functions.news-bot]
+verify_jwt = false
+
 # generate-theme is only called by signed-in players, so the gateway keeps checking the JWT (the default).
 # Written out so nobody "simplifies" it to false.
 [functions.generate-theme]

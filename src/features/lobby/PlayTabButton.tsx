@@ -5,7 +5,7 @@ import { createContext, useContext } from 'react';
 import { StyleSheet, Text as RNText, View } from 'react-native';
 import { Badge, type IconName } from '../../components/ui';
 import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
-import { useDesign, useTheme, type TabBarTokens } from '../../theme';
+import { alpha, ensureContrast, useDesign, useTheme, type TabBarTokens } from '../../theme';
 
 /** Height of the tab bar above the bottom safe-area inset: 24px icon + 12px label + padding (room for Hindi). */
 export const BAR_HEIGHT = 64;
@@ -38,8 +38,8 @@ export function useBarTokens(tone: BarTone): TabBarTokens {
 
 // ── Tab button ──────────────────────────────────────────────────────────────
 /**
- * One plain tab: 24px stroke icon over a 12px label. Selected = ink + bold, unselected = muted
- * ink (both ≥ 4.5:1 on the bar). Optional count badge (accent). At least 48pt tall.
+ * One tab: 24px icon over a 12px label. Selected = filled icon + bold label in the primary colour
+ * with a glowing bar on the bar's top edge; unselected = muted stroke icon (≥ 4.5:1 on the bar). Optional count badge (accent). At least 48pt tall.
  * The label shrinks a little instead of clipping (Hindi is wider and taller); Devanagari gets
  * no letter-spacing and a roomy line height.
  */
@@ -57,7 +57,11 @@ export function BarTab({
   const lang = useLanguage();
   const tokens = useBarTokens(useContext(BarToneContext));
   const focused = !!accessibilityState?.selected;
-  const color = focused ? tokens.active : tokens.inactive;
+  // The selected tab lights up like a game menu: filled icon in the primary colour and a glowing
+  // bar on the top edge. Icon ≥ 3:1 and label ≥ 4.5:1 on the bar.
+  const lit = ensureContrast(t.colors.primary, [tokens.bg], 3);
+  const color = focused ? ensureContrast(t.colors.primary, [tokens.bg], 4.5) : tokens.inactive;
+  const filled = (focused ? icon.replace(/-outline$/, '') : icon) as IconName;
   return (
     <PlatformPressable
       {...rest}
@@ -66,8 +70,14 @@ export function BarTab({
       accessibilityState={{ selected: focused }}
       style={[style, s.button]}
     >
+      {focused ? (
+        <View
+          pointerEvents="none"
+          style={[s.selBar, { backgroundColor: lit, boxShadow: `0 0 10px 1px ${alpha(lit, t.dark ? 0.75 : 0.45)}` }]}
+        />
+      ) : null}
       <View style={s.iconWrap}>
-        <Ionicons name={icon} size={24} color={color} />
+        <Ionicons name={filled} size={24} color={focused ? lit : color} />
         {badge > 0 ? (
           <View style={s.badge} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Badge count={badge} style={s.badgeBox} />
@@ -106,6 +116,7 @@ export function PlayTabButton({ badge = 0, ...props }: BottomTabBarButtonProps &
 
 const s = StyleSheet.create({
   button: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 4 },
+  selBar: { position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
   iconWrap: { alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -6, left: 14 },
   badgeBox: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4 },

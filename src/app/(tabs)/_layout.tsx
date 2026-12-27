@@ -90,7 +90,7 @@ export default function TabsLayout() {
             options={{
               title: homeLabel,
               tabBarButtonTestID: tabTestId('index'),
-              tabBarButton: (props) => <BarTab {...props} icon={space.game ? 'game-controller-outline' : 'people-outline'} label={homeLabel} />,
+              tabBarButton: (props) => <BarTab {...props} icon={space.game ? 'planet-outline' : 'people-outline'} label={homeLabel} />,
             }}
           />
           {/* Clips feed */}

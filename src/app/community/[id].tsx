@@ -18,6 +18,7 @@ import {
 } from '../../features/community/api';
 import { plural, timeAgo } from '../../features/community/format';
 import { GgButton } from '../../features/community/GgButton';
+import { NewsMark, NewsSourceRow } from '../../features/community/News';
 import { PostGallery, TournamentInviteCard, useTournamentInfo } from '../../features/community/PostMedia';
 import { BannedBanner } from '../../features/moderation/BannedBanner';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
@@ -399,7 +400,11 @@ function PostBlock({
           accessibilityLabel={hidden ? name : `View ${name}'s profile`}
           style={({ pressed }) => [s.author, pressed && { opacity: 0.7 }]}
         >
-          <Avatar uri={author.avatar_url} name={name} size={36} icon={hidden ? 'person' : undefined} />
+          {post.kind === 'news' ? (
+            <NewsMark gameId={post.game_id} />
+          ) : (
+            <Avatar uri={author.avatar_url} name={name} size={36} icon={hidden ? 'person' : undefined} />
+          )}
           <View style={{ flexShrink: 1 }}>
             <Text style={s.name} numberOfLines={1}>
               {name}
@@ -434,6 +439,7 @@ function PostBlock({
           <Text style={s.body} selectable>
             {clean(post.body)}
           </Text>
+          {post.kind === 'news' && post.link_url ? <NewsSourceRow url={post.link_url} source={post.source_name} /> : null}
           {tourCard}
           {images.length > 0 ? (
             <View style={s.media}>

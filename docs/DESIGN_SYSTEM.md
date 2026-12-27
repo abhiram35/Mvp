@@ -72,6 +72,19 @@ or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the s
       Recruit · Clips) with live counts (`usePulse`, cached a minute). No boxes.
     - Tapping a post's game switches to that game's space.
 
+11. **Game feel (Dec 2026).** Vinq should read as a gaming app at a glance, with a few cues used
+    the same way everywhere (no extra boxes):
+    - **Tab bar:** the selected tab lights up like a game menu: filled icon and label in the primary
+      colour, a 3px glowing bar on the bar's top edge. In a Game Space the home tab is a planet.
+    - **Primary button:** on dark themes it glows softly in its own colour (`boxShadow`), never while
+      pressed or disabled. Light themes stay flat. Still one primary per screen.
+    - **Level:** profiles wrap the avatar in an XP ring (`LevelRing`: progress to the next level,
+      from 12 o'clock) with an `LV n` chip on its bottom edge.
+    - **Game names in feeds:** a small diamond and the name in the game's colour (`gameInk`, ≥ 4.5:1).
+    - **Loading:** `HudLoader` (four bars bouncing like a meter); the platform spinner with Reduce Motion.
+    - **News:** Vinq News posts (docs/NEWS.md) use a red dot + NEWS tag, the game-coloured news mark
+      as avatar and a "Read on <source>" row.
+
 ## Tokens (`useDesign()`)
 
 `surface.{sunken,base,raised,high}` · `radius.{card:20,button:14,control:14,sheet:24,pill}` ·
@@ -119,8 +132,8 @@ Retired, still exported so imports compile, render nothing: `Notch`, `CornerMark
 ## Tab bar
 
 `src/app/(tabs)/_layout.tsx` + `src/features/lobby/PlayTabButton.tsx`. Four plain tabs
-(Clips, Play, Community, Me): 24px stroke icon, 12px label, selected = ink + bold, unselected =
-muted. The bar is a normal bar (screens end where it starts; no bottom padding needed), theme
+(Community, Clips, Play, Me): 24px icon, 12px label, selected = filled icon + bold label in the
+primary colour with a glowing top bar (rule 11), unselected = muted stroke icon. The bar is a normal bar (screens end where it starts; no bottom padding needed), theme
 background, hairline top border. Play shows the party-invite count as a badge; test IDs
 (`tab-index`, `tab-play`, `tab-community`, `tab-profile`) and the "Play: find a duo" label are
 kept for e2e.

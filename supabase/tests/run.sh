@@ -3,7 +3,7 @@
 # newest one a second time (idempotency), then runs hardening_test.sql (0019, regression on top of the latest
 # schema), round2_test.sql (0020), age_content_test.sql (0021), directory_test.sql (0023),
 # friend_count_test.sql (0024), gender_duo_test.sql (0025) and
-# community_media_test.sql (0026), suggestions_test.sql (0027), speedups_test.sql (0028), play_now_test.sql (0029, 0030), grants_test.sql (0031, 0032), native_clips_test.sql (0033), ladder_test.sql (0034, 0035), clip_tags_test.sql (0036), activity_test.sql (0037), servers_test.sql (0038) and creator_test.sql (0039, 0040, 0042) e2ee_test.sql (0043) and openings_test.sql (0044). Exits non-zero on any failure.
+# community_media_test.sql (0026), suggestions_test.sql (0027), speedups_test.sql (0028), play_now_test.sql (0029, 0030), grants_test.sql (0031, 0032), native_clips_test.sql (0033), ladder_test.sql (0034, 0035), clip_tags_test.sql (0036), activity_test.sql (0037), servers_test.sql (0038) and creator_test.sql (0039, 0040, 0042) e2ee_test.sql (0043), openings_test.sql (0044) and news_test.sql (0045). Exits non-zero on any failure.
 #   usage: supabase/tests/run.sh            (needs a running local PostgreSQL 16; see below)
 # If PostgreSQL is stopped and you are root:  pg_ctlcluster 16 main start
 set -euo pipefail
@@ -71,3 +71,5 @@ echo "== e2ee_test.sql"
 "${PSQL[@]}" -f "$HERE/e2ee_test.sql"
 echo "== openings_test.sql"
 "${PSQL[@]}" -f "$HERE/openings_test.sql"
+echo "== news_test.sql"
+"${PSQL[@]}" -f "$HERE/news_test.sql"

@@ -96,6 +96,17 @@ describe('normalisePostSummaries', () => {
     expect(s.author).toEqual({ id: 'u1', username: '', display_name: 'Player', avatar_url: null });
   });
 
+  it('keeps news posts with their https link and source; drops unsafe links', () => {
+    const news = { ...post, kind: 'news', solved_reply_id: null, link_url: 'https://store.steampowered.com/news/app/730/view/1', source_name: ' Steam ' };
+    const [s] = normalisePostSummaries([{ post: news, author: null }]);
+    expect(s.post.kind).toBe('news');
+    expect(s.post.link_url).toBe('https://store.steampowered.com/news/app/730/view/1');
+    expect(s.post.source_name).toBe('Steam');
+    const [bad] = normalisePostSummaries([{ post: { ...news, link_url: 'javascript:alert(1)', source_name: '' }, author: null }]);
+    expect(bad.post.link_url).toBeNull();
+    expect(bad.post.source_name).toBeNull();
+  });
+
   it('keeps events, their images (max 4, strings only) and the linked tournament', () => {
     const imgs = ['u1/a.jpg', 7, '', 'u1/b.jpg', 'u1/c.jpg', 'u1/d.jpg', 'u1/e.jpg'];
     const [s] = normalisePostSummaries([{ post: { ...post, kind: 'event', images: imgs, tournament_id: 't9' }, author: null }]);

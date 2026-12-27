@@ -1,7 +1,9 @@
 // Uploading a clip from the phone (migration 0033): pick a video (≤ 60 s), shrink it on the
-// phone to 720p at about 2.5 Mbit/s with location metadata removed, grab a poster frame, upload
-// both to the public "clip-videos" bucket under my folder, then post it with post_upload_clip.
-// Keeps each minute to roughly 15–20 MB, well under the Free plan's 50 MB per file.
+// phone to at most 1080p (1080×1920 for vertical, like Reels / Shorts) at about 4.5 Mbit/s with
+// location metadata removed, grab a poster frame, upload both to the public "clip-videos"
+// bucket under my folder, then post it with post_upload_clip.
+// A full minute is about 34 MB, under the Free plan's 50 MB per file. Smaller videos are never
+// scaled up.
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import * as VideoThumbnails from 'expo-video-thumbnails';
@@ -12,8 +14,10 @@ import { supabase } from '../../lib/supabase';
 export const CLIP_BUCKET = 'clip-videos';
 export const MAX_CLIP_SECONDS = 60;
 const MAX_BYTES = 50 * 1024 * 1024;
-const MAX_SIDE = 1280;
-const BITRATE = 2_500_000;
+/** Longest side in pixels: 1920 = 1080p (1080×1920 vertical, 1920×1080 landscape). */
+export const MAX_SIDE = 1920;
+/** Target video bitrate: about 34 MB a minute at 1080p, inside the 50 MB file limit. */
+export const BITRATE = 4_500_000;
 
 export interface PickedClipVideo {
   uri: string;
@@ -75,7 +79,7 @@ export async function uploadClip(
   let thumbUri: string | null = null;
   try {
     const frame = await VideoThumbnails.getThumbnailAsync(compressed, { time: Math.min(1000, durationS * 500), quality: 0.8 });
-    thumbUri = await shrinkToJpeg(frame.uri, 720, 0.8);
+    thumbUri = await shrinkToJpeg(frame.uri, 1080, 0.8);
   } catch {
     thumbUri = null; // the feed falls back to game art
   }

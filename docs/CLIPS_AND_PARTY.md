@@ -87,3 +87,15 @@ Vinq doesn't list by typing its name ("Tag “Hollow Knight”").
 - Feeds return the column automatically (`gg_clip_json` is `to_jsonb(clip)`); the app shows the
   typed name as the clip's game (`clipGame()` in `src/features/clips/logic.ts`), or no game for
   an untagged clip.
+
+## Uploaded videos: size and quality
+
+Uploads are Reels / Shorts style (`src/features/clips/upload.ts`): at most 60 s, shrunk on the
+phone to **at most 1080p** (longest side 1920: 1080×1920 vertical) at about **4.5 Mbit/s**, so a
+full minute is about 34 MB (the Free plan's file limit is 50 MB). Smaller videos are never scaled
+up. In the full-screen feed vertical and square videos fill the screen; landscape videos are shown
+whole with bars (`uploadFit()`).
+
+Budget on the Free plan: 1 GB storage ≈ 30 one-minute 1080p clips (shorter clips go further), and
+5 GB of downloads a month ≈ 150 full views of a one-minute clip. Move videos to Cloudflare R2
+(10 GB free, no download fees) or Supabase Pro before uploads get busy.

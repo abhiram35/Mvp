@@ -1,8 +1,8 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Vinq 0033 – upload clips from the phone (no YouTube link needed).
 --
--- The app shrinks the video on the phone (720p, about 2.5 Mbit/s, at most 60 seconds, location
--- metadata removed), uploads it and a poster frame to the public "clip-videos" bucket under the
+-- The app shrinks the video on the phone (at most 1080p, about 4.5 Mbit/s, at most 60 seconds,
+-- location metadata removed), uploads it and a poster frame to the public "clip-videos" bucket under the
 -- player's own folder, then calls post_upload_clip. The clip plays inside the app.
 --
 --   • Storage bucket 'clip-videos': public, 50 MB per file (the Free plan's maximum), mp4 + jpeg.

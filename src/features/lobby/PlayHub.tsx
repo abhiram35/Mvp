@@ -1,14 +1,21 @@
-// The Play tab's home: header (title + party pill), "On now" (who's playing right now), a rating
-// reminder when one is due, the Duo card (the one card on the screen), then plain rows for
-// Lobbies, Scrims and the next Cup. Every number comes from a real query; a
-// count that is unknown is left out (the row keeps its copy, no number).
+// The Play tab's home, laid out like a game's mode select: header (title + party pill), "On now"
+// (who's playing right now), a rating reminder when one is due, the big Duo tile in the space's
+// colour, then a 2×2 grid of mode tiles (Lobbies, Scrims, the next Cup, Teams). Every number comes
+// from a real query; a count that is unknown is left out (the tile keeps its copy, no number).
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, ListRow, Text } from '../../components/ui';
+import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Button, Text } from '../../components/ui';
+import { HeroScene, PopIn, RunningEdge } from '../../components/fx';
 import { useNow } from '../../lib/hooks';
 import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
-import { spacing, useDesign, useTheme } from '../../theme';
+import { spacing, useTheme } from '../../theme';
+import { success } from '../arcade/haptics';
+import { MODE_COLORS } from '../arcade/modes';
+import { ModeTile } from '../arcade/ModeTile';
+import { PressScale } from '../arcade/PressScale';
+import { paintTile } from '../arcade/tiles';
 import { useGames } from '../games/useGames';
 import type { PartyState } from '../party/api';
 import { useLoader } from '../scrims/api';
@@ -18,7 +25,6 @@ import { PartyPill } from './PartyPill';
 import { PlayNowSection } from '../playnow/PlayNowSection';
 import { RateReminder } from '../reputation/RateReminder';
 
-const RADIUS = 20;
 
 export function PlayHub({
   partyState,
@@ -35,13 +41,16 @@ export function PlayHub({
   onCancelDuo: () => void;
 }) {
   const t = useTheme();
-  const d = useDesign();
+  const second = t.look.second;
+  const { width: screen } = useWindowDimensions();
+  const hero = paintTile(t, t.colors.primary, second);
   const T = useT();
   const lang = useLanguage();
   const { byId } = useGames();
   const now = useNow(60_000);
   const counts = useLoader(fetchModeCounts, 'mode-counts');
   const cup = useLoader(() => fetchNextCup(), 'next-cup');
+  const pillText = { fontFamily: t.fonts.heading, letterSpacing: t.look.tracking, textTransform: t.look.uppercase ? ('uppercase' as const) : ('none' as const) };
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
@@ -76,79 +85,120 @@ export function PlayHub({
       <PlayNowSection />
       <RateReminder />
 
-      {/* Duo */}
-      <View testID="play-duo-card" style={[s.card, s.duo, { backgroundColor: d.surface.raised }]}>
+      {/* Duo: the hero tile, in the space's colour. While searching, Cancel sits on top of the tile
+          as its own button (a button inside a button can't be reached with a screen reader). */}
+      <PopIn>
+        <View testID="play-duo-card">
+        <RunningEdge radius={t.look.card}>
+        <ModeTile
+          testID={duoSearching ? 'duo-searching' : 'duo-start'}
+          title={duoSearching ? T('play.hub.duoSearching') : T('play.hub.duoHero')}
+          subtitle={duoSearching ? T('play.hub.duoSearchingSub') : T('play.hub.duoSub')}
+          icon={duoSearching ? 'radio' : 'flash'}
+          color={t.colors.primary}
+          color2={second}
+          badge={duoSearching ? T('play.hub.live') : null}
+          height={200}
+          scene={<HeroScene width={screen - 2 * s.content.paddingHorizontal} ink={hero.ink} />}
+          onPress={() => {
+            if (!duoSearching) success();
+            onOpenDuo();
+          }}
+          accessibilityLabel={duoSearching ? T('play.hub.duoSearchingA11y') : T('play.hub.duoA11y')}
+        >
+          {duoSearching ? (
+            <View style={s.pillSpace} />
+          ) : (
+            <View style={[s.pill, { backgroundColor: hero.action.bg }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text style={[s.pillText, pillText, { color: hero.action.ink }]}>{T('play.hub.duoCta')}</Text>
+              <Ionicons name="play" size={14} color={hero.action.ink} />
+            </View>
+          )}
+        </ModeTile>
+        </RunningEdge>
         {duoSearching ? (
-          <Pressable onPress={onOpenDuo} accessibilityRole="button" accessibilityLabel={T('play.hub.duoSearchingA11y')} testID="duo-searching">
-            <Text variant="heading" style={[s.duoTitle, scriptTextStyle(lang, 22)]}>
-              {T('play.hub.duoSearching')}
-            </Text>
-            <Text variant="label" style={[s.duoSub, scriptTextStyle(lang, 14)]}>
-              {T('play.hub.duoSearchingSub')}
-            </Text>
-          </Pressable>
-        ) : (
-          <>
-            <Text variant="heading" accessibilityRole="header" style={[s.duoTitle, scriptTextStyle(lang, 22)]}>
-              {T('play.hub.duoTitle')}
-            </Text>
-            <Text variant="label" style={[s.duoSub, scriptTextStyle(lang, 14)]}>
-              {T('play.hub.duoSub')}
-            </Text>
-          </>
-        )}
-        {duoSearching ? (
-          <Button title={T('common.cancel')} variant="secondary" onPress={onCancelDuo} accessibilityLabel={T('play.hub.duoCancelA11y')} testID="duo-cancel" backdrop={d.surface.raised} style={s.duoButton} />
-        ) : (
-          <Button title={T('play.hub.duoCta')} onPress={onOpenDuo} testID="duo-start" backdrop={d.surface.raised} style={s.duoButton} />
-        )}
-      </View>
-
-      {/* Lobby, Scrims and the next Cup: plain rows under the Duo card, no boxes. */}
-      <View style={s.rows}>
-        <ListRow
-          testID="mode-lobbies"
-          icon="people-outline"
-          title={T('play.hub.lobbyKicker')}
-          subtitle={`${tiles.lobby.title} · ${tiles.lobby.subtitle}`}
-          accessibilityLabel={T('play.hub.tileA11y', { kicker: T('play.hub.lobbyKicker'), title: tiles.lobby.title, subtitle: tiles.lobby.subtitle })}
-          onPress={() => router.push('/lfg')}
-          flush
-        />
-        <ListRow
-          testID="mode-scrims"
-          icon="shield-half-outline"
-          title={T('play.hub.scrimsKicker')}
-          subtitle={`${tiles.scrims.title} · ${tiles.scrims.subtitle}`}
-          accessibilityLabel={T('play.hub.tileA11y', { kicker: T('play.hub.scrimsKicker'), title: tiles.scrims.title, subtitle: tiles.scrims.subtitle })}
-          onPress={() => router.push('/scrims')}
-          flush
-        />
-        {nextCup ? (
-          <ListRow
-            testID="mode-cups"
-            icon="trophy-outline"
-            title={nextCup.tournament.name}
-            subtitle={[T('play.hub.cupKicker', { when: cupWhen }), cupDetail].filter(Boolean).join(' · ')}
-            accessibilityLabel={T('play.hub.cupA11y', { when: cupWhen, title: nextCup.tournament.name, detail: cupDetail })}
-            onPress={() => router.push({ pathname: '/tournaments/[id]', params: { id: nextCup.tournament.id } })}
-            divider="none"
-            flush
+          <View style={s.cancel}>
+            <PressScale
+              onPress={onCancelDuo}
+              testID="duo-cancel"
+              accessibilityRole="button"
+              accessibilityLabel={T('play.hub.duoCancelA11y')}
+              hitSlop={8}
+              style={[s.pill, { marginTop: 0, backgroundColor: hero.action.bg }]}
+              haptic="tick"
+            >
+              <Ionicons name="close" size={16} color={hero.action.ink} />
+              <Text style={[s.pillText, pillText, { color: hero.action.ink }]}>{T('common.cancel')}</Text>
+            </PressScale>
+          </View>
+        ) : null}
+        </View>
+      </PopIn>
+      {/* Modes: a 2×2 grid. */}
+      <View style={s.grid}>
+        <PopIn index={1} style={s.cell}>
+          <ModeTile
+            testID="mode-lobbies"
+            title={T('play.hub.lobbyKicker')}
+            subtitle={tiles.lobby.subtitle}
+            badge={counts.data?.lobbies ? T('play.hub.openCount', { n: counts.data.lobbies }) : null}
+            icon="people"
+            color={MODE_COLORS.lobbies}
+            onPress={() => router.push('/lfg')}
+            accessibilityLabel={T('play.hub.tileA11y', { kicker: T('play.hub.lobbyKicker'), title: tiles.lobby.title, subtitle: tiles.lobby.subtitle })}
           />
-        ) : (
-          <ListRow
-            testID={cup.loading ? 'cup-skeleton' : 'mode-cups'}
-            icon="trophy-outline"
-            title={T('play.hub.cupsTitle')}
-            subtitle={T('play.hub.cupsSub')}
-            accessibilityLabel={T('play.hub.cupsA11y')}
-            onPress={() => router.push({ pathname: '/scrims', params: { tab: 'tournaments' } })}
-            divider="none"
-            flush
+        </PopIn>
+        <PopIn index={2} style={s.cell}>
+          <ModeTile
+            testID="mode-scrims"
+            title={T('play.hub.scrimsKicker')}
+            subtitle={tiles.scrims.subtitle}
+            badge={counts.data?.scrims ? T('play.hub.openCount', { n: counts.data.scrims }) : null}
+            icon="shield-half"
+            color={MODE_COLORS.scrims}
+            onPress={() => router.push('/scrims')}
+            accessibilityLabel={T('play.hub.tileA11y', { kicker: T('play.hub.scrimsKicker'), title: tiles.scrims.title, subtitle: tiles.scrims.subtitle })}
           />
-        )}
+        </PopIn>
       </View>
-
+      <View style={s.grid}>
+        <PopIn index={3} style={s.cell}>
+          {nextCup ? (
+            <ModeTile
+              testID="mode-cups"
+              title={T('play.hub.cupsKicker')}
+              subtitle={[nextCup.tournament.name, cupWhen].filter(Boolean).join(' · ')}
+              badge={counts.data?.cups ? T('play.hub.live') : null}
+              icon="trophy"
+              color={MODE_COLORS.cups}
+              onPress={() => router.push({ pathname: '/tournaments/[id]', params: { id: nextCup.tournament.id } })}
+              accessibilityLabel={T('play.hub.cupA11y', { when: cupWhen, title: nextCup.tournament.name, detail: cupDetail })}
+            />
+          ) : (
+            <ModeTile
+              testID={cup.loading ? 'cup-skeleton' : 'mode-cups'}
+              title={T('play.hub.cupsKicker')}
+              subtitle={T('play.hub.cupsSub')}
+              badge={counts.data?.cups ? T('play.hub.live') : null}
+              icon="trophy"
+              color={MODE_COLORS.cups}
+              onPress={() => router.push({ pathname: '/scrims', params: { tab: 'tournaments' } })}
+              accessibilityLabel={T('play.hub.cupsA11y')}
+            />
+          )}
+        </PopIn>
+        <PopIn index={4} style={s.cell}>
+          <ModeTile
+            testID="mode-teams"
+            title={T('play.hub.teamsKicker')}
+            subtitle={T('play.hub.teamsSub')}
+            icon="flag"
+            color={MODE_COLORS.teams}
+            onPress={() => router.push('/teams')}
+            accessibilityLabel={T('play.hub.teamsA11y')}
+          />
+        </PopIn>
+      </View>
       {counts.error && !counts.data && !counts.loading ? (
         <View style={s.error} accessibilityLiveRegion="polite">
           <Text variant="label" style={[{ flex: 1 }, scriptTextStyle(lang, 14)]}>
@@ -164,12 +214,12 @@ export function PlayHub({
 const s = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg + 4, paddingBottom: spacing.section + spacing.xl, gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.sm, minHeight: 64 },
-  title: { fontSize: 28, lineHeight: 34, letterSpacing: -0.3, textTransform: 'none', flexShrink: 1 },
-  card: { borderRadius: RADIUS, overflow: 'hidden' },
-  duo: { padding: 20 },
-  duoTitle: { fontSize: 22, lineHeight: 27, textTransform: 'none', letterSpacing: 0 },
-  duoSub: { marginTop: 6, lineHeight: 20 },
-  duoButton: { marginTop: spacing.lg, alignSelf: 'stretch' },
-  rows: { marginTop: spacing.sm },
+  title: { fontSize: 28, lineHeight: 34, flexShrink: 1 },
+  grid: { flexDirection: 'row', gap: spacing.md },
+  cell: { flex: 1 },
+  pill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: spacing.md, paddingHorizontal: 16, height: 36, borderRadius: 18 },
+  pillSpace: { height: 36 + spacing.md },
+  cancel: { position: 'absolute', left: 14, bottom: 14 },
+  pillText: { fontSize: 15, lineHeight: 20 },
   error: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
-import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SelectField, Text, TextField } from '../../components/ui';
+import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SelectField, Text, TextField, Toggle } from '../../components/ui';
 import { serverLabel, serverOptions } from '../../features/scrims/servers';
 import { safeOpenUrl } from '../../lib/links';
 import { useGames } from '../../features/games/useGames';
@@ -307,13 +307,11 @@ export default function ScrimRoomScreen() {
                   : 'Turn on before any team requests, so they know it will be streamed.'}
               </Text>
             </View>
-            <Switch
+            <Toggle
               value={!!scrim.stream_allowed}
               disabled={busy === 'stream' || banned}
               onValueChange={(v) => void run('stream', () => setScrimStreaming(scrim.id, v), "Couldn't change streaming")}
               accessibilityLabel="OK to stream this scrim"
-              trackColor={{ true: t.colors.primary, false: t.colors.surfaceRaised }}
-              thumbColor={t.colors.surface}
             />
           </View>
         ) : null}

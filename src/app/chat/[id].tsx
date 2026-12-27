@@ -11,7 +11,7 @@ import { isHiddenPlayer } from '../../lib/players';
 import { useFilteredText, usePlayerName } from '../../lib/safety';
 import { errorMessage } from '../../lib/supabase';
 import { useUserId } from '../../providers/AuthProvider';
-import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
+import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { Composer } from '../../features/chat/Composer';
 import { bubbleLayout } from '../../features/chat/layout';
 import { MessageBubble } from '../../features/chat/MessageBubble';
@@ -261,7 +261,7 @@ export default function ChatScreen() {
               {partnerName}&apos;s security code changed. They may have reinstalled Vinq or changed phones.
             </Text>
             <Pressable onPress={() => setSecurityOpen(true)} accessibilityRole="button" hitSlop={8}>
-              <Text variant="caption" style={{ color: t.colors.primary, fontFamily: t.fonts.bodyBold }}>Verify</Text>
+              <Text variant="caption" style={{ color: designTokens(t).primaryText, fontFamily: t.fonts.bodyBold }}>Verify</Text>
             </Pressable>
             <Pressable onPress={e2ee.acceptChange} accessibilityRole="button" accessibilityLabel="OK, dismiss" hitSlop={8}>
               <Text variant="caption" style={{ fontFamily: t.fonts.bodyBold }}>OK</Text>
@@ -405,6 +405,6 @@ const useStyles = makeStyles((t) =>
     blockedText: { flex: 1, marginLeft: spacing.sm, color: t.colors.textMuted, lineHeight: 20 },
     headerTitle: { flexDirection: 'row', alignItems: 'center', minHeight: 44, maxWidth: 260 },
     menuButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.md },
-    headerName: { ...textStyle(t, 'heading'), fontSize: fontSize.lg, lineHeight: 22 },
+    headerName: { ...textStyle(t, 'heading'), fontSize: fontSize.lg, lineHeight: 22, textTransform: 'none' },
   }),
 );

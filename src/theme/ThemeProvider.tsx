@@ -7,9 +7,12 @@ import type { CustomTheme } from '../lib/types';
 import { designTokens, type DesignTokens } from './design';
 import { customThemeId, specToAppTheme, validateSpec } from './custom';
 import { DEFAULT_THEME, THEMES, THEME_FONTS, isBuiltInThemeId, isCustomThemeId, type AppTheme, type ThemeId } from './themes';
+import { LOOK, markReplaced, startingTheme } from './start';
 import { tintedTheme } from './tint';
 
 const STORAGE_KEY = 'gg.theme';
+/** The last big redesign this phone has seen (see ./start). */
+const LOOK_KEY = 'gg.theme.look';
 /** Show the app with system fonts if the theme fonts haven't loaded by then. */
 const FONT_TIMEOUT_MS = 6000;
 
@@ -18,7 +21,7 @@ type CustomStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
 interface ThemeState {
   theme: AppTheme;
-  /** The theme actually shown (a saved custom theme that hasn't loaded yet shows as Protocol). */
+  /** The theme actually shown (a saved custom theme that hasn't loaded yet shows as the default). */
   themeId: ThemeId;
   setThemeId: (id: ThemeId) => void;
   /** false until fonts and the saved choice have loaded */
@@ -29,7 +32,7 @@ interface ThemeState {
   refreshCustomThemes: () => Promise<void>;
   /** Add (or replace) a theme the generate-theme function just saved. */
   addCustomTheme: (theme: AppTheme) => void;
-  /** Local state only — call deleteTheme() from features/themes/api first. Switches to Protocol if it was active. */
+  /** Local state only — call deleteTheme() from features/themes/api first. Switches to the default if it was active. */
   removeCustomTheme: (id: ThemeId) => void;
   /** Local state only — call renameTheme() from features/themes/api first. */
   renameCustomTheme: (id: ThemeId, name: string) => void;
@@ -64,9 +67,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((saved) => {
-        if (saved && (isBuiltInThemeId(saved) || isCustomThemeId(saved))) setSavedId(saved);
+    Promise.all([AsyncStorage.getItem(STORAGE_KEY), AsyncStorage.getItem(LOOK_KEY)])
+      .then(([saved, look]) => {
+        const start = startingTheme(saved, look);
+        setSavedId(start.id);
+        if (start.moved) {
+          AsyncStorage.setItem(LOOK_KEY, LOOK).catch(() => undefined);
+          AsyncStorage.setItem(STORAGE_KEY, start.id).catch(() => undefined);
+          if (start.replaced) markReplaced();
+        }
       })
       .catch(() => undefined)
       .finally(() => setChoiceLoaded(true));

@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { DialogHost } from '../lib/dialog';
-import { EmptyState, LoadingState, Screen } from '../components/ui';
+import { EmptyState, HeaderStage, LoadingState, Screen } from '../components/ui';
 import type { Gate } from '../features/age/logic';
 import { UnderAgeScreen } from '../features/age/UnderAgeScreen';
 import { underAge } from '../lib/ageGate';
@@ -75,7 +75,8 @@ function RootNavigator() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: t.colors.bg },
+        // The stage lights run on behind the header (its own colour must stay unset for that).
+        headerBackground: () => <HeaderStage />,
         headerTintColor: t.colors.text,
         headerTitleStyle: { fontFamily: t.fonts.heading, fontSize: 20 },
         headerShadowVisible: false,

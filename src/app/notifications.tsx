@@ -23,7 +23,7 @@ import { useNow } from '../lib/hooks';
 import { useFilteredText, usePlayerName } from '../lib/safety';
 import { errorMessage } from '../lib/supabase';
 import { useUserId } from '../providers/AuthProvider';
-import { fontSize, makeStyles, spacing, useDesign, useTheme } from '../theme';
+import { designTokens, fontSize, makeStyles, spacing, useDesign, useTheme } from '../theme';
 
 const TYPE_ICONS: Record<NotificationType, IconName> = {
   lfg_request: 'person-add',
@@ -244,7 +244,7 @@ export default function ActivityScreen() {
           <View style={s.requestsHead}>
             <Text variant="strong">{incoming.length === 1 ? 'Friend request' : `Friend requests (${incoming.length})`}</Text>
             {incoming.length > 3 ? (
-              <Text variant="label" style={{ color: t.colors.primary }} onPress={() => router.push('/friends?tab=requests')}>
+              <Text variant="label" style={{ color: designTokens(t).primaryText }} onPress={() => router.push('/friends?tab=requests')}>
                 See all
               </Text>
             ) : null}

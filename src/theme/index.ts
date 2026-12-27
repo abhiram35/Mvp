@@ -5,7 +5,8 @@
 // sizes are shared by every theme and can be imported directly.
 
 export { ThemeProvider, TintProvider, makeStyles, makeThemedStyles, useCustomThemes, useTheme, useThemeSwitcher } from './ThemeProvider';
-export { tintTheme, tintedTheme } from './tint';
+export { fillAndLabel, tintTheme, tintedTheme } from './tint';
+export { takeReplaced } from './start';
 export {
   THEMES,
   THEME_ORDER,
@@ -17,6 +18,7 @@ export {
   type PanelStyle,
   type TextureId,
   type ThemeId,
+  type ThemeLook,
 } from './themes';
 export {
   alpha,

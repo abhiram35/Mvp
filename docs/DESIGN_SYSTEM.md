@@ -1,42 +1,54 @@
-# Vinq design system ("Night", the clean direction)
+# Vinq design system
 
-One quiet layout for the whole app. Themes (Protocol light, Defuse dark, Ronin dark, AI custom
-themes) change **only colours and fonts**, never structure or decoration.
+Vinq should look like a game, not like a settings page: colour, light, movement and things to earn,
+on top of one steady layout. Every screen has the same structure in every theme; a theme changes the
+**colours, the fonts and the look** (corners, capitals, gradients, light, and which scene moves).
 
-Code: `src/theme/design.ts` (tokens), `src/components/ui/*` (primitives). Read tokens with
-`useDesign()`, colours and fonts with `useTheme()`. Reference mockups: `NightClips.dc.html`,
-`NightPlay.dc.html`.
+Code: `src/theme/themes.ts` (themes), `src/theme/design.ts` (tokens), `src/components/ui/*`
+(primitives), `src/components/fx/*` (moving effects), `src/features/arcade/*` (ranks, badges, mode
+tiles, GG burst). Read tokens with `useDesign()`, colours and fonts with `useTheme()`.
+
+## Themes and their look
+
+| Theme | Feel | Scene |
+| --- | --- | --- |
+| **Arena** (default) | esports night: near-black violet, neon violet into pink, Chakra Petch | `neon`: a glowing sign, light running along edges |
+| **Strike** | tactical shooter: midnight navy, signal red into orange, slanted buttons, Anton + Barlow | `tracers`: a rifle that fires, rounds crossing the screen |
+| **Sakura** | simple anime: clear sky, soft pink, round type, flat pastel tiles | `blossom`: a branch that flowers, drifting petals |
+| Protocol, Defuse | the older light and dark themes | `tracers` |
+| Ronin | ink and vermilion | `slash`: a blade stroke |
+
+Each theme has a `look` (`ThemeLook`), read through `useDesign().look`:
+
+`card` / `button` (corner radius) · `uppercase` + `tracking` (capitals on titles and buttons) ·
+`second` (the gradient partner of `primary`; the same colour = flat) · `glow` (the two lights at the
+top of every screen) · `skew` (slant of the main buttons, degrees) · `tiles` (`bold` = saturated
+gradients, `soft` = pastels) · `fx` (the scene). AI custom themes get one from `specLook`.
+
+**The first start after a redesign** shows the default theme once on every phone, whatever built-in
+theme was saved (`src/theme/start.ts`); a theme the player made is kept, and later choices stay. For
+the next big redesign, change `LOOK` there.
 
 ## Rules
 
-**What a built-in theme changes:** colours and fonts only. Shapes are shared: soft corners
-(`radius` sm 8 / md 12 / lg 16 / pill), round avatars and dots, sentence-case headings, no cut corners
-or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the same on every theme.
-
-1. **Calm surfaces.** Screen background, plus ONE raised surface (`surface.raised`): cards have a
-   20px radius, no border, no shadow, 16px padding (20 with `roomy`). Hairline dividers only
-   between list rows. Custom themes may round their cards through their shape (clamped 12-24).
-2. **Type.** Screen titles are plain sentence case, 28px bold, left aligned. No kicker labels
-   above titles (`ScreenHeader` / `SectionHeader` ignore `kicker`). Body is 14-16px. Muted ink
-   must keep 4.5:1.
-3. **One accent.** The theme primary marks the main button, the selection underline and small dots
-   (unread, ready, badges). Nothing else is loud.
-4. **No decoration.** No section numbers (`/01`, `[01]`, `No.01`), accent rules or brush strokes,
-   dashed HUD lines, 45 degree notches, angled hero edges, grain or textures, hexagon tab.
-5. **Fewer boxes (Dec 2026 pass).** A screen has at most one card, for its main action (Play: the
-   Duo card). Everything else sits on the background, split by hairlines and spacing:
-   - lists and settings use `ListRow` with a plain line icon (no tile or circle behind it);
-   - labels are coloured text, not pills (post type, Solved, Spoiler, "Playing");
-   - several short facts go on one line of text joined by " · " (praise, match reasons),
-     not one chip each; chips are only for choices you tap (filters, pickers);
-   - controls that aren't used every visit hide behind an icon (Community search). Filters come
-     from the content: tapping a post's type or game filters the feed, shown as "Showing X ✕".
-   - no cards inside cards, no dark header bands. (Profiles are the one exception to "no hero": a
-     soft cover of the player's main game art that fades fully into the background, `ProfileCover`.)
-   - long profile sections open and close (`DropdownSection`): a line icon, title, one-line summary
-     and a small preview while closed.
-   - **Community feed posts** follow Instagram's home feed (`FeedPost`): header (avatar, name, game ·
-     time, type label for questions and events), full-width photos (`PostCarousel`: swipe, dots,
+1. **Light, then surfaces.** Two soft lights sit behind the top of every screen (`StageLights`); the
+   navigation header uses the same picture (`HeaderStage`), so there is no seam. Art behind the top of
+   a screen (a game's art on Home, a profile's cover) goes in `Screen backdrop`: it starts behind the
+   status bar, lies under the lights and scrolls away with the content. Cards are the raised
+   surface with a 1px edge (`edge`) and the look's radius. No cards inside cards.
+2. **Type.** Titles use the theme's heading font; numbers and names the display font. Capitals come
+   only from `look.uppercase`, never from a string. **Text a player wrote is never changed**: names,
+   post titles, team names and dialog titles use `<Text asTyped>`.
+3. **One main action.** The primary button is the gradient (`fill`), glowing on dark themes. One per
+   screen. Secondary buttons are the raised surface with an edge.
+4. **Colour has a job.** Primary = act / selected. Each mode has its own fixed colour everywhere
+   (`MODE_COLORS`: duo pink, lobbies teal, scrims orange, cups gold, teams violet, clips green),
+   painted by `paintTile`, which keeps labels at ≥ 4.5:1 on every theme.
+5. **Fewer words, more state.** Rows with a line icon for lists and settings (`ListRow`); short facts
+   on one line joined by " · "; chips only for choices you tap; filters come from the content.
+   - long profile sections open and close (`DropdownSection`).
+   - **Community feed posts** (`FeedPost`) follow Instagram's home feed, on a card with a lit top edge:
+     header (avatar, name, game · time, type label), full-width photos (`PostCarousel`: swipe, dots,
      "2/3", double tap = GG) or a large title for text posts, a tournament strip with Join, the
      actions row (GG, reply, share; "Answer" on questions), the GG count, a caption, and "View all
      replies". The "On now" avatar row (`OnNowRow`) sits on top like stories.
@@ -45,6 +57,10 @@ or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the s
    Tabs and stacked screens use `freezeOnBlur`, so hidden screens don't re-render. Long lists set
    `initialNumToRender` / `windowSize` and `removeClippedSubviews` on Android.
 7. **Targets and motion.** Interactive targets are at least 44pt. Motion respects Reduce Motion.
+   **Small phones and large text:** a screen must hold at 360 wide with the phone's text at 1.3×. Words
+   never break in the middle: titles of one word and short button labels shrink on one line
+   (`adjustsFontSizeToFit`), labels in fixed tiles stop growing (`maxFontSizeMultiplier`), and tabs
+   that hug their labels scroll sideways.
 8. **Hindi.** Never fix a tight `lineHeight` or `letterSpacing` on text that can be Hindi: `Text`,
    `Button`, `SegmentedControl`, `ScreenHeader`, `SectionHeader` and the tab labels already apply
    `scriptTextStyle(lang, size)` from `src/lib/i18n`. For raw `RNText`, spread it last.
@@ -62,34 +78,58 @@ or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the s
       first added). Home, Clips (title "CS2 clips ▾" switches to all games), Lobbies and Scrims start
       on the space's game; the home tab is named after it ("VALORANT", "CS2").
     - **Game colours:** `TintProvider` gives the active theme the game's colour as `primary`
-      (`GAME_ACCENTS`, else the game's tile colour), nudged to ≥ 3:1 on the background, with black
-      or white ink on it. Surfaces, fonts and shapes stay the theme's. Settings → Theme → Game colours
+      (`GAME_ACCENTS`, else the game's tile colour), nudged to ≥ 3:1 on the background, and the first
+      light and the gradient follow it. The label keeps the theme's own colour where the game's can
+      carry it (`fillAndLabel`: VALORANT red is deepened a little for white labels on Arena); yellow,
+      lime and orange take a dark label. Surfaces, fonts and shapes stay the theme's. Settings → Theme → Game colours
       turns it off. Never hard-code a game colour in a screen: read `useTheme().colors.primary`.
     - **Home** = the space: title is the game's name, the **game rail** (All · my games as pills with a
-      colour dot · "+" to add games) switches spaces; the game's art sits blurred behind the header
-      (`SpaceBackdrop`, the second exception to "no hero", after profiles); "Tonight in VALORANT"
-      with a pulse line, then the **HUD strip**: one row split by hairlines (Duo · Lobbies · Scrims ·
-      Recruit · Clips) with live counts (`usePulse`, cached a minute). No boxes.
+      colour dot · "+" to add games) switches spaces; on dark themes the game's art sits blurred
+      behind the header (`SpaceBackdrop`; light themes show only the lights); "Tonight in VALORANT"
+      with a pulse line and the theme's emblem, then the **quick-play bar** (`HudStrip`): five small
+      tiles (Duo · Lobbies · Scrims · Recruit · Clips) with live counts (`usePulse`, cached a minute).
     - Tapping a post's game switches to that game's space.
 
-11. **Game feel (Dec 2026).** Vinq should read as a gaming app at a glance, with a few cues used
-    the same way everywhere (no extra boxes):
-    - **Tab bar:** the selected tab lights up like a game menu: filled icon and label in the primary
-      colour, a 3px glowing bar on the bar's top edge. In a Game Space the home tab is a planet.
-    - **Primary button:** on dark themes it glows softly in its own colour (`boxShadow`), never while
-      pressed or disabled. Light themes stay flat. Still one primary per screen.
-    - **Level:** profiles wrap the avatar in an XP ring (`LevelRing`: progress to the next level,
-      from 12 o'clock) with an `LV n` chip on its bottom edge.
+11. **Game feel.** The cues that make it a game, used the same way everywhere:
+    - **Play** is a game menu: a large Duo tile with the theme's scene, then the modes in a 2×2 grid
+      (`ModeTile`) with live counts.
+    - **Player card** (`ProfileHeader`): XP ring round the avatar (`LevelRing`) with an `LV n` chip,
+      rank emblem (`RankBadge`, coloured by tier from the rank the player set), XP bar in four steps
+      (`XpBar`), stat tiles, badges (`achievements.ts`: earned from real numbers, never bought; tap
+      one to see how it is earned).
+    - **GG** gives a burst from the theme's scene (`GgBurst`) and a light haptic tap.
+    - **Tab bar:** the selected tab is a filled pill that springs in; light runs along the top edge.
+      The navigator marks the selected tab with `aria-selected` (see `isTabSelected`).
     - **Game names in feeds:** a small diamond and the name in the game's colour (`gameInk`, ≥ 4.5:1).
     - **Loading:** `HudLoader` (four bars bouncing like a meter); the platform spinner with Reduce Motion.
     - **News:** Vinq News posts (docs/NEWS.md) use a red dot + NEWS tag, the game-coloured news mark
       as avatar and a "Read on <source>" row.
 
+## Moving effects (`src/components/fx`)
+
+| Piece | Where | What moves |
+| --- | --- | --- |
+| `AmbientFx` | main tabs, once per visit or rarely repeating (`Screen fx`) | a band of light, crossing fire, falling petals or a long slash |
+| `HeroScene` + `RunningEdge` | the Duo tile | the neon sign, the rifle's burst, the flowering branch, the blade |
+| `ThemeEmblem` | beside "Tonight on Vinq" | the same scene, small |
+| `TabBarFx` | the tab bar's top edge | a light, a round or a petal running along it |
+| `GgBurst` | GG button and double tap | sparks, hit marker, petals or a slash |
+
+Rules for a new effect:
+
+- only `transform` and `opacity`, on the native driver, one looping clock per effect (`useFxClock`);
+  it stops when the screen loses focus and starts again on return;
+- it never covers text for longer than a pass, takes no touches and is hidden from screen readers;
+- it is off with the phone's Reduce Motion and with Settings → Theme → Animated effects (`useFxOn`);
+  the still picture must look finished on its own;
+- drawings are our own simple shapes (`art.tsx`): no real weapon, logo or character from any game.
+
 ## Tokens (`useDesign()`)
 
-`surface.{sunken,base,raised,high}` · `radius.{card:20,button:14,control:14,sheet:24,pill}` ·
-`hairline` · `primaryText` (primary nudged to read as text, 4.5:1) · `primaryTint` ·
-`selected.{bg,fg}` (ink on paper, every theme) · `chip.{bg,fg}` · `track` ·
+`look` · `surface.{sunken,base,raised,high}` · `edge` (1px card, input and secondary button outline) ·
+`fill` (`[primary, second]`, the gradient of main buttons) · `radius.{card,button,control,sheet,pill}`
+(from the look) · `hairline` · `primaryText` (primary nudged to read as text, 4.5:1: use this, not
+`primary`, for coloured text) · `primaryTint` · `selected.{bg,fg}` (the primary where its label reads) · `chip.{bg,fg}` · `track` ·
 `tabBar` and `tabBarVideo` (`bg, border, active, inactive`). `spacing.gutter = 16` is the screen
 side padding, the same as list rows and full-bleed bands use (`spacing.lg`), so edges line up on
 every screen. `lang` is always `CLEAN_LANGUAGE`; `personality` keeps the theme's raw legacy value
@@ -114,17 +154,19 @@ Buttons are 48 tall (40 for `size="sm"`).
 
 | primitive | what it is now |
 |---|---|
-| `Text` | variants `display`, `title` (28), `heading` (20), `body`, `strong`, `label`, `caption`, `kicker` |
+| `Text` | variants `display`, `title` (28), `heading` (20), `body`, `strong`, `label`, `caption`, `kicker`; `asTyped` keeps the player's own capitals |
 | `ScreenHeader` | 28px bold title + optional kicker, subtitle, `right` (use `IconButton`, 44x44). `index`/`rule` ignored |
 | `IconButton` | 44x44 stroke icon button, `accessibilityLabel` required, optional `badge` |
 | `SectionHeader` | optional kicker, plain title, optional "See all" text button. `index`/`rule` ignored |
 | `ListRow` | divided row; `highlight` = bold title + small accent dot |
-| `Card` | raised surface, radius 20. `variant="hero"` = flat dark panel. `accent`/`cut`/`backdrop` ignored |
-| `Button` | primary = accent fill, 52px, radius 14; `secondary`/`outline` = raised surface, one tone higher inside a `Card` (automatic through `SurfaceContext`; `onCard` forces it); `ghost`; `danger` |
-| `Chip` | pill on the raised surface; selected = ink on paper, bold |
+| `Card` | raised surface, the look's radius, 1px edge. `variant="hero"` = flat dark panel. `accent`/`cut`/`backdrop` ignored |
+| `Button` | primary = the gradient fill with a glow (dark themes) and the look's slant; `secondary`/`outline` = raised surface with an edge, one tone higher inside a `Card` (automatic through `SurfaceContext`; `onCard` forces it); `ghost`; `danger` |
+| `Chip` | pill on the raised surface; selected = the primary (ink on paper where its label wouldn't read), bold |
 | `SegmentedControl` | default `underline` (selected = bold ink + 2px accent underline); `pill` = raised track with ink thumb. Extras: `fit` (hug labels, centred), `tone="onMedia"` (light ink, no hairline, for a switcher over video) |
 | `Dot`, `Badge`, `Kicker`, `GlyphTile` (round), `Avatar` (circle), `Divider` | small pieces |
-| `TextField` | 14px radius on the raised surface; 2px primary edge on focus, danger on error |
+| `TextField` | raised surface with a thin edge; a primary ring on focus, danger on error |
+| `Toggle` | the on / off switch: white knob on every theme. Use it instead of React Native's `Switch` |
+| `Screen fx` | adds the theme's moving layer (`AmbientFx`) to a main screen |
 
 Retired, still exported so imports compile, render nothing: `Notch`, `CornerMark`, `AccentRule`,
 `AngledEdge`, `PanelFrame`, `ScreenTexture`. Delete the usages when you touch a screen.
@@ -132,8 +174,8 @@ Retired, still exported so imports compile, render nothing: `Notch`, `CornerMark
 ## Tab bar
 
 `src/app/(tabs)/_layout.tsx` + `src/features/lobby/PlayTabButton.tsx`. Four plain tabs
-(Community, Clips, Play, Me): 24px icon, 12px label, selected = filled icon + bold label in the
-primary colour with a glowing top bar (rule 11), unselected = muted stroke icon. The bar is a normal bar (screens end where it starts; no bottom padding needed), theme
+(Community, Clips, Play, Me): 24px icon, 12px label, selected = filled icon on a pill in the button
+gradient + bold label (rule 11), unselected = muted stroke icon. The bar is a normal bar (screens end where it starts; no bottom padding needed), theme
 background, hairline top border. Play shows the party-invite count as a badge; test IDs
 (`tab-index`, `tab-play`, `tab-community`, `tab-profile`) and the "Play: find a duo" label are
 kept for e2e.
@@ -142,3 +184,11 @@ kept for e2e.
 `['index']` = Clips) get a solid dark bar (`#0B0C0D`, or the theme bg darkened when the theme is
 dark) with no border and light ink. To change which tab gets it, edit that array. Inside a screen,
 read the tokens with `useDesign().tabBarVideo`.
+
+## Checking a change on a real Android
+
+`.github/workflows/android-screens.yml` builds the app against a small sample server
+(`tools/screens/mock_server.py`: made-up players and posts, no real data), opens it in an Android
+emulator, walks through the main screens (`tools/screens/drive.py`) and saves pictures and short
+clips. Start it from the Actions tab ("Android screens"), or push a branch named `screens/<anything>`.
+The pictures land on the branch `ci-screens` and as a download on the run.

@@ -100,7 +100,7 @@ export default function BlockedPlayersScreen() {
             <Card style={styles.row}>
               <Avatar uri={item.profile?.avatar_url} name={name} icon={isHiddenPlayer(item.profile) ? 'person' : undefined} />
               <View style={styles.names}>
-                <Text variant="heading" numberOfLines={1}>{name}</Text>
+                <Text variant="heading" asTyped numberOfLines={1}>{name}</Text>
                 {item.profile ? <Text muted numberOfLines={1}>@{item.profile.username}</Text> : null}
               </View>
               <Button

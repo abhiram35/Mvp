@@ -63,7 +63,7 @@ export const TournamentCard = memo(function TournamentCard({
         </Text>
         <PhasePill phase={phase} />
       </View>
-      <Text variant="heading" numberOfLines={2} style={s.name}>
+      <Text variant="heading" asTyped numberOfLines={2} style={s.name}>
         {tournament.name}
       </Text>
       <OrganiserByline name={tournament.organiser?.org_name} />

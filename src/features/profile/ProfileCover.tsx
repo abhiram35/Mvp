@@ -1,42 +1,47 @@
-// The soft cover behind the top of a profile: the player's main game art, faded into the
-// background so the header text stays readable on every theme. Sits absolutely at the top of
-// a padded Screen's scroll content (full-bleed through the gutter).
+// The soft cover behind the top of a profile (`Screen backdrop`): the player's main game art, faded
+// into the background so the header text stays readable. It starts at the very top of the screen,
+// behind the status bar and header (`inset` is their height). Dark themes only: under a light page
+// dark art looks like dirt, and the stage lights are cover enough.
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import { GradientFill } from '../../components/ui';
 import type { Game } from '../../lib/types';
-import { spacing, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
+import { gameAccent } from '../space/accents';
 import { tilePalette } from '../games/art';
 import { useSteamArt } from '../games/steamArt';
 
-export const COVER_HEIGHT = 230;
+/** Below the status bar or header. */
+const COVER_HEIGHT = 230;
 
-export function ProfileCover({ game, top = 0 }: { game: Game | undefined; top?: number }) {
+export function ProfileCover({ game, inset }: { game: Game | undefined; inset: number }) {
   const t = useTheme();
-  const steam = useSteamArt(game?.logo_url ? null : game?.steam_appid);
+  const steam = useSteamArt(!t.dark || game?.logo_url ? null : game?.steam_appid);
   const url = game?.logo_url ?? steam.url;
-  const palette = tilePalette(game?.id ?? 'vinq');
+  if (!t.dark) return null;
   return (
-    <View style={[s.wrap, { top, height: COVER_HEIGHT }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={{ height: COVER_HEIGHT + inset, overflow: 'hidden' }}>
       {url ? (
         <Image
           source={url}
-          style={[StyleSheet.absoluteFill, { opacity: t.dark ? 0.55 : 0.4 }]}
+          style={[StyleSheet.absoluteFill, { opacity: 0.9 }]}
           contentFit="cover"
           // Key art often carries the game's logo: blurred, it's a mood of colour and never
           // collides with the name and avatar on top.
-          blurRadius={18}
+          blurRadius={14}
           transition={250}
           cachePolicy="memory-disk"
           onError={game?.logo_url ? undefined : steam.onError}
           accessible={false}
         />
       ) : (
-        <GradientFill from={palette.from} to={t.colors.bg} fromOpacity={t.dark ? 0.55 : 0.35} toOpacity={0} />
+        <GradientFill from={tilePalette(game?.id ?? 'vinq').from} to={t.colors.bg} fromOpacity={0.55} toOpacity={0} />
       )}
+      {/* The game's colour washes over the art, so the card has the game's mood. */}
+      <GradientFill from={gameAccent(game?.id) ?? t.colors.primary} to={t.look.second} fromOpacity={0.5} toOpacity={0.12} />
       {/* Fade: a little at the top (under the title), fully into the background at the bottom. */}
       <View style={s.fadeTop}>
-        <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={0.7} toOpacity={0} direction="vertical" />
+        <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={0.45} toOpacity={0} direction="vertical" />
       </View>
       <View style={s.fadeBottom}>
         <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={0} toOpacity={1} direction="vertical" />
@@ -46,7 +51,6 @@ export function ProfileCover({ game, top = 0 }: { game: Game | undefined; top?: 
 }
 
 const s = StyleSheet.create({
-  wrap: { position: 'absolute', left: -spacing.gutter, right: -spacing.gutter, overflow: 'hidden' },
   fadeTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 90 },
   fadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150 },
 });

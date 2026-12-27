@@ -1,8 +1,8 @@
-// Vinq design language ("Night", the clean direction): the tokens that sit on top of an
-// AppTheme's raw colours. ONE quiet layout for every theme; a theme only changes colours and
-// fonts. Everything here is DERIVED from fields every theme already has (built-in or
-// AI-generated), so a custom ThemeSpec never needs new fields. See docs/DESIGN_SYSTEM.md.
-import type { AppTheme } from './themes';
+// Vinq design tokens: what sits on top of an AppTheme's raw colours. ONE layout for every theme;
+// a theme changes colours, fonts and its `look` (corners, capitals, gradients, stage lights).
+// Everything here is DERIVED from fields every theme already has (built-in or AI-generated), so a
+// custom ThemeSpec never needs new fields. See docs/DESIGN_SYSTEM.md.
+import type { AppTheme, ThemeLook } from './themes';
 
 /** Legacy personality axes. Kept for type compatibility; they no longer change structure. */
 export type CornerStyle = 'cut' | 'square' | 'soft';
@@ -39,6 +39,12 @@ export interface TabBarTokens {
 export interface DesignTokens {
   /** Always CLEAN_LANGUAGE (see above). */
   lang: DesignLanguage;
+  /** Shapes, light, gradients and capitals of the theme (see ThemeLook). */
+  look: ThemeLook;
+  /** Card / tile outline. */
+  edge: string;
+  /** Main fill: primary into its partner (the same colour twice = flat). */
+  fill: [string, string];
   /** The theme's own raw personality (fonts/legacy). Never use it to change structure. */
   personality: DesignLanguage;
   /** Corner radii of the one layout. */
@@ -131,6 +137,15 @@ export function ensureContrast(fg: string, bgs: string[], min: number): string {
   return best ? best.c : fg;
 }
 
+/** A gradient partner pulled towards `primary` until `ink` reads (≥ 4.5:1) across the whole fill. */
+export function readablePartner(primary: string, partner: string, ink: string): string {
+  for (let k = 0.45; k < 1; k += 0.1) {
+    const c = mixHex(partner, primary, k);
+    if (contrast(ink, c) >= 4.5) return c;
+  }
+  return primary;
+}
+
 // ── Personality ─────────────────────────────────────────────────────────────
 /** A theme's design language: pinned on built-ins, derived from shape for custom themes. */
 export function designLanguage(t: AppTheme): DesignLanguage {
@@ -152,15 +167,12 @@ export function formatIndex(lang: DesignLanguage, index: number | string): strin
 // ── Tokens ──────────────────────────────────────────────────────────────────
 const cache = new WeakMap<AppTheme, DesignTokens>();
 
-const BUILT_IN_IDS = ['protocol', 'defuse', 'ronin'];
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 function build(t: AppTheme): DesignTokens {
   const c = t.colors;
   const personality = designLanguage(t);
   const ink = t.dark ? '#000000' : c.text;
-  // Built-ins: 20. Custom themes may still round more or less through their shape, clamped 12-24.
-  const card = BUILT_IN_IDS.includes(t.id) ? 20 : clamp(12 + t.radius.lg, 12, 24);
+  const { look } = t;
   const hairline = mixHex(c.border, c.bg, 0.35);
   const videoBg = t.dark ? mixHex(c.bg, '#000000', 0.5) : '#0B0C0D';
 
@@ -171,8 +183,8 @@ function build(t: AppTheme): DesignTokens {
   // Chip: the raised tone when muted text still reads on it, else the plain surface.
   const chipBg = contrast(c.textMuted, c.surfaceRaised) >= 4.5 ? c.surfaceRaised : c.surface;
 
-  // Selected chip / segment: ink-on-paper on every theme (text over bg is always ≥ 4.5).
-  const selected = { bg: c.text, fg: ensureContrast(c.bg, [c.text], 4.5) };
+  // Selected chip / segment: the main colour; ink-on-paper when its label wouldn't read.
+  const selected = contrast(c.onPrimary, c.primary) >= 4.5 ? { bg: c.primary, fg: c.onPrimary } : { bg: c.text, fg: ensureContrast(c.bg, [c.text], 4.5) };
 
   // Hero: the panel with a primary wash at the far corner, backed off until onPanel still reads.
   let wash = 0.22;
@@ -187,8 +199,11 @@ function build(t: AppTheme): DesignTokens {
 
   return {
     lang: CLEAN_LANGUAGE,
+    look,
+    edge: mixHex(c.border, c.surface, 0.35),
+    fill: [c.primary, look.second],
     personality,
-    radius: { card, button: 14, control: 14, sheet: 24, pill: 999 },
+    radius: { card: look.card, button: look.button, control: Math.min(16, look.button), sheet: Math.max(16, look.card), pill: 999 },
     tabBar: { bg: c.bg, border: hairline, active: c.text, inactive: ensureContrast(c.textMuted, [c.bg], 4.5) },
     tabBarVideo: { bg: videoBg, border: 'transparent', active: '#F2EFE8', inactive: ensureContrast('#9A9890', [videoBg], 4.5) },
     surface: {

@@ -7,6 +7,7 @@ import { ThemeOptionCard, ThemePickerList } from '../../features/profile/ThemeOp
 import { CreateThemeCard } from '../../features/themes/CreateThemeCard';
 import { RenameThemeModal } from '../../features/themes/RenameThemeModal';
 import { deleteTheme, renameTheme, useThemeQuota } from '../../features/themes/api';
+import { useFxSetting } from '../../components/fx';
 import { SwitchRow } from '../../features/notifications/PrefsParts';
 import { useSpace } from '../../features/space/SpaceProvider';
 import { customRowId, spacing, useCustomThemes, useTheme, useThemeSwitcher, type AppTheme } from '../../theme';
@@ -15,6 +16,7 @@ import { customRowId, spacing, useCustomThemes, useTheme, useThemeSwitcher, type
 export default function ThemeScreen() {
   const t = useTheme();
   const { themeId, setThemeId } = useThemeSwitcher();
+  const [fxOn, setFxOn] = useFxSetting();
   const { customThemes, customStatus, refreshCustomThemes, removeCustomTheme, renameCustomTheme } = useCustomThemes();
   const { quota, loading: quotaLoading, error: quotaError, refresh: refreshQuota, setQuota } = useThemeQuota();
   const [renaming, setRenaming] = useState<AppTheme | null>(null);
@@ -72,6 +74,13 @@ export default function ThemeScreen() {
         value={space.colours}
         onValueChange={space.setColours}
         icon="color-palette-outline"
+      />
+      <SwitchRow
+        title="Animated effects"
+        subtitle="Neon light, tracers or petals moving across the main screens. Off also saves a little battery."
+        value={fxOn}
+        onValueChange={setFxOn}
+        icon="sparkles-outline"
       />
       <View style={{ height: spacing.lg }} />
 

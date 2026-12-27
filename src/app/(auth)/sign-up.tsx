@@ -9,7 +9,7 @@ import { AuthHero } from '../../features/profile/AuthHero';
 import { showCommunityGuidelines } from '../../features/safety/guidelines';
 import { openPrivacyPolicy, openTerms } from '../../lib/legalLinks';
 import { errorMessage, supabase } from '../../lib/supabase';
-import { makeStyles, spacing, useTheme } from '../../theme';
+import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -233,7 +233,7 @@ export default function SignUpScreen() {
             hitSlop={12}
             style={styles.linkTarget}
           >
-            <Text variant="strong" style={{ color: t.colors.primary }}>Sign in</Text>
+            <Text variant="strong" style={{ color: designTokens(t).primaryText }}>Sign in</Text>
           </Pressable>
         </View>
       </View>
@@ -245,7 +245,7 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
     codeTop: { paddingTop: spacing.xxl, marginBottom: spacing.md },
     back: { width: 44, height: 44, justifyContent: 'center', marginTop: spacing.sm, marginBottom: spacing.md },
-    link: { color: t.colors.primary, fontFamily: t.fonts.bodyBold },
+    link: { color: designTokens(t).primaryText, fontFamily: t.fonts.bodyBold },
     formError: { color: t.colors.danger, marginVertical: spacing.md, textAlign: 'center' },
     footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', marginTop: spacing.xl },
     linkTarget: { minHeight: 44, justifyContent: 'center' },

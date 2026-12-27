@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Alert } from '../../lib/dialog';
 import { Notch, Text } from '../../components/ui';
 import { designTokens, fontSize, makeStyles, mixHex, spacing, useTheme } from '../../theme';
 import { communityErrorMessage, isOwnGgError, toggleGg, useGgState, type GgState, type GgTarget } from './api';
 import { compactCount } from './format';
+import { GgBurst } from '../arcade/GgBurst';
+import { bump } from '../arcade/haptics';
 
 /**
  * GG toggle with count. Filled primary when I've given one; disabled on my own content.
@@ -36,7 +39,12 @@ export function GgButton({
   const fg = active ? t.colors.onPrimary : own ? t.colors.textFaint : t.colors.textMuted;
   const what = target === 'post' ? 'post' : 'reply';
 
+  const [burst, setBurst] = useState(0);
   const onPress = async () => {
+    if (!active) {
+      bump(true);
+      setBurst((n) => n + 1);
+    }
     try {
       await toggleGg(target, id, { has_gg: state.has_gg, gg_count: state.gg_count });
     } catch (e) {
@@ -66,6 +74,7 @@ export function GgButton({
           : pressed && { backgroundColor: mixHex(designTokens(t).chip.bg, t.colors.text, 0.08) },
       ]}
     >
+      <GgBurst fire={burst} />
       <Ionicons name={active ? 'ribbon' : 'ribbon-outline'} size={compact ? 14 : 16} color={fg} />
       <Text style={[s.label, compact && s.labelCompact, { color: fg }]}>
         {compactCount(state.gg_count)} {t.words.gg}

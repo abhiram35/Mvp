@@ -1,8 +1,8 @@
 // Lowest layer of the Vinq UI kit: themed text. Everything else in src/components/ui builds on
 // it. Import from '../../components/ui', not this file.
 //
-// Clean ("Night") language: titles are plain sentence case, kickers are small muted capitals.
-// A theme only changes the fonts and colours used here, never the structure.
+// Titles and headings follow the theme's look (capitals and tracking); kickers are small muted
+// capitals. Anything a player wrote (names, post titles) must stay as typed: use `asTyped`.
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'react-native';
@@ -35,12 +35,12 @@ export function textStyle(t: AppTheme, variant: TextVariant): TextStyle {
     fontSize: size,
     lineHeight: Math.round(size * 1.25),
     color: t.colors.text,
-    letterSpacing: size >= 28 ? -0.3 : 0,
-    textTransform: 'none',
+    letterSpacing: t.look.tracking,
+    textTransform: t.look.uppercase ? 'uppercase' : 'none',
   });
   switch (variant) {
     case 'display':
-      return { ...heading(fontSize.moment, t.fonts.display), lineHeight: Math.round(fontSize.moment * 1.05), letterSpacing: -0.5 };
+      return { ...heading(fontSize.moment, t.fonts.display), lineHeight: Math.round(fontSize.moment * 1.2) };
     case 'title':
       return heading(fontSize.xxl, t.fonts.heading);
     case 'heading':
@@ -68,9 +68,15 @@ export function textStyle(t: AppTheme, variant: TextVariant): TextStyle {
 export function Text({
   variant = 'body',
   muted,
+  asTyped,
   style,
   ...rest
-}: TextProps & { variant?: TextVariant; muted?: boolean }) {
+}: TextProps & {
+  variant?: TextVariant;
+  muted?: boolean;
+  /** Something a player wrote (a name, a post title): never turned into capitals by the theme. */
+  asTyped?: boolean;
+}) {
   const t = useTheme();
   const lang = useLanguage();
   const base = textStyle(t, variant);
@@ -80,7 +86,7 @@ export function Text({
   const size = (typeof flat.fontSize === 'number' ? flat.fontSize : base.fontSize) ?? fontSize.md;
   const script = scriptTextStyle(lang, size);
   if (script.lineHeight !== undefined && typeof flat.lineHeight === 'number') script.lineHeight = Math.max(script.lineHeight, flat.lineHeight);
-  return <RNText style={[base, muted && { color: t.colors.textMuted }, style, script]} {...rest} />;
+  return <RNText style={[base, muted && { color: t.colors.textMuted }, style, asTyped && { textTransform: 'none' }, script]} {...rest} />;
 }
 
 // ── Retired decoration ──────────────────────────────────────────────────────

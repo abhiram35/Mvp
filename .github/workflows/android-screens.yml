@@ -1,0 +1,155 @@
+# Runs the app on a real Android system (an emulator) with made-up sample data and saves
+# screenshots and short clips of the main screens in the new themes, to check how a change really
+# looks before it ships. Start it by pushing a branch named screens/<anything>, or from
+# Actions → "Android screens" → Run workflow.
+#
+# The pictures are saved to the branch `ci-screens` (one commit, replaced every run) and as an
+# artifact. The build talks to tools/screens/mock_server.py on the runner: no Supabase, no accounts.
+name: Android screens
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['screens/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-screens
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # 10.0.2.2 is the runner itself, seen from inside the emulator.
+      EXPO_PUBLIC_SUPABASE_URL: http://10.0.2.2:8766
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sample
+      EXPO_NO_TELEMETRY: '1'
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+
+      # The same app code as last time: skip the ten-minute build.
+      - id: built
+        uses: actions/cache@v4
+        with:
+          path: app-release.apk
+          key: screens-apk-${{ hashFiles('src/**', 'assets/**', 'plugins/**', 'app.json', 'package-lock.json') }}
+
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+          # Allow plain http to the sample server (this build only).
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+          grep -c usesCleartextTraffic android/app/src/main/AndroidManifest.xml
+          cd android
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+          cp app/build/outputs/apk/release/app-release.apk ../app-release.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-app
+          path: app-release.apk
+          retention-days: 1
+
+  shoot:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # avdmanager and the emulator look in different places on the runner unless told.
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: screens-app
+
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p "$ANDROID_AVD_HOME"
+          df -h / | tail -1
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install emulator platform-tools 'system-images;android-34;google_apis;x86_64' > /dev/null
+          echo no | avdmanager create avd -n phone -k 'system-images;android-34;google_apis;x86_64' -d pixel_6 --force
+          echo 'disk.dataPartition.size=4096M' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          emulator -accel-check || true
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          if ! timeout 300 adb wait-for-device; then tail -50 emulator.log; exit 1; fi
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done' || { tail -50 emulator.log; exit 1; }
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell input keyevent 82
+
+      - name: Take the pictures
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          nohup python3 tools/screens/mock_server.py 8766 > mock.log 2>&1 &
+          python3 tools/screens/drive.py app-release.apk shots
+          sort mock.log | uniq -c | sort -rn | head -80 > shots/requests.txt || true
+
+      - name: Smaller files
+        if: always()
+        run: |
+          mkdir -p shots
+          tail -100 emulator.log > shots/emulator.txt || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          for f in shots/*.png; do ffmpeg -v error -y -i "$f" -vf scale=540:-2 -q:v 3 "${f%.png}.jpg" && rm "$f" || true; done
+          for f in shots/*.mp4; do ffmpeg -v error -y -i "$f" -vf scale=540:-2 -an -crf 28 -preset veryfast "${f%.mp4}-s.mp4" && rm "$f" || true; done
+          ls -la shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: shots
+          retention-days: 7
+
+  save:
+    needs: shoot
+    if: always() && needs.shoot.result != 'cancelled' && needs.shoot.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: screens
+          path: shots
+      - name: Save to the ci-screens branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd shots
+          echo "Screens of ${GITHUB_SHA} (${GITHUB_REF_NAME})" > README.md
+          git init -q -b ci-screens
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "Screens of ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screens

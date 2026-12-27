@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ThemeEmblem } from '../../components/fx';
 import { Button, EmptyState, ErrorState, IconButton, LoadingState, Screen, ScreenHeader, Text } from '../../components/ui';
 import { ActivityButton } from '../../features/activity/ActivityButton';
 import { useLatestRef, useNow } from '../../lib/hooks';
@@ -12,7 +14,7 @@ import { FeedPost } from '../../features/community/FeedPost';
 import { OnNowRow } from '../../features/playnow/OnNowRow';
 import { UnderlineTabs } from '../../features/community/UnderlineTabs';
 import { useGames } from '../../features/games/useGames';
-import { pulseLine, spaceMoment } from '../../features/space/logic';
+import { pulseLine, shortGameName, spaceMoment } from '../../features/space/logic';
 import { GameRail, HudStrip, SpaceBackdrop } from '../../features/space/SpaceHub';
 import { useSpace } from '../../features/space/SpaceProvider';
 import { usePulse } from '../../features/space/usePulse';
@@ -58,6 +60,8 @@ export default function CommunityScreen() {
   const gameId = space.gameId;
   const { pulse, refresh: refreshPulse } = usePulse(gameId);
   const [headerH, setHeaderH] = useState(0);
+  const insets = useSafeAreaInsets();
+  const { width: screenW } = useWindowDimensions();
   const [searchText, setSearchText] = useState('');
   /** Search is behind the header's search icon; open, it takes the sort tabs' place. */
   const [searchOpen, setSearchOpen] = useState(false);
@@ -226,10 +230,18 @@ export default function CommunityScreen() {
           ) : !search && !pickedKind ? (
             <View>
               <View style={s.hub}>
-                <Text variant="strong">{space.game ? `${spaceMoment()} in ${space.game.name}` : `${spaceMoment()} on Vinq`}</Text>
-                <Text variant="caption" style={{ marginTop: 2 }}>
-                  {pulseLine(pulse)}
-                </Text>
+                <View style={s.hubTop}>
+                  {/* Above the emblem: rounds fly past behind the words. */}
+                  <View style={{ flex: 1, zIndex: 1 }}>
+                    <Text variant="heading" numberOfLines={2}>
+                      {space.game ? `${spaceMoment()} in ${shortGameName(space.game)}` : `${spaceMoment()} on Vinq`}
+                    </Text>
+                    <Text variant="caption" style={{ marginTop: 2, color: t.colors.textMuted }}>
+                      {pulseLine(pulse)}
+                    </Text>
+                  </View>
+                  <ThemeEmblem room={screenW - 2 * spacing.lg - 112} />
+                </View>
                 <HudStrip pulse={pulse} gameId={gameId} />
               </View>
               <OnNowRow gameId={gameId} />
@@ -261,12 +273,11 @@ export default function CommunityScreen() {
   ];
 
   return (
-    <Screen padded={false}>
+    <Screen padded={false} fx="rifle" backdrop={<SpaceBackdrop game={space.game} height={insets.top + (headerH || 160)} />}>
+      {/* The art behind it is sized to the header, so its fade ends exactly where the feed starts. */}
       <View style={s.header} onLayout={(e) => setHeaderH(Math.round(e.nativeEvent.layout.height))}>
-        {/* Sized to the header so its fade ends exactly where the feed starts. */}
-        <SpaceBackdrop game={space.game} height={headerH || 160} />
         <ScreenHeader
-          title={space.game?.name ?? t.words.community}
+          title={space.game ? shortGameName(space.game) : t.words.community}
           right={
             <View style={s.headerActions}>
               <IconButton
@@ -352,6 +363,7 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
     header: { paddingHorizontal: spacing.lg, overflow: 'hidden' },
     hub: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
+    hubTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48 },
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     discordHint: {
       flexDirection: 'row',

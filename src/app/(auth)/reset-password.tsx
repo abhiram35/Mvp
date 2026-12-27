@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
 import { Button, Screen, Text, TextField } from '../../components/ui';
 import { errorMessage, supabase } from '../../lib/supabase';
-import { makeStyles, spacing, useTheme } from '../../theme';
+import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Supabase sends 6 digits by default; projects can configure up to 10. */
@@ -198,7 +198,7 @@ export default function ResetPasswordScreen() {
                 hitSlop={8}
                 style={s.linkTarget}
               >
-                <Text variant="strong" style={{ color: t.colors.primary }}>Different email</Text>
+                <Text variant="strong" style={{ color: designTokens(t).primaryText }}>Different email</Text>
               </Pressable>
             </View>
           </>

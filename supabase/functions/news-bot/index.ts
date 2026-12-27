@@ -4,8 +4,9 @@
 //
 //  1. gg_news_run_gate: at most one run per 20 minutes, so calling the open URL more often does nothing.
 //  2. Reads official Steam announcements and a few esports news feeds (lib.ts: STEAM_APPS, FEEDS).
-//  3. Picks up to 4 new stories, one per game (lib.ts: pickStories). The database also caps news at
-//     3 per game and 12 in all per 24 hours and refuses duplicates.
+//  3. Picks up to 4 new stories from the last 3 days, one per game (lib.ts: pickStories); stories about
+//     no Vinq game come only from general feeds, 4 a day at most. The database also caps news at 3 per
+//     game and 12 in all per 24 hours and refuses duplicates.
 //  4. Each post is the headline, a short summary and the link to the source. The summary is written
 //     by Claude when the ANTHROPIC_API_KEY secret is set (model: NEWS_MODEL, default claude-haiku-5-5),
 //     otherwise it's a short excerpt of the feed's own text. Full articles and images are never copied.
@@ -14,6 +15,7 @@
 // deno-lint-ignore no-import-prefix -- Supabase's documented style for Edge Functions
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import {
+  describe,
   excerpt,
   FEEDS,
   parseFeed,
@@ -25,6 +27,7 @@ import {
   STEAM_APPS,
   type Story,
   summaryRequest,
+  withDateline,
 } from './lib.ts';
 
 const UA = 'VinqNewsBot/1.0 (+https://github.com/abhiram35/Mvp)';
@@ -61,7 +64,7 @@ async function collect(): Promise<Story[]> {
   });
   const feeds = FEEDS.map(async (f) => {
     const xml = await getText(f.url, 'application/rss+xml, application/atom+xml, application/xml, text/xml');
-    return xml ? parseFeed(xml, f.source, f.gameId) : [];
+    return xml ? parseFeed(xml, f.source, f.gameId, f.general) : [];
   });
   return (await Promise.all([...steam, ...feeds])).flat();
 }
@@ -99,10 +102,11 @@ Deno.serve(async (req: Request) => {
   }
   if (go !== true) return json(200, { skipped: 'too_soon' });
 
-  const result = { fetched: 0, picked: 0, posted: 0, ai: false, failed: 0 };
+  const result = { fetched: 0, picked: 0, posted: 0, ai: false, failed: 0, sources: {} as ReturnType<typeof describe> };
   try {
     const stories = await collect();
     result.fetched = stories.length;
+    result.sources = describe(stories, Date.now());
     const since = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
     const { data: recent, error: recentErr } = await admin
       .from('news_items')
@@ -118,7 +122,7 @@ Deno.serve(async (req: Request) => {
     result.ai = Boolean(key);
 
     for (const s of picked) {
-      const summary = (key ? await summarise(s, key, model) : null) ?? excerpt(s.text);
+      const summary = withDateline((key ? await summarise(s, key, model) : null) ?? excerpt(s.text), s.publishedAt, Date.now());
       const { data: postId, error } = await admin.rpc('gg_post_news', {
         p_external_id: s.externalId,
         p_game_id: s.gameId,

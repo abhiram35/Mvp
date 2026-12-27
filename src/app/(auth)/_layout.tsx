@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { HeaderStage } from '../../components/ui';
 import { useTheme } from '../../theme';
 
 // The (auth) group has no index route, so pin sign-in as its first screen
@@ -17,7 +18,7 @@ export default function AuthLayout() {
           headerShown: true,
           title: 'Reset password',
           headerBackTitle: 'Sign in',
-          headerStyle: { backgroundColor: t.colors.bg },
+          headerBackground: () => <HeaderStage />,
           headerTintColor: t.colors.text,
           headerTitleStyle: { fontFamily: t.fonts.heading, fontSize: 20 },
           headerShadowVisible: false,

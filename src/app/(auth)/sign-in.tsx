@@ -5,7 +5,7 @@ import { Button, Screen, Text, TextField } from '../../components/ui';
 import { SocialButtons } from '../../features/auth/SocialButtons';
 import { AuthHero } from '../../features/profile/AuthHero';
 import { errorMessage, supabase } from '../../lib/supabase';
-import { makeStyles, spacing, useTheme } from '../../theme';
+import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -38,7 +38,7 @@ export default function SignInScreen() {
   };
 
   return (
-    <Screen scroll>
+    <Screen scroll fx>
       <View>
         <View style={styles.hero}>
           <AuthHero />
@@ -75,7 +75,7 @@ export default function SignInScreen() {
           style={styles.forgot}
           hitSlop={8}
         >
-          <Text variant="strong" style={{ color: t.colors.primary }}>Forgot password?</Text>
+          <Text variant="strong" style={{ color: designTokens(t).primaryText }}>Forgot password?</Text>
         </Pressable>
 
         {errors.form ? (
@@ -91,7 +91,7 @@ export default function SignInScreen() {
           <Text muted>New to Vinq? </Text>
           <Link href="/(auth)/sign-up" asChild>
             <Pressable accessibilityRole="link" accessibilityLabel="New to Vinq? Create your player card" hitSlop={12} style={styles.linkTarget}>
-              <Text variant="strong" style={{ color: t.colors.primary }}>Create your player card</Text>
+              <Text variant="strong" style={{ color: designTokens(t).primaryText }}>Create your player card</Text>
             </Pressable>
           </Link>
         </View>

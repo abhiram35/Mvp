@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarButtonProps } from 'expo-router/js-tabs';
 import { PlatformPressable } from 'expo-router/react-navigation';
-import { createContext, useContext } from 'react';
-import { StyleSheet, Text as RNText, View } from 'react-native';
-import { Badge, type IconName } from '../../components/ui';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Animated, StyleSheet, Text as RNText, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useFxOn } from '../../components/fx';
+import { Badge, GradientFill, type IconName } from '../../components/ui';
 import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
-import { alpha, ensureContrast, useDesign, useTheme, type TabBarTokens } from '../../theme';
+import { tick } from '../arcade/haptics';
+import { ensureContrast, useDesign, useTheme, type TabBarTokens } from '../../theme';
 
 /** Height of the tab bar above the bottom safe-area inset: 24px icon + 12px label + padding (room for Hindi). */
 export const BAR_HEIGHT = 64;
@@ -36,10 +38,19 @@ export function useBarTokens(tone: BarTone): TabBarTokens {
   return tone === 'video' ? d.tabBarVideo : d.tabBar;
 }
 
+/**
+ * Whether the navigator says this tab is selected. React Navigation 8 (expo-router/js-tabs) passes
+ * `aria-selected`; older versions passed accessibilityState. Reading only the old one meant no tab
+ * ever looked selected on a phone.
+ */
+export function isTabSelected(p: { 'aria-selected'?: boolean | null; accessibilityState?: { selected?: boolean } | null }): boolean {
+  return !!(p['aria-selected'] ?? p.accessibilityState?.selected);
+}
+
 // ── Tab button ──────────────────────────────────────────────────────────────
 /**
- * One tab: 24px icon over a 12px label. Selected = filled icon + bold label in the primary colour
- * with a glowing bar on the bar's top edge; unselected = muted stroke icon (≥ 4.5:1 on the bar). Optional count badge (accent). At least 48pt tall.
+ * One tab: 24px icon over a 12px label. Selected = filled icon on a pill in the theme's fill + bold
+ * label in the primary colour; unselected = muted stroke icon (≥ 4.5:1 on the bar). Optional count badge (accent). At least 48pt tall.
  * The label shrinks a little instead of clipping (Hindi is wider and taller); Devanagari gets
  * no letter-spacing and a roomy line height.
  */
@@ -54,12 +65,12 @@ export function BarTab({
   ...rest
 }: BottomTabBarButtonProps & { icon: IconName; label: string; badge?: number; a11yLabel?: string }) {
   const t = useTheme();
+  const d = useDesign();
   const lang = useLanguage();
   const tokens = useBarTokens(useContext(BarToneContext));
-  const focused = !!accessibilityState?.selected;
-  // The selected tab lights up like a game menu: filled icon in the primary colour and a glowing
-  // bar on the top edge. Icon ≥ 3:1 and label ≥ 4.5:1 on the bar.
-  const lit = ensureContrast(t.colors.primary, [tokens.bg], 3);
+  const focused = isTabSelected({ 'aria-selected': rest['aria-selected'], accessibilityState });
+  // The selected tab lights up like a game menu: a filled icon on a pill in the theme's fill, and
+  // its label in the primary colour (≥ 4.5:1 on the bar).
   const color = focused ? ensureContrast(t.colors.primary, [tokens.bg], 4.5) : tokens.inactive;
   const filled = (focused ? icon.replace(/-outline$/, '') : icon) as IconName;
   return (
@@ -69,15 +80,18 @@ export function BarTab({
       accessibilityLabel={a11yLabel ?? label}
       accessibilityState={{ selected: focused }}
       style={[style, s.button]}
+      onPress={(e) => {
+        if (!focused) tick();
+        rest.onPress?.(e);
+      }}
     >
-      {focused ? (
-        <View
-          pointerEvents="none"
-          style={[s.selBar, { backgroundColor: lit, boxShadow: `0 0 10px 1px ${alpha(lit, t.dark ? 0.75 : 0.45)}` }]}
-        />
-      ) : null}
       <View style={s.iconWrap}>
-        <Ionicons name={filled} size={24} color={focused ? lit : color} />
+        {focused ? (
+          <TabPill style={[s.selPill, { backgroundColor: t.colors.primary, borderRadius: Math.min(16, d.look.button + 4), transform: [{ skewX: `-${d.look.skew}deg` }] }]}>
+            {d.fill[0] !== d.fill[1] ? <GradientFill from={d.fill[0]} to={d.fill[1]} direction="horizontal" /> : null}
+          </TabPill>
+        ) : null}
+        <Ionicons name={filled} size={24} color={focused ? t.colors.onPrimary : color} />
         {badge > 0 ? (
           <View style={s.badge} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Badge count={badge} style={s.badgeBox} />
@@ -88,12 +102,28 @@ export function BarTab({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.75}
-        maxFontSizeMultiplier={1.3}
+        maxFontSizeMultiplier={1.15}
         style={[{ color, fontFamily: focused ? t.fonts.bodyBold : t.fonts.bodyMedium, fontSize: 12, lineHeight: 16, marginTop: 4, textAlign: 'center', maxWidth: '100%' }, scriptTextStyle(lang, 12)]}
       >
         {label}
       </RNText>
     </PlatformPressable>
+  );
+}
+
+/** The selected tab's pill: it springs open when the tab is picked. */
+function TabPill({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const on = useFxOn();
+  const [v] = useState(() => new Animated.Value(on ? 0 : 1));
+  useEffect(() => {
+    const a = Animated.spring(v, { toValue: 1, speed: 20, bounciness: 12, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [v]);
+  return (
+    <Animated.View style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center', opacity: v, transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
+      <View style={style}>{children}</View>
+    </Animated.View>
   );
 }
 
@@ -116,7 +146,7 @@ export function PlayTabButton({ badge = 0, ...props }: BottomTabBarButtonProps &
 
 const s = StyleSheet.create({
   button: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 4 },
-  selBar: { position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
+  selPill: { width: 56, height: 32, overflow: 'hidden' },
   iconWrap: { alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -6, left: 14 },
   badgeBox: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4 },

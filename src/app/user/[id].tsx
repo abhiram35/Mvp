@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
@@ -28,6 +29,7 @@ export default function UserProfileScreen() {
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const me = useUserId();
   const t = useTheme();
+  const headerHeight = useHeaderHeight();
   const T = useT();
   const styles = useStyles();
   const { profile, games, gameIds, steam, loading, error, reload } = useProfile(id);
@@ -97,6 +99,9 @@ export default function UserProfileScreen() {
     <Stack.Screen
       options={{
         title: profile ? `@${profile.username}` : 'Player',
+        // The cover starts behind the header.
+        headerTransparent: true,
+        headerBackground: undefined,
         headerRight: () =>
           id ? (
             <Pressable onPress={openMenu} accessibilityRole="button" accessibilityLabel="More options" hitSlop={8} style={styles.menuBtn}>
@@ -109,7 +114,7 @@ export default function UserProfileScreen() {
 
   if (!id) {
     return (
-      <Screen edges={[]}>
+      <Screen edges={[]} underHeader>
         {header}
         <EmptyState icon="person-outline" title="Player not found" />
       </Screen>
@@ -117,7 +122,7 @@ export default function UserProfileScreen() {
   }
   if (loading && !profile) {
     return (
-      <Screen edges={[]}>
+      <Screen edges={[]} underHeader>
         {header}
         <LoadingState />
       </Screen>
@@ -125,7 +130,7 @@ export default function UserProfileScreen() {
   }
   if (error && !profile) {
     return (
-      <Screen edges={[]}>
+      <Screen edges={[]} underHeader>
         {header}
         <ErrorState message={error} onRetry={reload} />
       </Screen>
@@ -133,7 +138,7 @@ export default function UserProfileScreen() {
   }
   if (isBlocked) {
     return (
-      <Screen edges={[]}>
+      <Screen edges={[]} underHeader>
         {header}
         <EmptyState
           icon="ban-outline"
@@ -146,7 +151,7 @@ export default function UserProfileScreen() {
   }
   if (!profile) {
     return (
-      <Screen edges={[]}>
+      <Screen edges={[]} underHeader>
         {header}
         <EmptyState icon="person-outline" title={T('age.hiddenProfileTitle')} message={T('age.hiddenProfileBody')} />
       </Screen>
@@ -154,9 +159,8 @@ export default function UserProfileScreen() {
   }
 
   return (
-    <Screen scroll edges={['bottom']}>
+    <Screen scroll edges={['bottom']} underHeader backdrop={<ProfileCover game={byId(coverGameId(games))} inset={headerHeight} />}>
       {header}
-      <ProfileCover game={byId(coverGameId(games))} />
       <ProfileHeader
         profile={profile}
         gamesCount={games.length}
@@ -167,7 +171,9 @@ export default function UserProfileScreen() {
         {follow && (follow.i_follow || follow.can_follow) ? (
           // Follow first (like Reels / Shorts), then friend; Message becomes an icon to keep one row.
           <View style={styles.actions}>
-            <FollowButton profileId={id} summary={follow} onChange={setFollow} size="sm" style={{ flex: 1 }} />
+            <View style={{ flex: 1 }}>
+              <FollowButton profileId={id} summary={follow} onChange={setFollow} size="sm" />
+            </View>
             <View style={{ flex: 1 }}>
               <FriendButton profileId={id} quiet />
             </View>

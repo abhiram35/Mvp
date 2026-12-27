@@ -44,7 +44,8 @@ export function pulseLine(p: Pulse): string {
     p.scrims ? `${p.scrims} ${p.scrims === 1 ? 'scrim' : 'scrims'} soon` : null,
     p.recruiting ? `${p.recruiting} ${p.recruiting === 1 ? 'team' : 'teams'} recruiting` : null,
   ].filter(Boolean);
-  return parts.length > 0 ? parts.join(' · ') : 'Quiet right now. Start something and players will join.';
+  // The two liveliest facts fit on one line beside the theme's scene; the tiles below have every count.
+  return parts.length > 0 ? parts.slice(0, 2).join(' · ') : 'Quiet right now. Start something and players will join.';
 }
 
 /** Counts in the HUD strip: "—" while loading, "0" stays honest. */

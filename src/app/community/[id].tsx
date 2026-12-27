@@ -388,7 +388,7 @@ function PostBlock({
         </Text>
       </View>
 
-      <Text variant="display" style={s.title} accessibilityRole="header">
+      <Text variant="display" asTyped textBreakStrategy="balanced" style={s.title} accessibilityRole="header">
         {cover === 'shown' ? clean(post.title) : T('safety.sensitive.title')}
       </Text>
 

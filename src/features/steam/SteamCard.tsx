@@ -200,7 +200,7 @@ export function SteamCard({
       <View style={s.headRow}>
         <Avatar uri={account.avatar_url} name={account.persona_name ?? 'Steam'} size={40} />
         <View style={{ flex: 1 }}>
-          <Text variant="heading" numberOfLines={1}>{account.persona_name ?? 'Steam player'}</Text>
+          <Text variant="heading" asTyped numberOfLines={1}>{account.persona_name ?? 'Steam player'}</Text>
           <View style={s.verified}>
             <Ionicons name="checkmark-circle" size={14} color={t.colors.accent} />
             <Text variant="caption" style={{ color: t.colors.accent }}>Verified Steam account</Text>

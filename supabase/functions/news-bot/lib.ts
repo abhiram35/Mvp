@@ -9,6 +9,7 @@ export interface Story {
   publishedAt: number; // ms since epoch
   source: string; // shown as "Read on <source>"
   gameId: string | null; // a games.id, or null when no Vinq game matched
+  general?: boolean; // from a feed whose untagged stories may be posted as general gaming news
 }
 
 export interface RecentNews {
@@ -32,11 +33,15 @@ export const STEAM_APPS: ReadonlyArray<{ appid: number; gameId: string }> = [
   { appid: 1174180, gameId: 'rdr2' },
 ];
 
-/** News feeds (RSS or Atom). A feed with gameId posts only about that game; the others are tagged by keywords. */
-export const FEEDS: ReadonlyArray<{ url: string; source: string; gameId?: string }> = [
-  { url: 'https://www.invenglobal.com/valorant/feed/atom', source: 'Inven Global', gameId: 'valorant' },
+/**
+ * News feeds (RSS or Atom), checked live on 27 Dec 2026. Stories are tagged with a game by keywords
+ * in the headline. `general`: stories that match no Vinq game may still be posted as general gaming
+ * news (a few a day); otherwise only tagged stories are posted. `gameId` pins every story to one game.
+ */
+export const FEEDS: ReadonlyArray<{ url: string; source: string; gameId?: string; general?: boolean }> = [
+  { url: 'https://respawn.outlookindia.com/rss/gaming', source: 'Outlook Respawn', general: true },
+  { url: 'https://respawn.outlookindia.com/rss/esports', source: 'Outlook Respawn', general: true },
   { url: 'https://www.invenglobal.com/feed/atom', source: 'Inven Global' },
-  { url: 'https://respawn.outlookindia.com/rss/esports', source: 'Outlook Respawn' },
 ];
 
 export function steamUrl(appid: number): string {
@@ -148,7 +153,7 @@ function tag(block: string, name: string): string {
 }
 
 /** RSS <item> and Atom <entry> → stories (game from the feed, else from the headline). */
-export function parseFeed(xml: string, source: string, feedGameId?: string): Story[] {
+export function parseFeed(xml: string, source: string, feedGameId?: string, general = false): Story[] {
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) ?? [];
   const out: Story[] = [];
   for (const b of blocks) {
@@ -167,6 +172,7 @@ export function parseFeed(xml: string, source: string, feedGameId?: string): Sto
       publishedAt: date,
       source,
       gameId,
+      ...(general && !gameId ? { general: true } : null),
     });
   }
   return out;
@@ -202,13 +208,16 @@ export function parseSteam(body: unknown, appid: number, gameId: string): Story[
 
 // ── Choosing ────────────────────────────────────────────────────────────────
 
-export const LIMITS = { perRun: 4, perGameDay: 3, totalDay: 12, maxAgeMs: 36 * 3600_000 } as const;
+export const LIMITS = { perRun: 4, perGameDay: 3, generalDay: 4, totalDay: 12, maxAgeMs: 72 * 3600_000 } as const;
+
+const GENERAL = '__general__';
 
 const normTitle = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /**
- * Which stories to post now: newest first, only games on Vinq, nothing already posted, at most one
- * per game per run, and within the daily caps (the database enforces the caps again).
+ * Which stories to post now: newest first, nothing already posted, at most one per game per run
+ * (and one general story), within the daily caps (the database enforces them again). Stories that
+ * match no Vinq game are posted only from `general` feeds, at most `generalDay` a day.
  */
 export function pickStories(stories: Story[], recent: RecentNews[], now: number, limits = LIMITS): Story[] {
   const seenIds = new Set(recent.map((r) => r.external_id));
@@ -216,10 +225,13 @@ export function pickStories(stories: Story[], recent: RecentNews[], now: number,
   const today = recent.filter((r) => now - Date.parse(r.created_at) < 24 * 3600_000);
   let left = limits.totalDay - today.length;
   const perGame = new Map<string, number>();
-  for (const r of today) if (r.game_id) perGame.set(r.game_id, (perGame.get(r.game_id) ?? 0) + 1);
+  for (const r of today) {
+    const k = r.game_id ?? GENERAL;
+    perGame.set(k, (perGame.get(k) ?? 0) + 1);
+  }
 
   const fresh = stories
-    .filter((s) => s.gameId && now - s.publishedAt <= limits.maxAgeMs && s.publishedAt <= now + 3600_000)
+    .filter((s) => (s.gameId || s.general) && now - s.publishedAt <= limits.maxAgeMs && s.publishedAt <= now + 3600_000)
     .filter((s) => !seenIds.has(s.externalId) && !seenLinks.has(s.link))
     .sort((a, b) => b.publishedAt - a.publishedAt);
 
@@ -228,15 +240,39 @@ export function pickStories(stories: Story[], recent: RecentNews[], now: number,
   const titles = new Set<string>();
   for (const s of fresh) {
     if (out.length >= limits.perRun || left <= 0) break;
-    const g = s.gameId as string;
+    const g = s.gameId ?? GENERAL;
     const t = normTitle(s.title);
-    if (games.has(g) || titles.has(t) || (perGame.get(g) ?? 0) >= limits.perGameDay) continue;
+    const cap = g === GENERAL ? limits.generalDay : limits.perGameDay;
+    if (games.has(g) || titles.has(t) || (perGame.get(g) ?? 0) >= cap) continue;
     out.push(s);
     games.add(g);
     titles.add(t);
     left--;
   }
   return out;
+}
+
+/** Counts for the run's response and logs: why stories were or weren't picked. */
+export function describe(stories: Story[], now: number, limits = LIMITS) {
+  const bySource: Record<string, { total: number; tagged: number; fresh: number; newestHours: number | null }> = {};
+  for (const s of stories) {
+    const b = (bySource[s.source] ??= { total: 0, tagged: 0, fresh: 0, newestHours: null });
+    b.total++;
+    const ageH = Math.round(((now - s.publishedAt) / 3600_000) * 10) / 10;
+    if (b.newestHours === null || ageH < b.newestHours) b.newestHours = ageH;
+    if (s.gameId) {
+      b.tagged++;
+      if (now - s.publishedAt <= limits.maxAgeMs) b.fresh++;
+    }
+  }
+  return bySource;
+}
+
+/** For stories older than a day, the summary starts with the day they were published ("23 Dec · …"). */
+export function withDateline(summary: string, publishedAt: number, now: number): string {
+  if (now - publishedAt < 24 * 3600_000) return summary;
+  const day = new Date(publishedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+  return `${day} · ${summary}`;
 }
 
 // ── Optional AI summary ─────────────────────────────────────────────────────

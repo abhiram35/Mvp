@@ -64,7 +64,7 @@ export function PlayNowSection({ title = 'On now' }: { title?: string } = {}) {
         <Text style={s.name} numberOfLines={1}>
           {name}
         </Text>
-        <Text variant="caption" numberOfLines={1} style={item.plays_my_game ? { color: d.primaryText } : undefined}>
+        <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1.15} style={item.plays_my_game ? { color: d.primaryText } : undefined}>
           {game ? game.name : 'Playing'}
         </Text>
         {item.is_friend ? (
@@ -139,7 +139,7 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
     wrap: { paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: designTokens(t).hairline },
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-    title: { fontSize: fontSize.lg, textTransform: 'none', letterSpacing: 0 },
+    title: { fontSize: fontSize.lg },
     mine: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
     textBtn: { minHeight: 44, justifyContent: 'center' },
     list: { paddingTop: spacing.sm },

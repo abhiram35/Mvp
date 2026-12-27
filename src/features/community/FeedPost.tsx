@@ -1,4 +1,5 @@
-// One post in the Community feed, laid out like an Instagram home-feed post:
+// One post in the Community feed: a card with its top edge lit in the game's colour, laid out like
+// an Instagram home-feed post:
 //   avatar · name · game · time                     QUESTION / EVENT
 //   [ full-width photos, swipe, double tap = GG ]     (or a big title for text posts)
 //   [ tournament strip: name · when · teams  Join ]
@@ -6,13 +7,12 @@
 //   14 GGs
 //   name  Title — body…
 //   View all 6 replies
-// No box around the post: posts are separated by space and a hairline.
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
-import { Avatar, Button, displayLineHeight, Text } from '../../components/ui';
+import { Avatar, Button, displayLineHeight, GradientFill, Text } from '../../components/ui';
 import { useT } from '../../lib/i18n';
 import { useFilteredText, usePlayerName, useSensitive } from '../../lib/safety';
 import { COMMUNITY_KIND_LABELS, type CommunityPostKind, type CommunityPostSummary, type Game } from '../../lib/types';
@@ -26,9 +26,14 @@ import { compactCount, plural, timeAgo } from './format';
 import { PostCarousel } from './PostCarousel';
 import { useTournamentInfo } from './PostMedia';
 import { communityErrorMessage, isOwnGgError } from './shared';
-import { gameInk } from '../space/accents';
+import { GgBurst } from '../arcade/GgBurst';
+import { bump } from '../arcade/haptics';
+import { gameAccent, gameInk } from '../space/accents';
 import { NewsMark, NewsSourceRow } from './News';
 import { KindTag, SolvedTag, SpoilerTag } from './Tags';
+
+/** Space on both sides of a feed card. */
+const CARD_MARGIN = 12;
 
 export const FeedPost = memo(function FeedPost({
   item,
@@ -52,7 +57,10 @@ export const FeedPost = memo(function FeedPost({
   const T = useT();
   const s = useStyles();
   const d = designTokens(t);
-  const { width } = useWindowDimensions();
+  const { width: screen } = useWindowDimensions();
+  // Photos fill the card, inside its margins and outline.
+  const width = screen - 2 * CARD_MARGIN - 2;
+  const [burst, setBurst] = useState(0);
   const clean = useFilteredText();
   const playerLabel = usePlayerName();
   const myId = useUserId();
@@ -78,6 +86,10 @@ export const FeedPost = memo(function FeedPost({
 
   const giveGg = async (onlyGive = false) => {
     if (own || (onlyGive && gg.has_gg)) return;
+    if (!gg.has_gg) {
+      bump(true);
+      setBurst((n) => n + 1);
+    }
     try {
       await toggleGg('post', post.id, { has_gg: gg.has_gg, gg_count: gg.gg_count });
     } catch (e) {
@@ -92,6 +104,10 @@ export const FeedPost = memo(function FeedPost({
 
   return (
     <View style={s.post}>
+      {/* The card's top edge is lit in the game's colour. */}
+      <View style={s.edge}>
+        <GradientFill from={gameAccent(post.game_id) ?? t.colors.primary} to={t.look.second} toOpacity={0} direction="horizontal" />
+      </View>
       {/* Header: who, which game, when; the post type on the right. */}
       <View style={s.header}>
         <Pressable onPress={openAuthor} accessibilityRole="button" accessibilityLabel={`${name}. Open profile`} hitSlop={4}>
@@ -148,7 +164,8 @@ export const FeedPost = memo(function FeedPost({
         </View>
       ) : (
         <Pressable onPress={open} style={s.textPost} accessibilityRole="button" accessibilityLabel={`${COMMUNITY_KIND_LABELS[post.kind]}: ${title}. Open post`}>
-          <Text style={isQuestion ? s.questionTitle : s.bigTitle}>{title}</Text>
+          {/* Balanced: no single word left alone on the last line (Android). */}
+          <Text textBreakStrategy="balanced" style={isQuestion ? s.questionTitle : s.bigTitle}>{title}</Text>
           {body ? (
             <Text style={s.body} numberOfLines={4}>
               {body}
@@ -179,6 +196,7 @@ export const FeedPost = memo(function FeedPost({
           accessibilityState={{ selected: gg.has_gg, disabled: own }}
           style={s.action}
         >
+          <GgBurst fire={burst} />
           <Ionicons name={gg.has_gg ? 'ribbon' : 'ribbon-outline'} size={25} color={gg.has_gg ? t.colors.primary : own ? t.colors.textFaint : t.colors.text} />
         </Pressable>
         <Pressable onPress={open} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${plural(post.reply_count, 'reply', 'replies')}. Reply`} style={s.action}>
@@ -268,7 +286,18 @@ function TournamentStrip({ id, hasPhotos }: { id: string; hasPhotos: boolean }) 
 const useStyles = makeStyles((t) => {
   const d = designTokens(t);
   return StyleSheet.create({
-    post: { paddingTop: spacing.md, paddingBottom: spacing.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: d.hairline },
+    post: {
+      marginHorizontal: CARD_MARGIN,
+      marginBottom: spacing.md,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.md,
+      borderRadius: d.radius.card,
+      borderWidth: 1,
+      borderColor: d.edge,
+      backgroundColor: d.surface.raised,
+      overflow: 'hidden',
+    },
+    edge: { position: 'absolute', top: 0, left: 0, right: 0, height: 3 },
     pad: { paddingHorizontal: spacing.lg },
     header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
     who: { flex: 1, minWidth: 0 },

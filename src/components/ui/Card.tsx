@@ -5,8 +5,8 @@ import { SurfaceContext, type SurfaceLevel } from './surface';
 
 // ── Card ────────────────────────────────────────────────────────────────────
 /**
- * A content block on the one raised surface: ~20px radius, no border, no shadow, 16px padding
- * (20 with `roomy`).
+ * A content block on the one raised surface: the theme's card radius, a thin lit edge, no shadow,
+ * 16px padding (20 with `roomy`).
  *  - variant 'tonal' (default): the raised surface.
  *  - variant 'hero' (or tone="panel"): the dark media panel, flat (no gradient, no decoration).
  *  - variant 'outline': same as tonal, one tone higher (for a card nested in a card).
@@ -57,6 +57,8 @@ export function Card({
     borderRadius: d.radius.card,
     padding: pad,
     overflow: 'hidden',
+    // A lit edge, so cards read as panels on the stage.
+    ...(kind !== 'flat' ? { borderWidth: 1, borderColor: d.edge } : null),
   };
   // Tells secondary buttons (and other tonal controls) inside which tone they sit on.
   const level: SurfaceLevel = kind === 'tonal' ? 'raised' : kind === 'outline' ? 'high' : 'base';

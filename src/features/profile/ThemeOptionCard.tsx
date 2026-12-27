@@ -1,55 +1,40 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
-import { Notch, PanelFrame, ScreenTexture, Text } from '../../components/ui';
+import { ThemeEmblem } from '../../components/fx';
+import { GradientFill, StageLights, Text } from '../../components/ui';
 import { THEMES, THEME_ORDER, fontSize, makeStyles, spacing, useTheme, type AppTheme, type ThemeId } from '../../theme';
 
 /**
- * A mini rendering of ANY theme (built-in or custom) drawn from that theme's own values,
- * so players see a look before switching. Hard-coded theme values here are intentional:
- * they are the previewed theme's, not the active one's.
+ * A mini rendering of ANY theme (built-in or custom) drawn from that theme's own values, with its
+ * lights, its main button and its moving scene, so players see a look before switching.
  * `size="lg"` is the bigger version used for a freshly generated theme.
  */
 export function ThemePreview({ theme: p, size = 'sm' }: { theme: AppTheme; size?: 'sm' | 'lg' }) {
   const s = useStyles();
   const lg = size === 'lg';
-  const tt = p.shape.headingUppercase ? 'uppercase' : 'none';
-  const dotRadius = p.shape.round ? 5 : 0;
+  const { look } = p;
+  const caps = { letterSpacing: look.tracking, textTransform: look.uppercase ? 'uppercase' : 'none' } as const;
+  const lean = (deg: number) => (look.skew ? { transform: [{ skewX: `${deg}deg` }] } : null);
+  const button = Math.min(look.button, lg ? 24 : 18);
   return (
     <View
-      style={[s.preview, lg && s.previewLg, { backgroundColor: p.colors.bg, borderRadius: p.radius.md }]}
+      style={[s.preview, lg && s.previewLg, { backgroundColor: p.colors.bg, borderRadius: Math.max(6, look.card - 4) }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <ScreenTexture theme={p} opacity={0.06} />
-      <View style={[s.panel, lg && s.panelLg, { backgroundColor: p.colors.panel, borderRadius: p.radius.lg }]}>
-        <RNText
-          style={{
-            fontFamily: p.fonts.display,
-            fontSize: lg ? 56 : 40,
-            lineHeight: lg ? 62 : 44,
-            color: p.colors.onPanel,
-            letterSpacing: p.shape.headingLetterSpacing,
-            textTransform: tt,
-          }}
-        >
-          Ace
-        </RNText>
-        <RNText style={{ fontFamily: p.fonts.body, fontSize: fontSize.xs, color: p.colors.onPanel, opacity: 0.75 }}>
-          5 {p.words.gg} · {p.words.squad}
-        </RNText>
-        <PanelFrame theme={p} />
+      <StageLights theme={p} />
+      <View style={s.previewTop}>
+        <View style={{ flex: 1, zIndex: 1 }}>
+          <RNText style={{ fontFamily: p.fonts.display, fontSize: lg ? 56 : 40, lineHeight: lg ? 66 : 48, color: p.colors.text, ...caps }}>Ace</RNText>
+          <RNText style={{ fontFamily: p.fonts.body, fontSize: fontSize.xs, color: p.colors.textMuted }}>
+            5 {p.words.gg} · {p.words.squad}
+          </RNText>
+        </View>
+        <ThemeEmblem theme={p} room={lg ? 120 : 90} large={lg} />
       </View>
       {lg ? (
         <View style={{ gap: 2 }}>
-          <RNText
-            style={{
-              fontFamily: p.fonts.heading,
-              fontSize: fontSize.lg,
-              color: p.colors.text,
-              letterSpacing: p.shape.headingLetterSpacing,
-              textTransform: tt,
-            }}
-          >
+          <RNText style={{ fontFamily: p.fonts.heading, fontSize: fontSize.lg, color: p.colors.text, ...caps }}>
             {p.words.lobbies} · {p.words.community}
           </RNText>
           <RNText style={{ fontFamily: p.fonts.body, fontSize: fontSize.sm, lineHeight: 20, color: p.colors.text }}>
@@ -61,23 +46,15 @@ export function ThemePreview({ theme: p, size = 'sm' }: { theme: AppTheme; size?
         </View>
       ) : null}
       <View style={s.previewRow}>
-        <View style={[s.sampleBtn, lg && s.sampleBtnLg, { backgroundColor: p.colors.primary, borderRadius: p.radius.md }]}>
-          <RNText
-            style={{
-              fontFamily: p.fonts.heading,
-              fontSize: lg ? fontSize.md : fontSize.sm,
-              color: p.colors.onPrimary,
-              letterSpacing: p.shape.headingLetterSpacing,
-              textTransform: tt,
-            }}
-          >
+        <View style={[s.sampleBtn, lg && s.sampleBtnLg, { backgroundColor: p.colors.primary, borderRadius: button }, lean(-look.skew)]}>
+          {look.second !== p.colors.primary ? <GradientFill from={p.colors.primary} to={look.second} direction="horizontal" /> : null}
+          <RNText style={[{ fontFamily: p.fonts.heading, fontSize: lg ? fontSize.md : fontSize.sm, color: p.colors.onPrimary, ...caps }, lean(look.skew)]}>
             {p.words.squadUp}
           </RNText>
-          {p.shape.cut ? <Notch corner="topRight" color={p.colors.bg} size={Math.max(4, Math.round(p.shape.cut * (lg ? 0.8 : 0.6)))} /> : null}
         </View>
-        <View style={[s.dot, { backgroundColor: p.colors.accent, borderRadius: dotRadius }]} />
-        <View style={[s.dot, { backgroundColor: p.colors.info, borderRadius: dotRadius }]} />
-        <View style={[s.dot, { backgroundColor: p.colors.warning, borderRadius: dotRadius }]} />
+        {[p.colors.accent, p.colors.info, p.colors.warning].map((c) => (
+          <View key={c} style={[s.dot, { backgroundColor: c }]} />
+        ))}
       </View>
     </View>
   );
@@ -156,14 +133,13 @@ const useStyles = makeStyles((t) =>
       gap: spacing.md,
     },
     pressed: { backgroundColor: t.colors.surfaceRaised },
-    preview: { padding: spacing.md, gap: spacing.sm, overflow: 'hidden' },
-    previewLg: { padding: spacing.lg, gap: spacing.md },
-    panel: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, overflow: 'hidden' },
-    panelLg: { paddingHorizontal: spacing.xl, paddingVertical: spacing.lg },
+    preview: { padding: spacing.lg, gap: spacing.md, overflow: 'hidden' },
+    previewLg: { padding: spacing.xl, gap: spacing.lg },
+    previewTop: { flexDirection: 'row', alignItems: 'center' },
     previewRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     sampleBtn: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, overflow: 'hidden' },
     sampleBtnLg: { paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
-    dot: { width: 10, height: 10 },
+    dot: { width: 10, height: 10, borderRadius: 5 },
     info: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     more: {
       width: 36,
@@ -190,7 +166,7 @@ const useStyles = makeStyles((t) =>
   }),
 );
 
-/** The three built-in themes, stacked (onboarding and the "Built-in" section). Tapping one re-themes the app instantly. */
+/** The built-in themes, stacked (onboarding and the "Built-in" section). Tapping one re-themes the app instantly. */
 export function ThemePickerList({ themeId, onSelect }: { themeId: ThemeId; onSelect: (id: ThemeId) => void }) {
   return (
     <View style={{ gap: spacing.md }} accessibilityRole="radiogroup">

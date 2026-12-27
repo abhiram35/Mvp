@@ -163,7 +163,7 @@ export default function TeamScreen() {
         <View style={s.head}>
           <TeamTag team={team} size={72} highlight />
           <View style={{ flex: 1 }}>
-            <Text variant="heading" accessibilityRole="header">
+            <Text variant="heading" asTyped accessibilityRole="header">
               {team.name}
             </Text>
             <Text variant="label">{[byId(team.game_id)?.name, areaLabel(team.region)].filter(Boolean).join(' · ')}</Text>
@@ -221,10 +221,18 @@ export default function TeamScreen() {
         ) : null}
 
         <Card style={s.stats}>
-          <Stat value={stats ? String(stats.played) : '–'} label="Played" />
-          <Stat value={stats ? `${stats.wins}–${stats.losses}` : '–'} label="W–L" />
-          <Stat value={stats?.reliability != null ? `${stats.reliability}%` : '–'} label="Reliable" highlight={(stats?.reliability ?? 0) >= 90} />
-          <Stat value={stats ? String(stats.no_shows) : '–'} label="No-shows" />
+          <View style={s.stat}>
+            <Stat value={stats ? String(stats.played) : '–'} label="Played" />
+          </View>
+          <View style={s.stat}>
+            <Stat value={stats ? `${stats.wins}–${stats.losses}` : '–'} label="W–L" />
+          </View>
+          <View style={s.stat}>
+            <Stat value={stats?.reliability != null ? `${stats.reliability}%` : '–'} label="Reliable" highlight={(stats?.reliability ?? 0) >= 90} />
+          </View>
+          <View style={s.stat}>
+            <Stat value={stats ? String(stats.no_shows) : '–'} label="No-shows" />
+          </View>
         </Card>
         <Text variant="caption" style={{ marginTop: spacing.xs }}>
           {reliabilityLabel(stats?.reliability)} · no-shows and late cancels lower reliability.
@@ -471,7 +479,8 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
     content: { padding: spacing.lg, paddingBottom: spacing.xxl },
     head: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginBottom: spacing.lg },
-    stats: { flexDirection: 'row', justifyContent: 'space-between' },
+    stats: { flexDirection: 'row', gap: spacing.sm },
+    stat: { flex: 1 },
     section: { marginTop: spacing.xl },
     sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
     title: { fontFamily: t.fonts.heading, letterSpacing: 2, textTransform: 'uppercase', marginBottom: spacing.sm },

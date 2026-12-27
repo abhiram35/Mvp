@@ -17,6 +17,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, IconButton, Text } from '../../components/ui';
+import { passesOnDeviceCheck } from '../chat/e2ee/blocked';
+import { sendDmText } from '../chat/e2ee/send';
 import { useConversationList } from '../chat/useConversationList';
 import { useFriends } from '../friends/hooks';
 import { errorMessage } from '../../lib/supabase';
@@ -92,7 +94,21 @@ function SheetBody({ clip, onClose, toast }: { clip: Clip; onClose: () => void; 
     if (sending || selected.length === 0) return;
     setSending(true);
     try {
-      const results = await sendClipToPlayers(clip.id, selected, note);
+      const text = note.trim();
+      // The note travels as its own DM message, end-to-end encrypted where possible, so it's
+      // checked on the phone first (the server can't read encrypted text).
+      if (text && !(await passesOnDeviceCheck(text))) {
+        setNotice({ text: "This note has words that aren't allowed on Vinq.", tone: 'error' });
+        return;
+      }
+      const results = await sendClipToPlayers(clip.id, selected, '');
+      if (text && myId) {
+        await Promise.all(
+          results
+            .filter((r) => r.ok && r.conversation_id)
+            .map((r) => sendDmText(r.conversation_id as string, myId, r.recipient_id, text).catch(() => undefined)),
+        );
+      }
       const summary = shareSummary(results, nameOf);
       if (results.every((r) => r.ok)) {
         toast({ text: summary.text, tone: 'ok', icon: 'paper-plane' });

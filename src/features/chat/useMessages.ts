@@ -3,13 +3,22 @@ import { useLatestRef } from '../../lib/hooks';
 import { errorMessage, supabase } from '../../lib/supabase';
 import { compareNewestFirst, olderThanFilter, type RowKey } from '../../lib/paging';
 import type { Message, MessageWithSender } from '../../lib/types';
+import { ENC_BODY } from './e2ee/crypto';
 import { fetchProfiles, PROFILE_FIELDS, unknownProfile, type MemberProfile } from './useConversation';
 
 export const PAGE_SIZE = 50;
 export const MAX_MESSAGE_LENGTH = 2000;
 
-/** A message as shown in the UI. `pending` is true while an optimistic send is in flight. */
-export type ChatMessage = MessageWithSender & { pending?: boolean };
+/**
+ * A message as shown in the UI. `pending` is true while an optimistic send is in flight.
+ * `text` is the decrypted text of an encrypted message (set by the chat screen), `encState`
+ * says whether it could be opened on this phone.
+ */
+export type ChatMessage = MessageWithSender & {
+  pending?: boolean;
+  text?: string;
+  encState?: 'ok' | 'other_device' | 'tampered';
+};
 
 const SELECT_WITH_SENDER = `*, sender:profiles!sender_id(${PROFILE_FIELDS})`;
 
@@ -205,8 +214,12 @@ export function useMessages(conversationId: string | undefined, myId: string, me
               if (prev.some((m) => m.id === msg.id)) return prev;
               let next = prev;
               if (msg.sender_id === myId) {
-                // Our own message echoed back: drop the matching optimistic copy.
-                const idx = prev.findIndex((m) => m.pending && m.body === msg.body);
+                // Our own message echoed back: drop the matching optimistic copy
+                // (encrypted ones match on their nonce, since the body is a placeholder).
+                const nonce = msg.is_encrypted ? (msg.enc as { n?: string } | null)?.n : undefined;
+                const idx = prev.findIndex((m) =>
+                  m.pending && (nonce ? (m.enc as { n?: string } | null | undefined)?.n === nonce : !m.is_encrypted && m.body === msg.body),
+                );
                 if (idx !== -1) next = prev.filter((_, i) => i !== idx);
               }
               return sortNewestFirst([msg, ...next]);
@@ -221,18 +234,24 @@ export function useMessages(conversationId: string | undefined, myId: string, me
     };
   }, [conversationId, myId, withSenders, scheduleMarkRead]);
 
-  /** Optimistically sends a message. Throws (after rolling back) if the insert fails. */
+  /**
+   * Optimistically sends a message. Throws (after rolling back) if the insert fails.
+   * `encrypt` (DMs with E2EE on) turns the text into an envelope; the server then only gets the
+   * placeholder body and the ciphertext.
+   */
   const send = useCallback(
-    async (text: string): Promise<void> => {
+    async (text: string, encrypt?: ((plain: string) => unknown) | null): Promise<void> => {
       const body = text.trim();
       if (!conversationId || !body) return;
       if (body.length > MAX_MESSAGE_LENGTH) throw new Error(`Messages can be at most ${MAX_MESSAGE_LENGTH} characters.`);
+      const enc = encrypt ? encrypt(body) : null;
       const tempId = `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const optimistic: ChatMessage = {
         id: tempId,
         conversation_id: conversationId,
         sender_id: myId,
-        body,
+        body: enc ? ENC_BODY : body,
+        ...(enc ? { is_encrypted: true, enc, text: body, encState: 'ok' as const } : {}),
         created_at: new Date().toISOString(),
         sender: lookupProfile(myId) ?? unknownProfile(myId),
         pending: true,
@@ -241,7 +260,11 @@ export function useMessages(conversationId: string | undefined, myId: string, me
 
       const { data, error: err } = await supabase
         .from('messages')
-        .insert({ conversation_id: conversationId, sender_id: myId, body })
+        .insert(
+          enc
+            ? { conversation_id: conversationId, sender_id: myId, body: ENC_BODY, is_encrypted: true, enc }
+            : { conversation_id: conversationId, sender_id: myId, body },
+        )
         .select('*')
         .single();
 

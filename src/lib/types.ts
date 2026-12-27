@@ -199,6 +199,9 @@ export interface Message {
   body: string; // 1–2000 chars
   /** 0039: a clip shared in chat (set only by share_clip). null when it was deleted. */
   clip_id?: UUID | null;
+  /** 0043: end-to-end encrypted (DMs). body is then a fixed placeholder and `enc` holds the box. */
+  is_encrypted?: boolean;
+  enc?: unknown;
   created_at: ISODate;
 }
 
@@ -217,6 +220,8 @@ export interface Report {
   target_id: UUID;
   reason: ReportReason;
   details: string | null; // max 1000 chars
+  /** 0043: added by the reporter's phone (e.g. encrypted messages, decrypted there). */
+  evidence?: string | null;
   status: 'open' | 'reviewed' | 'actioned';
   created_at: ISODate;
 }

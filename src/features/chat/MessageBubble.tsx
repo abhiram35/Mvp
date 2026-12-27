@@ -22,17 +22,29 @@ export const MessageBubble = memo(function MessageBubble({
   mine,
   layout,
   onLongPress,
+  receipt,
 }: {
   message: ChatMessage;
   mine: boolean;
   layout: BubbleLayout;
   onLongPress?: (message: ChatMessage) => void;
+  /** "Seen" / "Sent" / "Seen by Kira" under my newest message. */
+  receipt?: string | null;
 }) {
   const t = useTheme();
   const s = useStyles();
   const time = formatMessageTime(message.created_at);
   const senderName = usePlayerName()(message.sender);
-  const body = useFilteredText()(message.body);
+  const filter = useFilteredText();
+  // Encrypted messages: the decrypted text, or why this phone can't open it.
+  const locked = message.is_encrypted && message.encState !== 'ok';
+  const body = message.is_encrypted
+    ? message.encState === 'ok'
+      ? filter(message.text ?? '')
+      : message.encState === 'other_device'
+        ? '🔒 This message was encrypted for another phone and can’t be read here.'
+        : '🔒 This message couldn’t be verified.'
+    : filter(message.body);
   return (
     <View>
       {layout.showDay ? (
@@ -65,14 +77,14 @@ export const MessageBubble = memo(function MessageBubble({
             message.pending && { opacity: 0.6 },
           ]}
         >
-          <Text style={mine ? s.bodyMine : s.bodyTheirs} selectable={false}>
+          <Text style={[mine ? s.bodyMine : s.bodyTheirs, locked && s.locked]} selectable={false}>
             {body}
           </Text>
         </Pressable>
         )}
         {layout.showTime ? (
           <Text variant="caption" style={[s.time, mine && { textAlign: 'right' }]}>
-            {message.pending ? 'Sending…' : time}
+            {message.pending ? 'Sending…' : receipt ? `${time} · ${receipt}` : time}
           </Text>
         ) : null}
       </View>
@@ -113,6 +125,7 @@ const useStyles = makeStyles((t) => {
     bodyMine: { fontFamily: t.fonts.body, fontSize: fontSize.md, lineHeight: 22, color: t.colors.onPrimary },
     bodyTheirs: { fontFamily: t.fonts.body, fontSize: fontSize.md, lineHeight: 22, color: t.colors.text },
     time: { marginTop: 2, marginHorizontal: spacing.xs },
+    locked: { fontStyle: 'italic', opacity: 0.8 },
     clip: { marginBottom: 2 },
   });
 });

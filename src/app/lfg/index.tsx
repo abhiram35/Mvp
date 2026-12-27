@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { AngledEdge, Button, Card, displayLineHeight, EmptyState, ErrorState, Kicker, LoadingState, PanelFrame, Screen, ScreenHeader, Text } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
+import { useSpace } from '../../features/space/SpaceProvider';
 import { useLfgPosts, useNewLfgPostsCount } from '../../features/lfg/api';
 import { hostCta, REGIONS, regionLabel } from '../../features/lfg/format';
 import { GameChipScroller, HorizontalChips } from '../../features/lfg/HorizontalChips';
@@ -30,7 +31,13 @@ export default function LfgBoardScreen() {
   const { blockedIds } = useBlockedIds();
   const now = useNow();
 
-  const [gameId, setGameId] = useState<string | null>(null);
+  // Opens on the game from the link (Home's HUD), else the Game Space you're in.
+  const params = useLocalSearchParams<{ game?: string }>();
+  const space = useSpace();
+  // Follows the space until you pick a game filter here yourself.
+  const [picked, setPicked] = useState<{ id: string | null } | null>(null);
+  const gameId = picked ? picked.id : (params.game ?? space.gameId);
+  const setGameId = useCallback((id: string | null) => setPicked({ id }), []);
   const [region, setRegion] = useState<Region | null>(null);
   const [language, setLanguage] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);

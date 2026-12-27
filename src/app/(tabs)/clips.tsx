@@ -34,6 +34,8 @@ import { useClipActions } from '../../features/clips/useClipActions';
 import { useUnreadChats } from '../../features/chat/useUnreadChats';
 import { useReducedMotion } from '../../features/duo/motion';
 import { useGames } from '../../features/games/useGames';
+import { shortGameName } from '../../features/space/logic';
+import { useSpace } from '../../features/space/SpaceProvider';
 import { useT } from '../../lib/i18n';
 import { useNow } from '../../lib/hooks';
 import { useUserId } from '../../providers/AuthProvider';
@@ -55,7 +57,13 @@ export default function ClipsScreen() {
 
   // One feed: "For you" already includes friends' and tournament clips (the Squad / Cups tabs were removed).
   const feed: ClipFeed = DEFAULT_FEED;
-  const { clips, loading, refreshing, loadingMore, hasMore, error, moreError, refresh, retry, loadMore } = useClipFeed(feed);
+  // Game Spaces: clips of the game you're in; the title switches to all games (until you change space).
+  const space = useSpace();
+  const [allFor, setAllFor] = useState<string | null>(null);
+  const showAll = !!space.gameId && allFor === space.gameId;
+  const clipGameId = showAll ? null : space.gameId;
+  const { clips, loading, refreshing, loadingMore, hasMore, error, moreError, refresh, retry, loadMore } = useClipFeed(feed, clipGameId);
+  const toggleScope = useCallback(() => setAllFor((cur) => (cur === space.gameId ? null : space.gameId)), [space.gameId]);
   const [pageHeight, setPageHeight] = useState(0);
   const [active, setActive] = useState(0);
   // Uploaded clips play only while this tab is on screen.
@@ -148,14 +156,25 @@ export default function ClipsScreen() {
       >
         {/* New player with nothing to watch: the guided first actions, dismissible. */}
         <StartHereCard state={startHere} onDismiss={dismissStartHere} />
-        <FeedMessage
-          icon="film-outline"
-          title={empty.title}
-          message={feed === 'for_you' ? emptyCta.line : empty.message}
-          actionLabel={emptyCta.cta}
-          actionIcon="add"
-          onAction={post}
-        />
+        {clipGameId && space.game ? (
+          <FeedMessage
+            icon="film-outline"
+            title={`No ${shortGameName(space.game)} clips yet`}
+            message="Be the first to post one, or watch clips from every game."
+            actionLabel="Watch all games"
+            actionIcon="refresh"
+            onAction={toggleScope}
+          />
+        ) : (
+          <FeedMessage
+            icon="film-outline"
+            title={empty.title}
+            message={feed === 'for_you' ? emptyCta.line : empty.message}
+            actionLabel={emptyCta.cta}
+            actionIcon="add"
+            onAction={post}
+          />
+        )}
       </ScrollView>
     );
   } else if (pageHeight > 0) {
@@ -163,7 +182,7 @@ export default function ClipsScreen() {
       <>
         <FlatList
           ref={list}
-          key={feed}
+          key={`${feed}-${clipGameId ?? 'all'}`}
           data={clips}
           keyExtractor={(c) => c.id}
           renderItem={renderItem}
@@ -218,7 +237,11 @@ export default function ClipsScreen() {
           <View style={s.side}>
             <TopIconButton icon="add" label={T('clips.post')} onPress={post} />
           </View>
-          <FeedTitle />
+          <FeedTitle
+            label={clipGameId && space.game ? `${shortGameName(space.game)} clips` : undefined}
+            onPress={space.gameId ? toggleScope : undefined}
+            hint={showAll ? 'Shows only clips from your game space' : 'Shows clips from every game'}
+          />
           <View style={[s.side, s.sideRight]}>
             <TopIconButton icon="search" label={T('clips.search')} onPress={search} />
             <TopIconButton icon="paper-plane-outline" label="Messages" badge={unreadChats} onPress={() => router.push('/chats')} />

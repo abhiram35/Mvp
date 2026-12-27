@@ -45,18 +45,26 @@ export function TopIconButton({
 }
 
 /** The feed's title in the top bar ("Clips"): one feed, no switch. */
-export function FeedTitle() {
+/** "Clips", or "CS2 clips" in a Game Space; tapping it switches between the game and all games. */
+export function FeedTitle({ label, onPress, hint }: { label?: string; onPress?: () => void; hint?: string } = {}) {
   const t = useTheme();
   const T = useT();
-  return (
+  const text = (
     <RNText
       accessibilityRole="header"
       numberOfLines={1}
       maxFontSizeMultiplier={1.25}
       style={[styles.feedTitle, { fontFamily: t.fonts.heading }]}
     >
-      {T('tab.clips')}
+      {label ?? T('tab.clips')}
+      {onPress ? ' ▾' : ''}
     </RNText>
+  );
+  if (!onPress) return text;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityHint={hint} hitSlop={8} style={{ flexShrink: 1 }}>
+      {text}
+    </Pressable>
   );
 }
 

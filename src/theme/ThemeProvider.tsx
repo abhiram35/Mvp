@@ -7,6 +7,7 @@ import type { CustomTheme } from '../lib/types';
 import { designTokens, type DesignTokens } from './design';
 import { customThemeId, specToAppTheme, validateSpec } from './custom';
 import { DEFAULT_THEME, THEMES, THEME_FONTS, isBuiltInThemeId, isCustomThemeId, type AppTheme, type ThemeId } from './themes';
+import { tintedTheme } from './tint';
 
 const STORAGE_KEY = 'gg.theme';
 /** Show the app with system fonts if the theme fonts haven't loaded by then. */
@@ -193,6 +194,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // player never sees a flash of the default light theme.
   if (!choiceLoaded) return null;
 
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/**
+ * Game colours: everything below uses the active theme with `accent` as its main colour (null =
+ * the theme as it is). The theme picker still shows and saves the untinted theme.
+ */
+export function TintProvider({ accent, children }: { accent: string | null; children: ReactNode }) {
+  const base = useThemeState();
+  const theme = tintedTheme(base.theme, accent);
+  const value = useMemo(() => (theme === base.theme ? base : { ...base, theme }), [base, theme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

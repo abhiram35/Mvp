@@ -23,6 +23,9 @@ export function ProfileCover({ game, top = 0 }: { game: Game | undefined; top?: 
           source={url}
           style={[StyleSheet.absoluteFill, { opacity: t.dark ? 0.55 : 0.4 }]}
           contentFit="cover"
+          // Key art often carries the game's logo: blurred, it's a mood of colour and never
+          // collides with the name and avatar on top.
+          blurRadius={18}
           transition={250}
           cachePolicy="memory-disk"
           onError={game?.logo_url ? undefined : steam.onError}

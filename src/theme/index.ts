@@ -4,7 +4,8 @@
 // ACTIVE theme — read them with useTheme() or makeStyles(). Spacing and font
 // sizes are shared by every theme and can be imported directly.
 
-export { ThemeProvider, makeStyles, makeThemedStyles, useCustomThemes, useTheme, useThemeSwitcher } from './ThemeProvider';
+export { ThemeProvider, TintProvider, makeStyles, makeThemedStyles, useCustomThemes, useTheme, useThemeSwitcher } from './ThemeProvider';
+export { tintTheme, tintedTheme } from './tint';
 export {
   THEMES,
   THEME_ORDER,

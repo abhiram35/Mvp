@@ -9,7 +9,8 @@ import { safeOpenUrl } from '../../lib/links';
 import type { SteamAccount } from '../../lib/types';
 import { errorMessage } from '../../lib/supabase';
 import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
-import { steamHeaderUrl } from '../games/art';
+import { GameArtTile } from '../games/GameLogo';
+import { useSteamArt } from '../games/steamArt';
 import { useGames } from '../games/useGames';
 import {
   addProfileGames,
@@ -35,26 +36,25 @@ export function safeSteamProfileUrl(url: string | null | undefined): string | nu
   return typeof url === 'string' && url.startsWith(STEAM_PROFILE_PREFIX) ? url : null;
 }
 
-/** Steam header art with a fallback when it fails to load (same pattern as GameLogo). */
-function SteamArt({ appid }: { appid: number }) {
-  const t = useTheme();
+/** Steam header art (looked up when the usual address has none), else the game's art tile. */
+function SteamArt({ appid, name }: { appid: number; name: string }) {
   const s = useStyles();
-  const [failed, setFailed] = useState(false);
-  if (failed) {
+  const art = useSteamArt(appid);
+  if (!art.url) {
     return (
-      <View style={[s.art, s.artFallback]}>
-        <Ionicons name="logo-steam" size={16} color={t.colors.textMuted} />
+      <View style={s.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <GameArtTile id={undefined} name={name} height={30} width={64} />
       </View>
     );
   }
   return (
     <Image
-      source={steamHeaderUrl(appid)}
+      source={art.url}
       style={s.art}
       contentFit="cover"
       cachePolicy="memory-disk"
-      recyclingKey={String(appid)}
-      onError={() => setFailed(true)}
+      recyclingKey={art.url}
+      onError={art.onError}
       accessible={false}
     />
   );
@@ -230,7 +230,7 @@ export function SteamCard({
           </Text>
           {shown.map((g) => (
             <View key={g.appid} style={s.gameRow} accessible accessibilityLabel={`${g.name}, ${formatHours(g.playtime_hours)} played`}>
-              <SteamArt appid={g.appid} />
+              <SteamArt appid={g.appid} name={g.name} />
               <Text style={{ flex: 1 }} numberOfLines={1}>{g.name}</Text>
               <Text variant="caption" muted>{formatHours(g.playtime_hours)}</Text>
             </View>
@@ -326,8 +326,7 @@ const useStyles = makeStyles((t) =>
       paddingVertical: spacing.xs,
       minHeight: 44,
     },
-    art: { width: 64, height: 30, borderRadius: Math.min(t.radius.sm, 6), backgroundColor: t.colors.surfaceRaised },
-    artFallback: { alignItems: 'center', justifyContent: 'center' },
+    art: { width: 64, height: 30, borderRadius: Math.min(t.radius.sm, 6), backgroundColor: t.colors.surfaceRaised, overflow: 'hidden' },
     actions: { flexDirection: 'row', gap: spacing.sm },
     // Counter-Strike stats: one tone above the card, 2 × 2 tiles (fits long numbers in every theme font).
     cs2: {

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Text } from '../../components/ui';
 import type { SocialProvider } from '../../lib/authLinks';
 import { openPrivacyPolicy, openTerms } from '../../lib/legalLinks';
-import { spacing, useTheme } from '../../theme';
+import { designTokens, spacing, useTheme } from '../../theme';
 import { enabledSocialProviders, isAppleSignInAvailable, signInWithApple, signInWithOAuthProvider } from './oauth';
 
 const LABELS: Record<Exclude<SocialProvider, 'apple'>, { title: string; icon: 'logo-discord' | 'logo-google' }> = {
@@ -87,9 +87,9 @@ export function SocialButtons({ onError, disabled }: { onError: (message: string
       {/* Social sign-up skips the sign-up form's checkboxes, so state the terms here (Play UGC policy). */}
       <Text variant="caption" style={styles.legal}>
         By continuing you agree to the{' '}
-        <Text variant="caption" style={{ color: t.colors.primary }} onPress={() => void openTerms()} accessibilityRole="link">Terms</Text>
+        <Text variant="caption" style={{ color: designTokens(t).primaryText }} onPress={() => void openTerms()} accessibilityRole="link">Terms</Text>
         {' '}and confirm you have read the{' '}
-        <Text variant="caption" style={{ color: t.colors.primary }} onPress={() => void openPrivacyPolicy()} accessibilityRole="link">Privacy Policy</Text>.
+        <Text variant="caption" style={{ color: designTokens(t).primaryText }} onPress={() => void openPrivacyPolicy()} accessibilityRole="link">Privacy Policy</Text>.
       </Text>
     </View>
   );

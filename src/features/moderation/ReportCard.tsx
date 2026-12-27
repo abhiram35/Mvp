@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, Text } from '../../components/ui';
 import { useT } from '../../lib/i18n';
 import { REPORT_REASON_LABELS, type ReportQueueItem } from '../../lib/types';
-import { makeStyles, spacing, useTheme } from '../../theme';
+import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
 import { timeAgo } from '../community/format';
 import { REPORT_TARGET_LABELS, sensitiveKind } from './api';
 
@@ -69,7 +69,7 @@ export function ReportCard({
             <Text variant="strong" numberOfLines={1}>{targetName}</Text>
             <Text variant="caption" numberOfLines={1}>@{target.username}</Text>
           </View>
-          <Text variant="label" style={{ color: t.colors.primary }}>Profile</Text>
+          <Text variant="label" style={{ color: designTokens(t).primaryText }}>Profile</Text>
         </Pressable>
       ) : (
         <Text muted style={s.userRow}>Reported player not found (account deleted).</Text>

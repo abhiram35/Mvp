@@ -115,18 +115,22 @@ export function GameRail({ games, value, onChange }: { games: readonly Game[]; v
 }
 
 // ── Backdrop ────────────────────────────────────────────────────────────────
-/** The space's art behind the top of Home: blurred, faded into the background. All games: the theme's own glow. */
+/**
+ * The space's art behind the top of Home: blurred, faded into the background. All games: the
+ * theme's own glow. Light themes take only the game's colour: dark art under a light page looks
+ * like dirt.
+ */
 export function SpaceBackdrop({ game, height }: { game: Game | undefined; height: number }) {
   const t = useTheme();
-  const steam = useSteamArt(game?.logo_url ? null : game?.steam_appid);
-  const url = game ? (game.logo_url ?? steam.url) : null;
+  const steam = useSteamArt(!t.dark || game?.logo_url ? null : game?.steam_appid);
+  const url = game && t.dark ? (game.logo_url ?? steam.url) : null;
   const tint = game ? (gameAccent(game.id) ?? tilePalette(game.id).from) : t.colors.primary;
   return (
     <View style={[s.backdrop, { height }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {url ? (
         <Image
           source={url}
-          style={[StyleSheet.absoluteFill, { opacity: t.dark ? 0.8 : 0.5 }]}
+          style={[StyleSheet.absoluteFill, { opacity: 0.8 }]}
           contentFit="cover"
           blurRadius={14}
           transition={300}
@@ -136,7 +140,7 @@ export function SpaceBackdrop({ game, height }: { game: Game | undefined; height
         />
       ) : null}
       {/* The game's colour washes in from the top corner (also the whole look when there's no art). */}
-      <GradientFill from={tint} to={t.colors.bg} fromOpacity={t.dark ? 0.42 : 0.22} toOpacity={0} />
+      <GradientFill from={tint} to={t.colors.bg} fromOpacity={t.dark ? 0.42 : 0.3} toOpacity={0} />
       <View style={s.fade}>
         <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={0} toOpacity={1} direction="vertical" />
       </View>

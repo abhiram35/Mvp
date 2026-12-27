@@ -1,6 +1,7 @@
 // The soft cover behind the top of a profile: the player's main game art, faded into the
 // background so the header text stays readable on every theme. Sits absolutely at the top of
-// a padded Screen's scroll content (full-bleed through the gutter).
+// a padded Screen's scroll content (full-bleed through the gutter). Light themes take only the
+// game's colour as a soft wash: dark art under a light page looks like dirt.
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import { GradientFill } from '../../components/ui';
@@ -14,15 +15,15 @@ export const COVER_HEIGHT = 230;
 
 export function ProfileCover({ game, top = 0 }: { game: Game | undefined; top?: number }) {
   const t = useTheme();
-  const steam = useSteamArt(game?.logo_url ? null : game?.steam_appid);
-  const url = game?.logo_url ?? steam.url;
+  const steam = useSteamArt(!t.dark || game?.logo_url ? null : game?.steam_appid);
+  const url = t.dark ? (game?.logo_url ?? steam.url) : null;
   const palette = tilePalette(game?.id ?? 'vinq');
   return (
     <View style={[s.wrap, { top, height: COVER_HEIGHT }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {url ? (
         <Image
           source={url}
-          style={[StyleSheet.absoluteFill, { opacity: t.dark ? 0.9 : 0.4 }]}
+          style={[StyleSheet.absoluteFill, { opacity: 0.9 }]}
           contentFit="cover"
           // Key art often carries the game's logo: blurred, it's a mood of colour and never
           // collides with the name and avatar on top.
@@ -32,15 +33,17 @@ export function ProfileCover({ game, top = 0 }: { game: Game | undefined; top?: 
           onError={game?.logo_url ? undefined : steam.onError}
           accessible={false}
         />
-      ) : (
-        <GradientFill from={palette.from} to={t.colors.bg} fromOpacity={t.dark ? 0.55 : 0.35} toOpacity={0} />
-      )}
+      ) : t.dark ? (
+        <GradientFill from={palette.from} to={t.colors.bg} fromOpacity={0.55} toOpacity={0} />
+      ) : null}
       {/* The game's colour washes over the art, so the card has the game's mood. */}
-      <GradientFill from={gameAccent(game?.id) ?? t.colors.primary} to={t.look.second} fromOpacity={t.dark ? 0.5 : 0.18} toOpacity={0.12} />
+      <GradientFill from={gameAccent(game?.id) ?? t.colors.primary} to={t.look.second} fromOpacity={t.dark ? 0.5 : 0.34} toOpacity={t.dark ? 0.12 : 0.2} />
       {/* Fade: a little at the top (under the title), fully into the background at the bottom. */}
-      <View style={s.fadeTop}>
-        <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={t.dark ? 0.45 : 0.75} toOpacity={0} direction="vertical" />
-      </View>
+      {t.dark ? (
+        <View style={s.fadeTop}>
+          <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={0.45} toOpacity={0} direction="vertical" />
+        </View>
+      ) : null}
       <View style={s.fadeBottom}>
         <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={0} toOpacity={1} direction="vertical" />
       </View>

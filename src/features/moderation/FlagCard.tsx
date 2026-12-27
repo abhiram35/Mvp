@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Text } from '../../components/ui';
 import type { ContentFlag, ContentFlagAction } from '../../lib/types';
-import { makeStyles, spacing, useTheme } from '../../theme';
+import { designTokens, makeStyles, spacing, useTheme } from '../../theme';
 import { timeAgo } from '../community/format';
 
 /** Human label for a flag's source / category ("chat_message" → "Chat message"). */
@@ -47,7 +47,7 @@ export function FlagCard({
           <Text variant="strong" numberOfLines={1}>{flag.display_name}</Text>
           <Text variant="caption" numberOfLines={1}>@{flag.username}</Text>
         </View>
-        <Text variant="label" style={{ color: t.colors.primary }}>Profile</Text>
+        <Text variant="label" style={{ color: designTokens(t).primaryText }}>Profile</Text>
       </Pressable>
 
       <View style={s.counts}>

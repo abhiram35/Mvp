@@ -8,7 +8,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ui';
 import { isSafeExternalUrl, safeOpenUrl } from '../../lib/links';
-import { contrast, designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
+import { fillAndLabel, designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { gameAccent } from '../space/accents';
 
 /** Opens a news link (https only) in the in-app browser, or the system browser if that fails. */
@@ -31,8 +31,7 @@ export function readOnLabel(source: string | null | undefined): string {
 /** The Vinq News "avatar": the game's colour with a newspaper on it. */
 export function NewsMark({ gameId, size = 36 }: { gameId: string | null; size?: number }) {
   const t = useTheme();
-  const bg = gameAccent(gameId) ?? t.colors.primary;
-  const fg = contrast('#FFFFFF', bg) >= contrast('#0D0D0D', bg) ? '#FFFFFF' : '#0D0D0D';
+  const { primary: bg, onPrimary: fg } = fillAndLabel(t, gameAccent(gameId) ?? t.colors.primary);
   return (
     <View
       style={{

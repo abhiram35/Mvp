@@ -125,6 +125,17 @@ try:
         shot(f'{k}-play')
         go('profile')
         shot(f'{k}-me')
+        # The space of all games shows the theme's own colours.
+        go('')
+        if tap(r'^All games$', 5):
+            time.sleep(3)
+            shot(f'{k}-home-all')
+            go('play', 3)
+            shot(f'{k}-play-all')
+            film(f'{k}-play-all', 6)
+            go('')
+            tap(r'^VALORANT space$', 5)
+            time.sleep(2)
         if i == 0:
             for route in ('community/n1', 'lfg', 'scrims', 'settings', 'settings/theme', 'friends', 'chats', 'user/f1', 'notifications', 'community/new',
                           'teams/tm', 'tournaments/t1', 'clips', 'welcome'):

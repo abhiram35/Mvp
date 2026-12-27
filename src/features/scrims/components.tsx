@@ -3,10 +3,16 @@ import { memo } from 'react';
 import { StyleSheet, Text as RNText, View } from 'react-native';
 import { Button, Card, Text } from '../../components/ui';
 import { t as translate, useLanguage, useT } from '../../lib/i18n';
-import { ensureContrast, fontSize, makeStyles, spacing, useTheme } from '../../theme';
+import { designTokens, ensureContrast, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { areaLabel, displayStatus, FORMAT_LABELS, formatScrimTime, isStreamingNow, startsIn, STATUS_LABELS, streamPlatform, type DisplayStatus } from './logic';
 import { serverLabel } from './servers';
 import type { Scrim, Team } from './types';
+
+/** Tag letters fit their badge: 2 to 5 letters, in wide and narrow display fonts. */
+function tagSize(size: number, letters: number, font: string): number {
+  const k = letters <= 2 ? 0.38 : letters === 3 ? 0.31 : letters === 4 ? 0.245 : 0.2;
+  return size * (/Anton|Condensed/.test(font) ? Math.min(0.38, k * 1.3) : k);
+}
 
 /** Square team tag, e.g. [VNQ]. */
 export function TeamTag({ team, size = 44, highlight }: { team: Pick<Team, 'tag'> | null; size?: number; highlight?: boolean }) {
@@ -28,7 +34,7 @@ export function TeamTag({ team, size = 44, highlight }: { team: Pick<Team, 'tag'
       <RNText
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={{ fontFamily: t.fonts.display, fontSize: size * (tag.length > 3 ? 0.3 : 0.38), color: highlight ? t.colors.onPrimary : t.colors.onPanel, paddingHorizontal: 3 }}
+        style={{ fontFamily: t.fonts.display, fontSize: tagSize(size, tag.length, t.fonts.display), color: highlight ? t.colors.onPrimary : t.colors.onPanel, paddingHorizontal: 2 }}
       >
         {tag}
       </RNText>
@@ -142,7 +148,7 @@ export const ScrimCard = memo(function ScrimCard({
       {scrim.challenged_team_id && scrim.status === 'open' ? (
         <View style={s.challengeRow}>
           <Ionicons name="flash" size={14} color={t.colors.primary} accessibilityElementsHidden />
-          <Text variant="caption" style={{ color: t.colors.primary, fontFamily: t.fonts.bodyBold }}>
+          <Text variant="caption" style={{ color: designTokens(t).primaryText, fontFamily: t.fonts.bodyBold }}>
             {challengedTeam ? 'Challenged you · tap to answer' : 'Direct challenge'}
           </Text>
         </View>

@@ -169,7 +169,7 @@ export default function NewClipScreen() {
             </View>
           ) : (
             <Text muted style={{ marginBottom: spacing.md }}>
-              {`Pick a clip up to ${MAX_CLIP_SECONDS} seconds from your gallery. Vinq shrinks it on your phone before uploading (720p, location data removed) and it plays right here.`}
+              {`Pick a clip up to ${MAX_CLIP_SECONDS} seconds from your gallery. Vertical videos look best, like Reels and Shorts. Vinq keeps up to 1080p, shrinks big files on your phone and removes location data.`}
             </Text>
           )}
           <Button

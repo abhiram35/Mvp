@@ -319,3 +319,12 @@ export function clipGame<G extends { id: string; name: string; emoji: string }>(
   if (!label) return undefined;
   return { ...(g ?? ({ id: OTHER_GAME_ID, emoji: '🎮' } as G)), name: label };
 }
+
+/**
+ * How an uploaded video fills the full-screen feed (Reels / Shorts style): vertical and square
+ * videos fill the screen; landscape ones are shown whole with bars, so nothing is cut off.
+ */
+export function uploadFit(clip: { width?: number | null; height?: number | null }): 'cover' | 'contain' {
+  if (!clip.width || !clip.height) return 'cover';
+  return clip.width > clip.height * 1.1 ? 'contain' : 'cover';
+}

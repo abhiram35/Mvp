@@ -1,5 +1,5 @@
 import { searchGames } from '../../games/GameTagField';
-import { clipGame, OTHER_GAME_ID, validateGameLabel } from '../logic';
+import { clipGame, OTHER_GAME_ID, uploadFit, validateGameLabel } from '../logic';
 
 jest.mock('../../../lib/supabase', () => ({ supabase: {}, errorMessage: () => 'x' }));
 
@@ -49,5 +49,15 @@ describe('validateGameLabel', () => {
     expect(validateGameLabel('a')).not.toBeNull();
     expect(validateGameLabel('x'.repeat(41))).not.toBeNull();
     expect(validateGameLabel('  Hollow   Knight ')).toBeNull();
+  });
+});
+
+describe('uploadFit (Reels-style feed)', () => {
+
+  it('vertical and square fill the screen, landscape is shown whole', () => {
+    expect(uploadFit({ width: 1080, height: 1920 })).toBe('cover');
+    expect(uploadFit({ width: 1080, height: 1080 })).toBe('cover');
+    expect(uploadFit({ width: 1920, height: 1080 })).toBe('contain');
+    expect(uploadFit({})).toBe('cover');
   });
 });

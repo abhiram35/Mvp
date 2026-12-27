@@ -9,7 +9,7 @@ import { useFilteredText } from '../../lib/safety';
 import type { Game } from '../../lib/types';
 import { useTheme } from '../../theme';
 import { ClipVideo } from './ClipVideo';
-import { artGradient, PLATFORM_LABELS, thumbnailFor, watchLabel } from './logic';
+import { artGradient, PLATFORM_LABELS, thumbnailFor, uploadFit, watchLabel } from './logic';
 import type { Clip } from './types';
 import { clipFileUrl } from './upload';
 
@@ -35,7 +35,7 @@ export function useMediaPalette() {
   }, [t]);
 }
 
-type MediaClip = Pick<Clip, 'platform' | 'video_id' | 'title' | 'game_id'> & Partial<Pick<Clip, 'video_path' | 'thumb_path'>>;
+type MediaClip = Pick<Clip, 'platform' | 'video_id' | 'title' | 'game_id'> & Partial<Pick<Clip, 'video_path' | 'thumb_path' | 'width' | 'height'>>;
 
 export const ClipMedia = memo(function ClipMedia({
   clip,
@@ -113,7 +113,7 @@ export const ClipMedia = memo(function ClipMedia({
 
       {uploaded && clip.video_path ? (
         <>
-          <ClipVideo uri={clipFileUrl(clip.video_path)} playing={playing} />
+          <ClipVideo uri={clipFileUrl(clip.video_path)} playing={playing} fit={uploadFit(clip)} />
           {onTogglePause ? (
             <Pressable
               style={StyleSheet.absoluteFill}

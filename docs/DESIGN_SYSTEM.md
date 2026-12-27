@@ -57,6 +57,10 @@ the next big redesign, change `LOOK` there.
    Tabs and stacked screens use `freezeOnBlur`, so hidden screens don't re-render. Long lists set
    `initialNumToRender` / `windowSize` and `removeClippedSubviews` on Android.
 7. **Targets and motion.** Interactive targets are at least 44pt. Motion respects Reduce Motion.
+   **Small phones and large text:** a screen must hold at 360 wide with the phone's text at 1.3×. Words
+   never break in the middle: titles of one word and short button labels shrink on one line
+   (`adjustsFontSizeToFit`), labels in fixed tiles stop growing (`maxFontSizeMultiplier`), and tabs
+   that hug their labels scroll sideways.
 8. **Hindi.** Never fix a tight `lineHeight` or `letterSpacing` on text that can be Hindi: `Text`,
    `Button`, `SegmentedControl`, `ScreenHeader`, `SectionHeader` and the tab labels already apply
    `scriptTextStyle(lang, size)` from `src/lib/i18n`. For raw `RNText`, spread it last.

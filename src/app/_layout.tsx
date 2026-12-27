@@ -118,6 +118,7 @@ function RootNavigator() {
         <Stack.Screen name="lfg/[id]" options={{ title: 'Lobby' }} />
         {/* Auth & Profile agent */}
         <Stack.Screen name="user/[id]" options={{ title: 'Player' }} />
+        <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
         <Stack.Screen name="settings/edit-profile" options={{ title: 'Edit profile' }} />
         <Stack.Screen name="settings/blocked" options={{ title: 'Blocked players' }} />
         <Stack.Screen name="settings/safety" options={{ title: T('safety.title') }} />
@@ -129,7 +130,7 @@ function RootNavigator() {
         <Stack.Screen name="friends" options={{ title: 'Friends' }} />
         <Stack.Screen name="feedback" options={{ title: 'Send feedback', presentation: 'modal' }} />
         {/* Engagement agent */}
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Activity' }} />
         {/* Safety agent: moderators only (screen checks get_my_status) */}
         <Stack.Screen name="moderation" options={{ title: 'Moderation' }} />
         {/* Community agent */}

@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
 import { Button, EmptyState, ErrorState, IconButton, LoadingState, Screen, ScreenHeader, Text } from '../../components/ui';
+import { ActivityButton } from '../../features/activity/ActivityButton';
 import { useLatestRef, useNow } from '../../lib/hooks';
 import { openDiscord } from '../../lib/links';
 import { useUnreadChats } from '../../features/chat/useUnreadChats';
@@ -251,6 +252,7 @@ export default function CommunityScreen() {
                 onPress={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
                 accessibilityLabel={searchOpen ? 'Close search' : 'Search posts'}
               />
+              <ActivityButton />
               <IconButton
                 icon="paper-plane-outline"
                 badge={unreadChats}

@@ -59,7 +59,7 @@ export const PREF_GROUPS: readonly PrefGroup[] = [
     title: 'Scrims & tournaments',
     hint: 'Teams, matches and cups',
     types: [
-      { type: 'team_invite', label: 'Team invites' },
+      { type: 'team_invite', label: 'Team invites and applications' },
       { type: 'scrim_request', label: 'Scrim requests' },
       { type: 'scrim_update', label: 'Scrim updates' },
       { type: 'tournament_update', label: 'Tournament updates' },

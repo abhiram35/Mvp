@@ -10,8 +10,9 @@ import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { fetchFeaturedScrims, fetchIncomingChallenges, fetchMyInvites, fetchMyScrims, fetchMyTeams, fetchOpenScrims, requestScrim, useLoader } from '../../features/scrims/api';
 import { ScrimCard, teamLabel } from '../../features/scrims/components';
 import { LadderTab } from '../../features/scrims/LadderTab';
+import { RecruitTab } from '../../features/scrims/RecruitTab';
+import { alertScrimError } from '../../features/scrims/scrimErrors';
 import { boardCounts, boardCountsLabel, challengerTeams, isScrimGame } from '../../features/scrims/logic';
-import { errorMessage } from '../../lib/supabase';
 import type { Scrim } from '../../features/scrims/types';
 import { TournamentsTab } from '../../features/tournaments/TournamentsTab';
 import { useNow } from '../../lib/hooks';
@@ -19,17 +20,20 @@ import { useUserId } from '../../providers/AuthProvider';
 import { makeStyles, spacing, useTheme } from '../../theme';
 
 type Row = { kind: 'header'; title: string; key: string; index?: number } | { kind: 'scrim'; scrim: Scrim; mine: boolean; key: string };
-type Section = 'practice' | 'ladder' | 'tournaments';
+type Section = 'practice' | 'recruit' | 'ladder' | 'tournaments';
 
 const SECTIONS = [
   { value: 'practice' as const, label: 'Practice' },
+  { value: 'recruit' as const, label: 'Recruit' },
   { value: 'ladder' as const, label: 'Ladder' },
   { value: 'tournaments' as const, label: 'Tournaments' },
 ];
+const SECTION_TABS: readonly string[] = SECTIONS.map((x) => x.value);
 
-/** Practice | Ladder | Tournaments switch at the top of the Scrims section. */
+/** Practice | Recruit | Ladder | Tournaments switch at the top of the Scrims section. */
 function SectionSwitch({ value, onChange }: { value: Section; onChange: (v: Section) => void }) {
-  return <SegmentedControl value={value} options={SECTIONS} onChange={onChange} accessibilityLabel="Scrims view" style={{ marginBottom: spacing.lg }} />;
+  // `fit`: four labels hug their text so "Tournaments" never truncates on 360pt phones.
+  return <SegmentedControl value={value} options={SECTIONS} onChange={onChange} fit accessibilityLabel="Scrims view" style={{ marginBottom: spacing.lg }} />;
 }
 
 export default function ScrimBoardScreen() {
@@ -41,7 +45,7 @@ export default function ScrimBoardScreen() {
   const scrimGames = useMemo(() => games.filter(isScrimGame), [games]);
   const [gameId, setGameId] = useState<string | null>(null);
   const params = useLocalSearchParams<{ tab?: string }>();
-  const [section, setSection] = useState<Section>(params.tab === 'tournaments' ? 'tournaments' : params.tab === 'ladder' ? 'ladder' : 'practice');
+  const [section, setSection] = useState<Section>(SECTION_TABS.includes(params.tab ?? '') ? (params.tab as Section) : 'practice');
   const [challenging, setChallenging] = useState<string | null>(null);
 
   const mine = useLoader(
@@ -150,7 +154,7 @@ export default function ScrimBoardScreen() {
           requestScrim(scrim.id, mineTeam.id, null)
             .then(
               () => router.push({ pathname: '/scrims/[id]', params: { id: scrim.id } }),
-              (e: unknown) => Alert.alert("Couldn't send the challenge", errorMessage(e)),
+              (e: unknown) => alertScrimError("Couldn't send the challenge", e, mineTeam.id),
             )
             .finally(() => setChallenging(null));
         },
@@ -205,12 +209,36 @@ export default function ScrimBoardScreen() {
           <Ionicons name="shield-half-outline" size={20} color={t.colors.primary} />
           <View style={{ flex: 1 }}>
             <Text variant="strong">You need a team to scrim</Text>
-            <Text variant="caption">Create one and invite 4+ friends, or ask a captain to invite you.</Text>
+            <Text variant="caption">{"Create one and invite 4+ friends, or find a team that's recruiting."}</Text>
           </View>
+          <Button title="Find a team" size="sm" variant="secondary" onPress={() => setSection('recruit')} />
         </Card>
       ) : null}
     </View>
   );
+
+  if (section === 'recruit') {
+    const recruitGame = gameId ?? scrimGames[0]?.id ?? null;
+    return (
+      <Screen padded={false} edges={[]}>
+        <Stack.Screen options={{ title: 'Scrims' }} />
+        <RecruitTab
+          gameId={recruitGame}
+          gameName={recruitGame ? byId(recruitGame)?.name ?? null : null}
+          myTeams={myTeams}
+          header={
+            <View>
+              <SectionSwitch value={section} onChange={setSection} />
+              <Text muted style={{ marginBottom: spacing.md }}>
+                Short of players? Post an opening. No team? Apply to one or list yourself. One team per game.
+              </Text>
+              <HorizontalChips options={scrimGames.map((g) => ({ value: g.id, label: g.name }))} value={recruitGame} onChange={(v) => v && setGameId(v)} />
+            </View>
+          }
+        />
+      </Screen>
+    );
+  }
 
   if (section === 'ladder') {
     const ladderGame = gameId ?? scrimGames[0]?.id ?? null;

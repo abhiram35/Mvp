@@ -167,6 +167,50 @@ on Mumbai or Singapore with manageable ping, for example.
 - Ping hints ("Lowest ping from India", "Playable from India", "High ping from India") are words,
   not numbers, because ping depends on the city and ISP.
 
+## Recruiting: openings, applications, "Looking for a team" (migration 0044_team_openings.sql)
+
+**One team per game** (unchanged rule, `team_members_profile_game_key`): while a player is on a
+team for a game, the app shows no Join, Apply or "List myself" for that game, only "You're on
+[TAG] for VALORANT. Leave it to apply to another team." A team in another game doesn't count.
+Scrims still need 5 players to post, request or accept (0014 / 0034); 0044 also stops challenges
+to a team with fewer than 5 (it could never accept).
+
+- `team_openings` – a captain's listing: role (`any`, `sub` or one of the game's roles,
+  `gg_game_roles`, mirrored in `src/features/scrims/recruit.ts`), spots (1–6), mic needed, a note
+  (200 characters). At most 3 open per team, never more spots than the roster has room for (7).
+  It ends when its spots fill, the roster reaches 7, the team changes game, the captain closes it,
+  or after 14 days. `post_team_opening`, `close_team_opening` (applicants are told),
+  `bump_team_opening` (back to the top, 14 more days, once a day; also revives an expired one).
+- `team_applications` – `apply_to_opening(opening, message)`: not on a team for that game, not
+  blocked by the captain, the team isn't full, at most 3 open applications per game, 20 a day.
+  Applying again to the same team returns the same application; a declined player can't re-apply
+  for the same listing. `respond_team_application(id, accept)` (captain): accept adds the player
+  (as a sub for a sub listing), counts the spot and ends a full listing (its other applicants are
+  told); decline tells the player gently. `withdraw_team_application(id)`.
+- `free_agents` – "Looking for a team": one post per player per game (1–3 roles, servers, mic,
+  note). `post_free_agent` creates or edits it and moves it back to the top; `close_free_agent`.
+  Captains reach players with the existing `invite_to_team`.
+- Lists (security definer): `list_team_openings(game, role, server, limit)` (blocks both ways
+  hidden, `spots_left` never above the room on the roster, `my_status` = my application to that
+  team), `list_free_agents(game, role, server, limit)` (blocks, paused accounts and players
+  already on a team hidden; **under-18s' posts only for their friends and other under-18s**;
+  `invited` = a team I captain has invited them), `list_team_applications(team)` (captain only).
+- Trigger `team_members_joined_recruiting`: joining a team by any path closes the player's post for
+  that game, cancels their other applications and invites for it; a team reaching 7 ends its
+  listings and tells their applicants. Trigger `teams_game_changed_recruiting` ends listings and
+  applications when a team changes game.
+- Notifications reuse the `team_invite` type ("Team invites and applications" in settings).
+- The app:
+  - Scrims → **Recruit** (per game): a card with where I stand (captain: roster + Post an opening;
+    on a team: leave it first; free: List myself or my post), then **Teams recruiting** (Apply) |
+    **Players looking** (Invite to my team), with a role filter.
+  - Team page: **Applications** (captain: Accept / Decline), **Openings** (captain: bump, close,
+    Post an opening; others: Apply), invites hide Join when you're on another team for the game,
+    and friends already on a team show "On a team" instead of Invite.
+  - My teams: **Your applications** with Withdraw.
+  - "Your team needs at least 5 players" errors offer **Post an opening**.
+- Tests: `supabase/tests/openings_test.sql` (108 checks), `src/features/scrims/__tests__/recruit.test.ts`.
+
 ## Not in Phase 1
 
 Brackets/tournaments (Phase 2), paid entry (Phase 3: needs registration with India's Online

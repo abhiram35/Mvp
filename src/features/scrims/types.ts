@@ -132,3 +132,97 @@ export interface TeamStats {
   late_cancels: number;
   reliability: number | null;
 }
+
+// ── Recruiting (0044_team_openings.sql) ─────────────────────────────────────
+export type OpeningStatus = 'open' | 'filled' | 'closed';
+export type ApplicationStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'cancelled';
+
+/** The few profile fields the recruiting lists carry. */
+export interface RecruitProfile {
+  id: string;
+  username: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+  region: Region | null;
+}
+
+/** table: team_openings (a captain's "we need players" listing) */
+export interface TeamOpening {
+  id: string;
+  team_id: string;
+  /** 'any', 'sub' or one of the game's roles (GAME_ROLES). */
+  role: string;
+  spots: number;
+  filled: number;
+  mic: boolean;
+  note: string | null;
+  status: OpeningStatus;
+  created_at: string;
+  bumped_at: string;
+  expires_at: string;
+}
+
+/** list_team_openings() row: a live listing with its team. */
+export interface BoardOpening extends Omit<TeamOpening, 'team_id' | 'status'> {
+  team: Pick<Team, 'id' | 'game_id' | 'name' | 'tag' | 'region' | 'servers' | 'captain_id'>;
+  /** Players on the roster now. */
+  members: number;
+  /** Never more than the room left on the roster. */
+  spots_left: number;
+  applicants: number;
+  /** My latest application to this team, if any. */
+  my_status: ApplicationStatus | null;
+}
+
+/** list_free_agents() row: a "Looking for a team" post. */
+export interface FreeAgent {
+  game_id: string;
+  roles: string[];
+  servers: string[];
+  mic: boolean;
+  note: string | null;
+  created_at: string;
+  bumped_at: string;
+  expires_at: string;
+  is_me: boolean;
+  /** A team I captain has invited them (pending). */
+  invited: boolean;
+  profile: RecruitProfile;
+}
+
+/** My own post, read directly (free_agents: own rows only). */
+export interface MyFreeAgentPost {
+  game_id: string;
+  roles: string[];
+  servers: string[];
+  mic: boolean;
+  note: string | null;
+  status: 'open' | 'closed';
+  bumped_at: string;
+  expires_at: string;
+}
+
+/** list_team_applications() row (captain only). */
+export interface TeamApplication {
+  id: string;
+  opening_id: string;
+  team_id: string;
+  profile_id: string;
+  message: string | null;
+  status: ApplicationStatus;
+  created_at: string;
+  role: string;
+  profile: RecruitProfile;
+}
+
+/** My applications, read directly with the team and the listing's role. */
+export interface MyApplication {
+  id: string;
+  team_id: string;
+  opening_id: string;
+  message: string | null;
+  status: ApplicationStatus;
+  created_at: string;
+  team: Pick<Team, 'id' | 'game_id' | 'name' | 'tag' | 'region'> | null;
+  opening: Pick<TeamOpening, 'role'> | null;
+}

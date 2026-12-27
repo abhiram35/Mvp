@@ -154,6 +154,9 @@ function RootNavigator() {
         <Stack.Screen name="community/new" options={{ title: 'New post', presentation: 'modal' }} />
         <Stack.Screen name="scrims/new" options={{ title: 'Post a scrim', presentation: 'modal' }} />
         <Stack.Screen name="teams/new" options={{ title: 'Create a team', presentation: 'modal' }} />
+        <Stack.Screen name="teams/recruit" options={{ title: 'Post an opening', presentation: 'modal' }} />
+        <Stack.Screen name="teams/apply" options={{ title: 'Apply' }} />
+        <Stack.Screen name="scrims/lft" options={{ title: 'Looking for a team', presentation: 'modal' }} />
         <Stack.Screen name="tournaments/new" options={{ title: 'Host a tournament', presentation: 'modal' }} />
         <Stack.Screen name="organisers/apply" options={{ title: 'Apply to host', presentation: 'modal' }} />
         {/* Completing a Steam link */}

@@ -9,6 +9,7 @@ import { useGames } from '../../features/games/useGames';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { DISCORD_LINK_MAX, validateDiscordInvite, withDiscordInvite } from '../../features/party/discord';
 import { challengeTeam, fetchMyTeams, fetchTeam, postScrim, setScrimServer, setScrimStreaming, useLoader } from '../../features/scrims/api';
+import { alertScrimError } from '../../features/scrims/scrimErrors';
 import { teamLabel } from '../../features/scrims/components';
 import {
   buildScheduledAt,
@@ -124,7 +125,7 @@ export default function PostScrimScreen() {
       }
       router.replace({ pathname: '/scrims/[id]', params: { id } });
     } catch (e) {
-      Alert.alert(target ? "Couldn't send the challenge" : "Couldn't post the scrim", errorMessage(e));
+      alertScrimError(target ? "Couldn't send the challenge" : "Couldn't post the scrim", e, team.id);
     } finally {
       setBusy(false);
     }

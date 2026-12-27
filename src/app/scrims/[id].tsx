@@ -1,4 +1,3 @@
-import { errorMessage } from '../../lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -39,6 +38,7 @@ import {
   watchScrim,
   withdrawScrimRequest,
 } from '../../features/scrims/api';
+import { alertScrimError } from '../../features/scrims/scrimErrors';
 import { LivePill, StatusPill, TeamTag, teamLabel } from '../../features/scrims/components';
 import {
   areaLabel,
@@ -79,13 +79,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function useAction(after: () => void) {
   const [busy, setBusy] = useState<string | null>(null);
   const run = useCallback(
-    async (key: string, fn: () => Promise<unknown>, failTitle = "Couldn't do that") => {
+    async (key: string, fn: () => Promise<unknown>, failTitle = "Couldn't do that", myTeamId?: string | null) => {
       setBusy(key);
       try {
         await fn();
         after();
       } catch (e) {
-        Alert.alert(failTitle, errorMessage(e));
+        // "Your team needs 5 players" offers Post an opening for that team.
+        alertScrimError(failTitle, e, myTeamId);
       } finally {
         setBusy(null);
       }
@@ -350,6 +351,7 @@ export default function ScrimRoomScreen() {
                           void markStartHere('scrimJoined');
                         },
                         "Couldn't accept",
+                        scrim.challenged_team_id,
                       )
                     }
                   />
@@ -460,6 +462,7 @@ export default function ScrimRoomScreen() {
                         void markStartHere('scrimJoined');
                       },
                       "Couldn't send the request",
+                      pickedRequestTeam.id,
                     )}
                 />
               </>

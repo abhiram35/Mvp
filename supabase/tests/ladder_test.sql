@@ -202,8 +202,10 @@ begin
     not exists (select 1 from ladder_out where team_id = t.team(5)));
   drop table ladder_out;
 
-  perform t.check('the region filter keeps one region',
-    t.val(t.u(12), $q$select string_agg(tag, ',' order by rank) from public.get_scrim_ladder('valorant', 'india_north')$q$) = 'DLT');
+  perform t.check('the region filter works by area: any India region shows every India team (0035)',
+    t.val(t.u(12), $q$select string_agg(tag, ',' order by rank) from public.get_scrim_ladder('valorant', 'india_north')$q$) = 'APX,BRV,CHR,DLT');
+  perform t.check('another area shows none of them',
+    t.val(t.u(12), $q$select count(*) from public.get_scrim_ladder('valorant', 'europe')$q$)::int = 0);
   perform t.check('all time includes the old result',
     t.val(t.u(12), $q$select played from public.get_scrim_ladder('valorant', null, null) where tag = 'APX'$q$)::int = 4);
 end $$;
@@ -238,6 +240,24 @@ begin
   perform t.expect_ok('then any team can register', t.cap(3), format('select public.register_team(%L, %L)', v_t, t.team(3)));
 end $$;
 
+-- ═══ Areas (0035): India regions are one area ═══════════════════════════════
+do $$
+declare
+  v_t uuid;
+begin
+  delete from public.gg_rate_events;
+  insert into public.tournaments (organiser_id, game_id, name, region, max_teams, registration_closes_at, starts_at, stream_url)
+  values (t.u(99)::uuid, 'valorant', 'India Cup', 'india_north', 8, now() + interval '2 days', now() + interval '3 days', 'https://twitch.tv/india')
+  returning id into v_t;
+  perform t.expect_ok('an India – South team can enter an India – North tournament', t.cap(2),
+    format('select public.register_team(%L, %L)', v_t, t.team(2)));
+  update public.teams set region = 'europe' where id = t.team(3);
+  perform t.expect_fail('a team from another area can''t', t.cap(3),
+    format('select public.register_team(%L, %L)', v_t, t.team(3)), '22023', 'This tournament is only for teams from India');
+  perform t.check('gg_region_area groups India and leaves others alone',
+    public.gg_region_area('india_west') = 'india' and public.gg_region_area('europe') = 'europe' and public.gg_region_area(null) is null);
+end $$;
+
 do $$
 begin
   perform t.check('players can run the new functions',
@@ -247,8 +267,9 @@ begin
   perform t.check('signed-out visitors can''t',
     not has_function_privilege('anon', 'public.get_scrim_ladder(text, text, integer, integer)', 'execute')
     and not has_function_privilege('anon', 'public.delete_team(uuid)', 'execute'));
-  perform t.check('the tournament helper is closed to players',
-    not has_function_privilege('authenticated', 'public.gg_team_active_tournament(uuid)', 'execute'));
+  perform t.check('the tournament and area helpers are closed to players',
+    not has_function_privilege('authenticated', 'public.gg_team_active_tournament(uuid)', 'execute')
+    and not has_function_privilege('authenticated', 'public.gg_region_area(text)', 'execute'));
 end $$;
 
 select case when ok then 'PASS' else 'FAIL' end as result, name, coalesce(info, '') as info

@@ -2,18 +2,14 @@ import { errorMessage } from '../../lib/supabase';
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { Button, Chip, ChipRow, Screen, Text, TextField } from '../../components/ui';
+import { Button, Chip, ChipRow, Screen, SelectField, Text, TextField } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
-import { REGIONS, regionLabel } from '../../features/lfg/format';
-import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { createTeam } from '../../features/scrims/api';
-import { cleanTag, isScrimGame, SCRIM_RULES, teamFormProblem } from '../../features/scrims/logic';
+import { AREA_OPTIONS, cleanTag, isScrimGame, regionArea, regionForArea, SCRIM_RULES, teamFormProblem, type ScrimArea } from '../../features/scrims/logic';
 import type { Region } from '../../lib/types';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { useAuth } from '../../providers/AuthProvider';
 import { makeStyles, spacing } from '../../theme';
-
-const REGION_OPTIONS = REGIONS.map((r) => ({ value: r, label: regionLabel(r) }));
 
 export default function CreateTeamScreen() {
   const s = useStyles();
@@ -24,10 +20,12 @@ export default function CreateTeamScreen() {
   const [gameId, setGameId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [tag, setTag] = useState('');
-  const [region, setRegion] = useState<Region | null>(profile?.region ?? null);
+  // Country-level: all India regions are "India" (same servers). Default: the player's own area.
+  const [area, setArea] = useState<ScrimArea | null>(regionArea(profile?.region ?? null));
+  const region: Region | null = area ? regionForArea(area, null, profile?.region ?? null) : null;
   const [busy, setBusy] = useState(false);
   const game = gameId ?? scrimGames[0]?.id ?? null;
-  const problem = teamFormProblem(name, tag) ?? (region ? null : 'Pick a region.');
+  const problem = teamFormProblem(name, tag) ?? (region ? null : 'Pick a country or region.');
 
   const submit = async () => {
     if (!game || !region) return;
@@ -71,7 +69,7 @@ export default function CreateTeamScreen() {
         hint="2–5 letters or numbers, shown like [NOWL]"
       />
       <View style={s.section}>
-        <HorizontalChips label="Region" options={REGION_OPTIONS} value={region} onChange={setRegion} />
+        <SelectField label="Country / region" options={AREA_OPTIONS} value={area} onChange={(v) => v && setArea(v)} placeholder="Choose where you play from" />
       </View>
       <Button title="Create team" icon="shield-half" onPress={() => void submit()} loading={busy} disabled={!!problem || !game || banned} />
       {banned ? <Text muted style={{ marginTop: spacing.sm, textAlign: 'center' }}>{"Your account is paused, so you can't create a team right now."}</Text> : null}

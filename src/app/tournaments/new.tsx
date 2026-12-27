@@ -2,12 +2,11 @@ import { errorMessage } from '../../lib/supabase';
 import { router, Stack } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { Button, Chip, ChipRow, EmptyState, LoadingState, Screen, Text, TextField } from '../../components/ui';
+import { Button, Chip, ChipRow, EmptyState, LoadingState, Screen, SelectField, Text, TextField } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
-import { REGIONS, regionLabel } from '../../features/lfg/format';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
-import { buildScheduledAt, cleanStreamUrl, dayOptions, FORMAT_LABELS, formatScrimTime, isScrimGame } from '../../features/scrims/logic';
+import { AREA_OPTIONS, buildScheduledAt, cleanStreamUrl, dayOptions, FORMAT_LABELS, formatScrimTime, isScrimGame, regionForArea, type ScrimArea } from '../../features/scrims/logic';
 import type { ScrimFormat } from '../../features/scrims/types';
 import { createTournament, fetchOrganiser, setTournamentLadderTop, useLoader } from '../../features/tournaments/api';
 import { CLOSE_OPTIONS, closesAtFor, createProblem, LADDER_TOP_OPTIONS, TOURNAMENT_RULES } from '../../features/tournaments/logic';
@@ -17,7 +16,6 @@ import { makeStyles, spacing } from '../../theme';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00` }));
 const MINUTES = ['0', '15', '30', '45'].map((m) => ({ value: m, label: `:${m.padStart(2, '0')}` }));
-const REGION_OPTIONS = REGIONS.map((r) => ({ value: r, label: regionLabel(r) }));
 
 export default function CreateTournamentScreen() {
   const s = useStyles();
@@ -36,7 +34,9 @@ export default function CreateTournamentScreen() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [prize, setPrize] = useState('');
-  const [region, setRegion] = useState<Region | null>(null);
+  // Country-level (all India regions count as one, see gg_region_area in 0035).
+  const [area, setArea] = useState<ScrimArea | null>(null);
+  const region: Region | null = area ? regionForArea(area) : null;
   const [maxTeams, setMaxTeams] = useState(8);
   const [ladderTop, setLadderTop] = useState<4 | 8 | 16 | 32 | null>(null);
   const [matchFormat, setMatchFormat] = useState<ScrimFormat>('bo1');
@@ -148,7 +148,7 @@ export default function CreateTournamentScreen() {
       />
 
       <View style={s.section}>
-        <HorizontalChips label="Region" options={REGION_OPTIONS} value={region} onChange={setRegion} allLabel="All regions" />
+        <SelectField label="Country / region" options={AREA_OPTIONS} value={area} onChange={setArea} allLabel="Anywhere" hint="Only teams from here can register." />
       </View>
 
       <View style={s.section}>

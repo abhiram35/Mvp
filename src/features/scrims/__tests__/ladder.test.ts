@@ -1,5 +1,5 @@
 import { ladderTopRule, LADDER_TOP_OPTIONS } from '../../tournaments/logic';
-import { boardCounts, boardCountsLabel, challengerTeams, LADDER, LADDER_RULES_TEXT, ladderPoints, scrimsToQualify } from '../logic';
+import { AREA_OPTIONS, areaLabel, boardCounts, boardCountsLabel, challengerTeams, LADDER, LADDER_RULES_TEXT, ladderPoints, regionArea, regionForArea, sameArea, scrimsToQualify } from '../logic';
 
 describe('ladder points (same formula as get_scrim_ladder)', () => {
   it('win 3, loss 1, no-show −3, late cancel −1', () => {
@@ -52,5 +52,28 @@ describe('ladder tournaments', () => {
   it('explains the qualifier rule, or nothing for open tournaments', () => {
     expect(ladderTopRule(8, 'VALORANT')).toContain('top 8 teams on the VALORANT scrim ladder');
     expect(ladderTopRule(null, 'VALORANT')).toBeNull();
+  });
+});
+
+describe('country-level areas', () => {
+  it('every India region is "India"; others keep their name', () => {
+    expect(areaLabel('india_south')).toBe('India');
+    expect(areaLabel('india_north')).toBe('India');
+    expect(areaLabel('southeast_asia')).toBe('Southeast Asia');
+    expect(regionArea(null)).toBeNull();
+  });
+  it('India regions match each other, not other areas', () => {
+    expect(sameArea('india_north', 'india_west')).toBe(true);
+    expect(sameArea('india_north', 'south_asia')).toBe(false);
+    expect(sameArea(null, 'india_north')).toBe(false);
+  });
+  it('picking India keeps an existing India region, else the player\u2019s, else North', () => {
+    expect(regionForArea('india', 'india_east')).toBe('india_east');
+    expect(regionForArea('india', 'europe', 'india_south')).toBe('india_south');
+    expect(regionForArea('india')).toBe('india_north');
+    expect(regionForArea('europe', 'india_east')).toBe('europe');
+  });
+  it('offers one India option, no sub-regions', () => {
+    expect(AREA_OPTIONS.filter((o) => o.label.startsWith('India'))).toHaveLength(1);
   });
 });

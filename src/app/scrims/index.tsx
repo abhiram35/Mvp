@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SegmentedControl, Text } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
-import { REGIONS, regionLabel } from '../../features/lfg/format';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { fetchFeaturedScrims, fetchIncomingChallenges, fetchMyInvites, fetchMyScrims, fetchMyTeams, fetchOpenScrims, requestScrim, useLoader } from '../../features/scrims/api';
 import { ScrimCard, teamLabel } from '../../features/scrims/components';
@@ -14,11 +13,8 @@ import { errorMessage } from '../../lib/supabase';
 import type { Scrim } from '../../features/scrims/types';
 import { TournamentsTab } from '../../features/tournaments/TournamentsTab';
 import { useNow } from '../../lib/hooks';
-import type { Region } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
 import { makeStyles, spacing, useTheme } from '../../theme';
-
-const REGION_OPTIONS = REGIONS.map((r) => ({ value: r, label: regionLabel(r) }));
 
 type Row = { kind: 'header'; title: string; key: string; index?: number } | { kind: 'scrim'; scrim: Scrim; mine: boolean; key: string };
 type Section = 'practice' | 'ladder' | 'tournaments';
@@ -42,7 +38,6 @@ export default function ScrimBoardScreen() {
   const { games, byId } = useGames();
   const scrimGames = useMemo(() => games.filter(isScrimGame), [games]);
   const [gameId, setGameId] = useState<string | null>(null);
-  const [region, setRegion] = useState<Region | null>(null);
   const params = useLocalSearchParams<{ tab?: string }>();
   const [section, setSection] = useState<Section>(params.tab === 'tournaments' ? 'tournaments' : params.tab === 'ladder' ? 'ladder' : 'practice');
   const [challenging, setChallenging] = useState<string | null>(null);
@@ -59,8 +54,8 @@ export default function ScrimBoardScreen() {
   );
   const featured = useLoader(fetchFeaturedScrims, 'featured');
   const board = useLoader(
-    useCallback(() => fetchOpenScrims(gameId, region), [gameId, region]),
-    `board-${gameId}-${region}`,
+    useCallback(() => fetchOpenScrims(gameId, null), [gameId]),
+    `board-${gameId}`,
   );
 
   const myTeams = useMemo(() => mine.data?.teams ?? [], [mine.data]);
@@ -150,8 +145,6 @@ export default function ScrimBoardScreen() {
         {board.data ? boardCountsLabel(counts) : ' '}
       </Text>
       <HorizontalChips options={scrimGames.map((g) => ({ value: g.id, label: g.name }))} value={gameId} onChange={setGameId} allLabel="All games" />
-      <View style={{ height: spacing.sm }} />
-      <HorizontalChips options={REGION_OPTIONS} value={region} onChange={setRegion} allLabel="Any region" />
 
       <View style={s.actions}>
         <Button
@@ -191,7 +184,6 @@ export default function ScrimBoardScreen() {
         <Stack.Screen options={{ title: 'Scrims' }} />
         <LadderTab
           gameId={ladderGame}
-          region={region}
           myTeams={myTeams}
           header={
             <View>
@@ -200,8 +192,6 @@ export default function ScrimBoardScreen() {
                 Top teams by scrim results. The best can qualify for ladder tournaments.
               </Text>
               <HorizontalChips options={scrimGames.map((g) => ({ value: g.id, label: g.name }))} value={ladderGame} onChange={(v) => v && setGameId(v)} />
-              <View style={{ height: spacing.sm }} />
-              <HorizontalChips options={REGION_OPTIONS} value={region} onChange={setRegion} allLabel="Any region" />
             </View>
           }
         />

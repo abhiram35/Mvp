@@ -38,7 +38,7 @@ export default function SignInScreen() {
   };
 
   return (
-    <Screen scroll>
+    <Screen scroll fx>
       <View>
         <View style={styles.hero}>
           <AuthHero />

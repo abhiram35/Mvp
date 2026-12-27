@@ -230,16 +230,16 @@ export const SlashFx = memo(function SlashFx({ width, color }: { width: number; 
  * The scene beside a heading. `room` is the free width to its left: a rifle aims that way, and its
  * tracers cross it.
  */
-export function ThemeEmblem({ room }: { room: number }) {
+export function ThemeEmblem({ room, large = false }: { room: number; large?: boolean }) {
   const t = useTheme();
   switch (t.look.fx) {
     case 'neon':
-      return <NeonSign width={78} from={t.colors.primary} to={t.look.glow[1]} />;
+      return <NeonSign width={large ? 148 : 78} from={t.colors.primary} to={t.look.glow[1]} />;
     case 'tracers':
-      return <GunFx width={112} color={t.colors.text} range={room + 60} flip tracer={t.colors.primary} />;
+      return <GunFx width={large ? 186 : 112} color={t.colors.text} range={room + 60} flip tracer={t.colors.primary} />;
     case 'blossom':
-      return <BlossomFx width={104} />;
+      return <BlossomFx width={large ? 176 : 104} />;
     case 'slash':
-      return <SlashFx width={96} color={t.colors.primary} />;
+      return <SlashFx width={large ? 160 : 96} color={t.colors.primary} />;
   }
 }

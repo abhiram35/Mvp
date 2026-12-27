@@ -48,8 +48,12 @@ def find(pattern, timeout=30.0):
     try:
         end = time.time() + timeout
         while time.time() < end:
-            for label, b in nodes():
-                if re.search(pattern, label, re.I):
+            seen = nodes()
+            stuck = any("isn't responding" in label for label, _ in seen)
+            for label, b in seen:
+                if stuck and label == 'Wait':
+                    adb('shell', 'input', 'tap', str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+                elif not stuck and re.search(pattern, label, re.I):
                     return b
             time.sleep(1)
         return None
@@ -89,6 +93,9 @@ def scroll(times=1):
         time.sleep(1)
 
 
+# A slow emulator's own launcher can stop answering for a while: no "isn't responding" boxes over the app.
+adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
+time.sleep(20)
 adb('install', '-r', APK, check=True, timeout=300)
 adb('shell', 'pm', 'grant', APP, 'android.permission.POST_NOTIFICATIONS')
 adb('logcat', '-c')

@@ -8,7 +8,6 @@ import { Pressable, ScrollView, StyleSheet, Text as RNText, View, type ScrollVie
 import { GradientFill } from '../../components/ui';
 import type { Game } from '../../lib/types';
 import { fontSize, spacing, useDesign, useTheme } from '../../theme';
-import { tilePalette } from '../games/art';
 import { useSteamArt } from '../games/steamArt';
 import { PopIn } from '../../components/fx';
 import { MODE_COLORS } from '../arcade/modes';
@@ -116,31 +115,27 @@ export function GameRail({ games, value, onChange }: { games: readonly Game[]; v
 
 // ── Backdrop ────────────────────────────────────────────────────────────────
 /**
- * The space's art behind the top of Home: blurred, faded into the background. All games: the
- * theme's own glow. Light themes take only the game's colour: dark art under a light page looks
- * like dirt.
+ * The space's art behind the top of Home (`Screen backdrop`): blurred, faded into the background;
+ * the stage lights on top of it carry the game's colour. Nothing for All games, and nothing on
+ * light themes: dark art under a light page looks like dirt.
  */
 export function SpaceBackdrop({ game, height }: { game: Game | undefined; height: number }) {
   const t = useTheme();
   const steam = useSteamArt(!t.dark || game?.logo_url ? null : game?.steam_appid);
   const url = game && t.dark ? (game.logo_url ?? steam.url) : null;
-  const tint = game ? (gameAccent(game.id) ?? tilePalette(game.id).from) : t.colors.primary;
+  if (!url) return null;
   return (
-    <View style={[s.backdrop, { height }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {url ? (
-        <Image
-          source={url}
-          style={[StyleSheet.absoluteFill, { opacity: 0.8 }]}
-          contentFit="cover"
-          blurRadius={14}
-          transition={300}
-          cachePolicy="memory-disk"
-          onError={game?.logo_url ? undefined : steam.onError}
-          accessible={false}
-        />
-      ) : null}
-      {/* The game's colour washes in from the top corner (also the whole look when there's no art). */}
-      <GradientFill from={tint} to={t.colors.bg} fromOpacity={t.dark ? 0.42 : 0.3} toOpacity={0} />
+    <View style={{ height, overflow: 'hidden' }}>
+      <Image
+        source={url}
+        style={[StyleSheet.absoluteFill, { opacity: 0.8 }]}
+        contentFit="cover"
+        blurRadius={14}
+        transition={300}
+        cachePolicy="memory-disk"
+        onError={game?.logo_url ? undefined : steam.onError}
+        accessible={false}
+      />
       <View style={s.fade}>
         <GradientFill from={t.colors.bg} to={t.colors.bg} fromOpacity={0} toOpacity={1} direction="vertical" />
       </View>
@@ -228,7 +223,6 @@ const s = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: spacing.md, minWidth: 44, justifyContent: 'center' },
   dot: { width: 9, height: 9, borderRadius: 5 },
   add: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
-  backdrop: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '75%' },
   quick: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   quickTile: { height: 68, alignItems: 'center', justifyContent: 'center', gap: 4, overflow: 'hidden', borderWidth: 1 },

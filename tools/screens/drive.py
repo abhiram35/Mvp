@@ -135,6 +135,8 @@ try:
         shot(f'{k}-play')
         go('profile')
         shot(f'{k}-me')
+        scroll()
+        shot(f'{k}-me-scrolled')
         # The space of all games shows the theme's own colours.
         go('')
         if tap(r'^All games$', 5):
@@ -151,7 +153,24 @@ try:
                           'teams/tm', 'tournaments/t1', 'clips', 'welcome'):
                 go(route)
                 shot(f'{k}-{re.sub("[^a-z0-9]+", "-", route)}')
+                if route == 'user/f1':
+                    scroll()
+                    shot(f'{k}-user-f1-scrolled')
             go('')
+    # A small phone (360 wide) with large text, in the theme people start with.
+    go('settings/theme')
+    for _ in range(4):
+        if tap(r'^Arena theme\.', 4):
+            break
+        scroll()
+    adb('shell', 'am', 'force-stop', APP)
+    adb('shell', 'wm', 'density', '480')
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '1.3')
+    adb('shell', 'monkey', '-p', APP, '-c', 'android.intent.category.LAUNCHER', '1')
+    find(r'^Search posts$', 60)
+    for route in ('', 'play', 'profile', 'user/f1', 'scrims', 'teams/tm', 'friends', 'notifications', 'community/new', 'settings/theme'):
+        go(route, 3)
+        shot(f'4small-{re.sub("[^a-z0-9]+", "-", route) or "home"}')
 finally:
     log = adb('logcat', '-d', '-s', 'ReactNativeJS:V', 'ReactNative:W', 'AndroidRuntime:E', 'unknown:ReactNative:E').stdout.decode('utf8', 'replace')
     with open(os.path.join(OUT, 'log.txt'), 'w') as f:

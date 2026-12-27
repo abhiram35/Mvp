@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, EmptyState, ErrorState, IconButton, LoadingState, Screen, ScreenHeader } from '../../components/ui';
 import { useProfileClips } from '../../features/clips/ProfileClips';
 import { useCreatorStats, useFollowSummary } from '../../features/creator/api';
@@ -32,6 +33,7 @@ export default function MyProfileScreen() {
   const clips = useProfileClips(userId ?? undefined, true);
   const reloadClips = clips.reload;
   const coverGame = byId(coverGameId(games));
+  const insets = useSafeAreaInsets();
 
   // Only for the "profile not found" state; Settings has the normal Sign out.
   const doSignOut = async () => {
@@ -82,8 +84,7 @@ export default function MyProfileScreen() {
   }
 
   return (
-    <Screen scroll fx>
-      <ProfileCover game={coverGame} />
+    <Screen scroll fx backdrop={<ProfileCover game={coverGame} inset={insets.top} />}>
       <ScreenHeader
         title={profile.username ? `@${profile.username}` : 'Me'}
         right={

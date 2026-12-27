@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeEmblem } from '../../components/fx';
 import { Button, EmptyState, ErrorState, IconButton, LoadingState, Screen, ScreenHeader, Text } from '../../components/ui';
 import { ActivityButton } from '../../features/activity/ActivityButton';
@@ -59,6 +60,7 @@ export default function CommunityScreen() {
   const gameId = space.gameId;
   const { pulse, refresh: refreshPulse } = usePulse(gameId);
   const [headerH, setHeaderH] = useState(0);
+  const insets = useSafeAreaInsets();
   const { width: screenW } = useWindowDimensions();
   const [searchText, setSearchText] = useState('');
   /** Search is behind the header's search icon; open, it takes the sort tabs' place. */
@@ -270,10 +272,9 @@ export default function CommunityScreen() {
   ];
 
   return (
-    <Screen padded={false} fx="rifle">
+    <Screen padded={false} fx="rifle" backdrop={<SpaceBackdrop game={space.game} height={insets.top + (headerH || 160)} />}>
+      {/* The art behind it is sized to the header, so its fade ends exactly where the feed starts. */}
       <View style={s.header} onLayout={(e) => setHeaderH(Math.round(e.nativeEvent.layout.height))}>
-        {/* Sized to the header so its fade ends exactly where the feed starts. */}
-        <SpaceBackdrop game={space.game} height={headerH || 160} />
         <ScreenHeader
           title={space.game?.name ?? t.words.community}
           right={

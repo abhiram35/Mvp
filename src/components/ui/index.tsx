@@ -26,4 +26,4 @@ export { LiveDot, SegmentBar, Stat } from './Stat';
 export { Crest, VinqMark, Wordmark } from './Brand';
 export { EmptyState, ErrorState, HudLoader, LoadingState } from './States';
 export { Divider } from './Divider';
-export { HeaderStage } from './StageLights';
+export { HeaderStage, StageLights } from './StageLights';

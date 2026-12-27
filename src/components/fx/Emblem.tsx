@@ -6,7 +6,7 @@
 // Decoration only: no touches, hidden from screen readers, still when effects are off.
 import { memo } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { useTheme } from '../../theme';
+import { useTheme, type AppTheme } from '../../theme';
 import { Branch, BRANCH, Flower, MuzzleFlash, NeonPad, Petal, Puff, Rifle, RIFLE, Slash, Streak } from './art';
 import { track, useFxClock, useFxIntro } from './clock';
 
@@ -228,10 +228,11 @@ export const SlashFx = memo(function SlashFx({ width, color }: { width: number; 
 
 /**
  * The scene beside a heading. `room` is the free width to its left: a rifle aims that way, and its
- * tracers cross it.
+ * tracers cross it. `theme`: another theme's scene, for a preview.
  */
-export function ThemeEmblem({ room, large = false }: { room: number; large?: boolean }) {
-  const t = useTheme();
+export function ThemeEmblem({ room, large = false, theme }: { room: number; large?: boolean; theme?: AppTheme }) {
+  const active = useTheme();
+  const t = theme ?? active;
   switch (t.look.fx) {
     case 'neon':
       return <NeonSign width={large ? 148 : 78} from={t.colors.primary} to={t.look.glow[1]} />;

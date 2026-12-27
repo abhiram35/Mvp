@@ -76,7 +76,7 @@ export function Button({
       style={({ pressed }) => [
         {
           minHeight: size === 'sm' ? 40 : 48,
-          paddingHorizontal: iconOnly ? 0 : spacing.lg,
+          paddingHorizontal: iconOnly ? 0 : size === 'sm' ? spacing.md : spacing.lg,
           ...(iconOnly ? { width: size === 'sm' ? 40 : 48 } : null),
           paddingVertical: spacing.sm,
           borderRadius: d.radius.button,
@@ -103,9 +103,11 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }, slant ? { transform: [{ skewX: `${slant}deg` }] } : null]}>
-          {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 20} color={fg} style={iconOnly ? undefined : { marginRight: spacing.sm }} /> : null}
+          {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 20} color={fg} style={iconOnly ? undefined : { marginRight: size === 'sm' ? 6 : spacing.sm }} /> : null}
           {iconOnly ? null : (
             <RNText
+              // Small buttons share rows on narrow phones: the label shrinks a little before it would wrap.
+              {...(size === 'sm' ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.8 } : null)}
               style={[
                 { fontFamily: t.fonts.heading, fontSize: fontPx, lineHeight: Math.round(fontPx * 1.3), color: fg, letterSpacing: d.look.tracking, textTransform: d.look.uppercase ? 'uppercase' : 'none', flexShrink: 1, textAlign: 'center' },
                 scriptTextStyle(lang, fontPx),

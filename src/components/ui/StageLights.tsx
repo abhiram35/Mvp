@@ -1,7 +1,7 @@
 import { memo, useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { useTheme } from '../../theme';
+import { useTheme, type AppTheme } from '../../theme';
 
 const HEIGHT = 420;
 
@@ -12,9 +12,11 @@ const HEIGHT = 420;
  *
  * `offset`: the height of a navigation header above this view. The lights are shifted up by it, so
  * a header using `<StageLights />` as its background and the screen below it are one picture.
+ * `theme`: another theme's lights, for a preview.
  */
-export const StageLights = memo(function StageLights({ offset = 0 }: { offset?: number }) {
-  const t = useTheme();
+export const StageLights = memo(function StageLights({ offset = 0, theme }: { offset?: number; theme?: AppTheme }) {
+  const active = useTheme();
+  const t = theme ?? active;
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [one, two] = t.look.glow;
   const [a, b] = t.dark ? [0.42, 0.26] : [0.45, 0.42];

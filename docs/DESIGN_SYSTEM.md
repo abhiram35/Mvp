@@ -32,7 +32,9 @@ the next big redesign, change `LOOK` there.
 ## Rules
 
 1. **Light, then surfaces.** Two soft lights sit behind the top of every screen (`StageLights`); the
-   navigation header uses the same picture (`HeaderStage`), so there is no seam. Cards are the raised
+   navigation header uses the same picture (`HeaderStage`), so there is no seam. Art behind the top of
+   a screen (a game's art on Home, a profile's cover) goes in `Screen backdrop`: it starts behind the
+   status bar, lies under the lights and scrolls away with the content. Cards are the raised
    surface with a 1px edge (`edge`) and the look's radius. No cards inside cards.
 2. **Type.** Titles use the theme's heading font; numbers and names the display font. Capitals come
    only from `look.uppercase`, never from a string. **Text a player wrote is never changed**: names,
@@ -79,7 +81,7 @@ the next big redesign, change `LOOK` there.
       turns it off. Never hard-code a game colour in a screen: read `useTheme().colors.primary`.
     - **Home** = the space: title is the game's name, the **game rail** (All · my games as pills with a
       colour dot · "+" to add games) switches spaces; on dark themes the game's art sits blurred
-      behind the header (`SpaceBackdrop`; light themes take only the colour); "Tonight in VALORANT"
+      behind the header (`SpaceBackdrop`; light themes show only the lights); "Tonight in VALORANT"
       with a pulse line and the theme's emblem, then the **quick-play bar** (`HudStrip`): five small
       tiles (Duo · Lobbies · Scrims · Recruit · Clips) with live counts (`usePulse`, cached a minute).
     - Tapping a post's game switches to that game's space.

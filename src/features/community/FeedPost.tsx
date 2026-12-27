@@ -164,7 +164,8 @@ export const FeedPost = memo(function FeedPost({
         </View>
       ) : (
         <Pressable onPress={open} style={s.textPost} accessibilityRole="button" accessibilityLabel={`${COMMUNITY_KIND_LABELS[post.kind]}: ${title}. Open post`}>
-          <Text style={isQuestion ? s.questionTitle : s.bigTitle}>{title}</Text>
+          {/* Balanced: no single word left alone on the last line (Android). */}
+          <Text textBreakStrategy="balanced" style={isQuestion ? s.questionTitle : s.bigTitle}>{title}</Text>
           {body ? (
             <Text style={s.body} numberOfLines={4}>
               {body}

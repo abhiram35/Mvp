@@ -3,15 +3,16 @@
 # database, no accounts. Any email and password signs in as the sample player.
 #   python3 tools/screens/mock_server.py [port]      default 8766, on every interface
 import sys
-import json, http.server, base64, datetime, re
+import json, http.server, base64, datetime, os, re
 from urllib.parse import urlparse, parse_qs
 def iso(mins):
     return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=mins)).strftime('%Y-%m-%dT%H:%M:%SZ')
 def future(hours):
     return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=hours)).strftime('%Y-%m-%dT%H:%M:%SZ')
-def art(text, a, b):
-    svg = f"<svg xmlns='http://www.w3.org/2000/svg' width='460' height='215'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='{a}'/><stop offset='1' stop-color='{b}'/></linearGradient></defs><rect width='460' height='215' fill='url(#g)'/><text x='30' y='130' font-family='Arial' font-weight='bold' font-size='64' fill='white' opacity='0.9'>{text}</text></svg>"
-    return 'data:image/svg+xml;base64,' + base64.b64encode(svg.encode()).decode()
+def picture(name):
+    """Our own drawings in ./img (no real game art): art, poster, a, b, c."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'img', f'{name}.jpg'), 'rb') as f:
+        return f.read()
 G = [
  dict(id='valorant', name='VALORANT', category='competitive', emoji='🎯', a='#ff4655', b='#0f1923'),
  dict(id='cs2', name='Counter-Strike 2', category='competitive', emoji='💣', a='#de9b35', b='#1b2838'),
@@ -22,22 +23,11 @@ G = [
  dict(id='minecraft', name='Minecraft', category='casual', emoji='⛏️', a='', b=''),
  dict(id='fortnite', name='Fortnite', category='competitive', emoji='🦙', a='', b=''),
 ]
-GAMES = [dict(id=g['id'], name=g['name'], platforms=['pc'], ranks=[], emoji=g['emoji'], category=g['category'], is_coop=False, steam_appid=(730 if g['id']=='cs2' else None), logo_url=(art('VALORANT', '#ff4655', '#0f1923') if g['id']=='valorant' else None), squadable=True) for g in G]
+GAMES = [dict(id=g['id'], name=g['name'], platforms=['pc'], ranks=[], emoji=g['emoji'], category=g['category'], is_coop=False, steam_appid=(730 if g['id']=='cs2' else None), logo_url=('data:image/jpeg;base64,' + base64.b64encode(picture('art')).decode() if g['id']=='valorant' else None), squadable=True) for g in G]
 def poster(path):
     # A tournament poster (portrait) or a screenshot (wide), by file name.
-    if 'poster' in path:
-        return ("<svg xmlns='http://www.w3.org/2000/svg' width='1080' height='1350'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'>"
-                "<stop offset='0' stop-color='#ff4655'/><stop offset='1' stop-color='#0f1923'/></linearGradient></defs>"
-                "<rect width='1080' height='1350' fill='url(#g)'/><text x='80' y='520' font-family='Arial Black,Arial' font-weight='900' font-size='150' fill='white'>VINQ</text>"
-                "<text x='80' y='680' font-family='Arial Black,Arial' font-weight='900' font-size='150' fill='white'>CUP #1</text>"
-                "<text x='80' y='820' font-family='Arial' font-size='60' fill='white' opacity='0.85'>5v5 · 8 teams · Sat 9 PM</text>"
-                "<rect x='80' y='1050' width='560' height='120' rx='60' fill='white'/><text x='150' y='1130' font-family='Arial' font-weight='bold' font-size='56' fill='#0f1923'>REGISTER NOW</text></svg>")
-    hue = {'a': ('#1b2838', '#3a6ea5'), 'b': ('#2b2b2b', '#f2a900'), 'c': ('#0f1923', '#7b2ff7')}
-    a, b = hue.get(path.split('/')[-1][0], ('#333', '#888'))
-    return (f"<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>"
-            f"<stop offset='0' stop-color='{a}'/><stop offset='1' stop-color='{b}'/></linearGradient></defs><rect width='1600' height='900' fill='url(#g)'/>"
-            f"<circle cx='800' cy='450' r='160' fill='none' stroke='white' stroke-width='14' opacity='0.6'/><line x1='800' y1='250' x2='800' y2='650' stroke='white' stroke-width='10' opacity='0.6'/>"
-            f"<line x1='600' y1='450' x2='1000' y2='450' stroke='white' stroke-width='10' opacity='0.6'/></svg>")
+    name = path.split('/')[-1][0]
+    return picture('poster' if 'poster' in path else name if name in 'abc' else 'a')
 def prof(i, u, d, region='india_south'): return dict(id=i, username=u, display_name=d, avatar_url=None, bio=None, region=region, languages=['English'], play_style='both', has_mic=True, play_times=[], created_at='2026-12-01')
 ME = dict(prof('me','spid3y','Spidey05'), age_band='adult', terms_version='v1', terms_accepted_at='2026-12-01', birth_month='2000-01-01', gender=None, duo_with=[])
 TOUR = dict(id='t1', organiser_id='me', game_id='valorant', name='Vinq Cup #1', description='5v5 single elimination', prize='₹2,000 + Discord role', region='india_south', max_teams=8, match_format='bo1', final_format='bo3', registration_closes_at=future(40), starts_at=future(52), stream_url='https://www.twitch.tv/vinq', status='registration', featured_match_id=None, winner_team_id=None, created_at=iso(300), updated_at=iso(300))
@@ -87,7 +77,7 @@ NOTIFS = [
   notif('n6', 'rating_received', 'A teammate praised your comms', None, 15000, None),
 ]
 GGS = [
-  dict(kind='clip', item_id='c9', title='Ace on Ascent', platform='youtube', video_id='dQw4w9WgXcQ', thumb=None, gg_count=5, last_at=iso(5),
+  dict(kind='clip', item_id='c9', title='Ace on Ascent', platform='youtube', video_id='sample', thumb=None, gg_count=5, last_at=iso(5),
        likers=[dict(id=x['id'], username=x['username'], display_name=x['display_name'], avatar_url=None) for x in FRIEND_PROFILES]),
   dict(kind='post', item_id='p1', title='Join Vinq Cup #1', platform=None, video_id=None, thumb='me/poster.jpg', gg_count=1, last_at=iso(700),
        likers=[dict(id='f2', username='zenith', display_name='Zenith', avatar_url=None)]),
@@ -164,7 +154,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204); self.cors(); self.end_headers()
     def reply(self, out, ctype='application/json'):
-        data = out.encode() if isinstance(out, str) else json.dumps(out).encode()
+        data = out if isinstance(out, bytes) else out.encode() if isinstance(out, str) else json.dumps(out).encode()
         self.send_response(200); self.cors(); self.send_header('Content-Type', ctype); self.end_headers(); self.wfile.write(data)
     def do_HEAD(self):
         self.send_response(200); self.cors(); self.send_header('Content-Range', '*/3'); self.send_header('Content-Type', 'application/json'); self.end_headers()
@@ -209,7 +199,7 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.reply([])
         if not single and p.startswith('/rest/v1/clips') and 'author_id=eq.' in p:
             titles = ['1v4 clutch on Ascent', 'Jett dash ace', 'Retake with 1 HP', 'Op flick', 'Sage wall trick', 'Team wipe', 'Last round', 'Knife kill']
-            return self.reply([dict(CLIP, id=f'k{i}', title=t, gg_count=930 - i * 90, video_id='x', platform='upload' if i % 3 == 2 else 'youtube', thumb_path=None,
+            return self.reply([dict(CLIP, id=f'k{i}', title=t, gg_count=930 - i * 90, video_id=None, platform='upload', thumb_path=f"me/{'cab'[i % 3]}{i}.jpg",
                                     created_at=iso(300 + i * 60), author=dict(id='me', username='spid3y', display_name='Spidey05', avatar_url=None)) for i, t in enumerate(titles)])
         if p.startswith('/rest/v1/clip_view_totals'):
             return self.reply([dict(clip_id=f'k{i}', views=2400 - i * 250) for i in range(8)])
@@ -228,7 +218,7 @@ class H(http.server.BaseHTTPRequestHandler):
                                dict(profile_id='me', game_id='cs2', rank='Gold Nova', role='Entry', play_status=None, created_at='2026-12-01'),
                                dict(profile_id='me', game_id='bgmi', rank='Ace', role=None, play_status=None, created_at='2026-12-01')]
                               + [dict(profile_id='me', game_id=g, rank=None, role=None, play_status=None, created_at='2026-12-01') for g in ['free_fire_max','league_of_legends','fortnite','genshin_impact','minecraft']])
-        if p.startswith('/storage/v1/object/public/'): return self.reply(poster(p), 'image/svg+xml')
+        if p.startswith('/storage/v1/object/public/'): return self.reply(poster(p), 'image/jpeg')
         if p.startswith('/auth/v1/user'): return self.reply(SESSION_USER)
         if p.startswith('/rest/v1/games'): return self.reply(GAMES)
         if p.startswith('/rest/v1/tournaments'):

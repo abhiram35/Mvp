@@ -1,25 +1,26 @@
-// The soft cover behind the top of a profile: the player's main game art, faded into the
-// background so the header text stays readable on every theme. Sits absolutely at the top of
-// a padded Screen's scroll content (full-bleed through the gutter). Light themes take only the
-// game's colour as a soft wash: dark art under a light page looks like dirt.
+// The soft cover behind the top of a profile (`Screen backdrop`): the player's main game art, faded
+// into the background so the header text stays readable on every theme. It starts at the very top
+// of the screen, behind the status bar and header (`inset` is their height). Light themes take only
+// the game's colour as a soft wash: dark art under a light page looks like dirt.
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import { GradientFill } from '../../components/ui';
 import type { Game } from '../../lib/types';
-import { spacing, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 import { gameAccent } from '../space/accents';
 import { tilePalette } from '../games/art';
 import { useSteamArt } from '../games/steamArt';
 
-export const COVER_HEIGHT = 230;
+/** Below the status bar or header. */
+const COVER_HEIGHT = 230;
 
-export function ProfileCover({ game, top = 0 }: { game: Game | undefined; top?: number }) {
+export function ProfileCover({ game, inset }: { game: Game | undefined; inset: number }) {
   const t = useTheme();
   const steam = useSteamArt(!t.dark || game?.logo_url ? null : game?.steam_appid);
   const url = t.dark ? (game?.logo_url ?? steam.url) : null;
   const palette = tilePalette(game?.id ?? 'vinq');
   return (
-    <View style={[s.wrap, { top, height: COVER_HEIGHT }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={{ height: COVER_HEIGHT + inset, overflow: 'hidden' }}>
       {url ? (
         <Image
           source={url}
@@ -52,7 +53,6 @@ export function ProfileCover({ game, top = 0 }: { game: Game | undefined; top?: 
 }
 
 const s = StyleSheet.create({
-  wrap: { position: 'absolute', left: -spacing.gutter, right: -spacing.gutter, overflow: 'hidden' },
   fadeTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 90 },
   fadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150 },
 });

@@ -4,6 +4,7 @@ import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconButton, ListRow, Text } from '../../components/ui';
 import { fontSize, spacing, useDesign, useTheme } from '../../theme';
+import { GameLogo } from './GameLogo';
 import { useGames } from './useGames';
 
 /** What the field holds: a catalogue game, a typed name for a game Vinq doesn't list, or nothing. */
@@ -136,8 +137,8 @@ export function GameTagField({
             }
             renderItem={({ item }) => (
               <ListRow
-                leading={<Text style={{ fontSize: 22 }}>{item.emoji}</Text>}
-                leadingWidth={28}
+                leading={<GameLogo game={item} height={26} />}
+                leadingWidth={56}
                 title={item.name}
                 chevron={false}
                 highlight={value?.kind === 'game' && value.gameId === item.id}

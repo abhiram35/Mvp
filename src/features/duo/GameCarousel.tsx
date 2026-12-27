@@ -3,10 +3,10 @@ import { Image } from 'expo-image';
 import { memo, useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Notch } from '../../components/ui';
+import { GradientFill, Notch } from '../../components/ui';
 import type { Game } from '../../lib/types';
 import { spacing, useTheme } from '../../theme';
-import { gameArtUrl } from '../games/art';
+import { gameArtUrl, tilePalette } from '../games/art';
 import { SPRING } from './motion';
 
 const CARD_W = 126;
@@ -64,6 +64,7 @@ const GameCard = memo(function GameCard({
   }, [selected, reduced, lift]);
 
   const art = gameArtUrl(game);
+  const tile = tilePalette(game.id);
   const radius = t.radius.lg;
   const gradId = `duo-card-${game.id}`;
   // Alternate the tint between the theme's primary and info colours so the row has rhythm
@@ -93,9 +94,8 @@ const GameCard = memo(function GameCard({
         {art ? (
           <Image source={{ uri: art }} style={[StyleSheet.absoluteFill, { opacity: 0.55 }]} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
         ) : (
-          <RNText style={styles.emoji} accessibilityElementsHidden importantForAccessibility="no">
-            {game.emoji}
-          </RNText>
+          // No artwork we may show (e.g. VALORANT isn't on Steam): the game's own colours.
+          <GradientFill from={tile.from} to={tile.to} fromOpacity={0.9} toOpacity={0.9} />
         )}
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
           <Defs>
@@ -137,7 +137,6 @@ const styles = StyleSheet.create({
   scroller: { marginHorizontal: -spacing.lg },
   row: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.md },
   card: { width: CARD_W, height: CARD_H, overflow: 'hidden', borderWidth: 2 },
-  emoji: { position: 'absolute', top: 14, right: 12, fontSize: 52, opacity: 0.9 },
   check: { position: 'absolute', top: 10, left: 10, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   caption: { position: 'absolute', left: 10, right: 10, bottom: 10 },
 });

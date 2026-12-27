@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, Screen, Text, TextField } from '../../components/ui';
 import { Checkbox } from '../../features/profile/Checkbox';
 import { AuthHero } from '../../features/profile/AuthHero';

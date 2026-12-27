@@ -3,7 +3,8 @@
 // the invite expires (1 h) or is answered. Errors are shown in an alert with a friendly message.
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { logPartyCreated } from '../telemetry';
 import { fetchMyParty, inviteToParty } from './api';
 import { nextSentExpiry, partyErrorMessage, reconcileSentInvites } from './logic';

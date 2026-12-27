@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Share, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Avatar, Button, EmptyState, ErrorState, LoadingState, Text } from '../../components/ui';
 import { LEGAL_BASE_URL } from '../../lib/legalLinks';
 import { useFilteredText, usePlayerName } from '../../lib/safety';

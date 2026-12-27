@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../lib/dialog';
 import { Button, Chip, ChipRow, EmptyState, Screen, Text, TextField } from '../components/ui';
 import { useT } from '../lib/i18n';
 import { errorMessage, supabase } from '../lib/supabase';

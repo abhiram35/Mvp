@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button } from '../../components/ui';
 import { errorMessage, supabase } from '../../lib/supabase';
 import type { Friendship } from '../../lib/types';

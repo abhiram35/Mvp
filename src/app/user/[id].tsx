@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, EmptyState, ErrorState, LoadingState, Screen, SectionHeader } from '../../components/ui';
 import { ActionRow } from '../../features/profile/ActionRow';
 import { FriendButton } from '../../features/friends/FriendButton';

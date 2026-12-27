@@ -1,7 +1,8 @@
 import { errorMessage } from '../../../lib/supabase';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
+import { Alert } from '../../../lib/dialog';
 import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, Text, TextField } from '../../../components/ui';
 import { useMyStatus } from '../../../features/moderation/useMyStatus';
 import { fetchMyTeams } from '../../../features/scrims/api';

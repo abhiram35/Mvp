@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Alert, BackHandler, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, Chip, ChipRow, EmptyState, ErrorState, LiveDot, ScreenHeader, Text } from '../../components/ui';
 import { DuoReveal } from './DuoReveal';
 import { GameCarousel } from './GameCarousel';

@@ -1,7 +1,8 @@
 import { errorMessage } from '../../lib/supabase';
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, Chip, ChipRow, Screen, SelectField, Text, TextField } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
 import { createTeam } from '../../features/scrims/api';

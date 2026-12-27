@@ -3,7 +3,8 @@
 // The player bar and the section switch live in src/app/(tabs)/play.tsx.
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, SectionHeader, Text } from '../../components/ui';
 import { scriptTextStyle, useLanguage, useT } from '../../lib/i18n';
 import { useNow } from '../../lib/hooks';

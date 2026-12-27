@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Avatar, Button, LiveDot, Text } from '../../components/ui';
 import { useNow } from '../../lib/hooks';
 import { usePlayerName } from '../../lib/safety';

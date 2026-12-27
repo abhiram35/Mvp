@@ -1,7 +1,8 @@
 import { errorMessage } from '../../lib/supabase';
 import { router, Stack } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, Text } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
 import { fetchMyInvites, fetchMyTeams, respondTeamInvite, useLoader } from '../../features/scrims/api';

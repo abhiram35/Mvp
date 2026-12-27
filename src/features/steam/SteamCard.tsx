@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Avatar, Button, Card, Stat, Text } from '../../components/ui';
 import { useLatestRef } from '../../lib/hooks';
 import { safeOpenUrl } from '../../lib/links';

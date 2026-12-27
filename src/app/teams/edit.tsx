@@ -1,7 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Avatar, Button, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SelectField, Text, TextField } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
 import { useMyStatus } from '../../features/moderation/useMyStatus';

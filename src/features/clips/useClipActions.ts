@@ -1,7 +1,7 @@
 // Shared actions for clip pages (feed + single clip): play, GG, share, squad up, delete.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { useLatestRef } from '../../lib/hooks';
 import { PAUSED_MESSAGE } from '../../lib/supabase';
 import { useMyStatus } from '../moderation/useMyStatus';

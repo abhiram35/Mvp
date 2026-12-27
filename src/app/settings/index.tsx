@@ -3,7 +3,8 @@
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../../lib/dialog';
 import { Screen, SectionHeader, Text } from '../../components/ui';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { unregisterPush } from '../../features/notifications/push';

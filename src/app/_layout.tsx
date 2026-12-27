@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OfflineBanner } from '../components/OfflineBanner';
+import { DialogHost } from '../lib/dialog';
 import { EmptyState, LoadingState, Screen } from '../components/ui';
 import type { Gate } from '../features/age/logic';
 import { UnderAgeScreen } from '../features/age/UnderAgeScreen';
@@ -179,6 +180,8 @@ function RootLayout() {
               <OfflineBanner />
               <RootNavigator />
             </View>
+            {/* Themed Alert.alert dialogs (src/lib/dialog.tsx). */}
+            <DialogHost />
           </AuthProvider>
         </GGErrorBoundary>
       </ThemeProvider>

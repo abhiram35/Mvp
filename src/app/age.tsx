@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Alert } from '../lib/dialog';
 import { Button, EmptyState, LoadingState, Screen, ScreenHeader, Text } from '../components/ui';
 import { readRefusal } from '../features/age/api';
 import { ageBandFor, birthYears, isFutureBirth, refusalAction } from '../features/age/logic';

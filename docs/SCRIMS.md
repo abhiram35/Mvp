@@ -127,6 +127,16 @@ wins, played, fewer no-shows, name. `p_days` null = all time. The app's Scrims s
 is open). `register_team` then only accepts teams whose `eligible_rank <= ladder_top` on the
 tournament's game (and region, if set) over the last 30 days. Teams already registered stay in.
 
+## Country-level areas (migration 0035_scrim_areas.sql)
+
+Inside India everyone plays on the same servers, so scrims, teams and tournaments show and compare
+regions by **area**: the four India regions are one area, "India"; the rest (South Asia, Middle
+East, Southeast Asia, Europe, North America, Other) are already country / continent sized. Rows keep
+their detailed region. `gg_region_area(region)` (internal) groups them; `register_team` (regional
+tournaments) and `get_scrim_ladder` (region filter) compare areas. The board and ladder have no
+region filter; team and tournament forms pick the area from a dropdown (`SelectField`). Client
+helpers: `areaLabel`, `sameArea`, `regionForArea` in `src/features/scrims/logic.ts`.
+
 ## Not in Phase 1
 
 Brackets/tournaments (Phase 2), paid entry (Phase 3: needs registration with India's Online

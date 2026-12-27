@@ -3,8 +3,7 @@ import { memo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Card, Text } from '../../components/ui';
-import { regionLabel } from '../lfg/format';
-import { formatScrimTime } from '../scrims/logic';
+import { areaLabel, formatScrimTime } from '../scrims/logic';
 import { ensureContrast, fontSize, makeStyles, spacing, useDesign, useTheme } from '../../theme';
 import { groupRounds, PHASE_LABELS, roundName, slotsLabel, tournamentPhase, type Phase } from './logic';
 import type { Tournament, TournamentMatch } from './types';
@@ -60,7 +59,7 @@ export const TournamentCard = memo(function TournamentCard({
     <Card onPress={onPress} style={s.card} accessibilityLabel={`${tournament.name}, ${PHASE_LABELS[phase]}, ${formatScrimTime(tournament.starts_at, now)}, ${slotsLabel(registered, tournament.max_teams)}`}>
       <View style={s.top}>
         <Text variant="label" style={s.kicker}>
-          {[gameName, tournament.region ? regionLabel(tournament.region) : 'All regions'].filter(Boolean).join(' · ')}
+          {[gameName, tournament.region ? areaLabel(tournament.region) : 'All regions'].filter(Boolean).join(' · ')}
         </Text>
         <PhasePill phase={phase} />
       </View>

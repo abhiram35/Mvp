@@ -4,10 +4,9 @@ import { useCallback, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, Text } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
-import { regionLabel } from '../../features/lfg/format';
 import { fetchMyInvites, fetchMyTeams, respondTeamInvite, useLoader } from '../../features/scrims/api';
 import { TeamTag } from '../../features/scrims/components';
-import { ROLE_LABELS } from '../../features/scrims/logic';
+import { areaLabel, ROLE_LABELS } from '../../features/scrims/logic';
 import { useUserId } from '../../providers/AuthProvider';
 import { makeStyles, spacing, useTheme } from '../../theme';
 
@@ -74,7 +73,7 @@ export default function MyTeamsScreen() {
                   <View style={{ flex: 1 }}>
                     <Text variant="strong">{inv.team ? `${inv.team.name} [${inv.team.tag}]` : 'A team'}</Text>
                     <Text variant="caption">
-                      {[byId(inv.team?.game_id ?? null)?.name, inv.team ? regionLabel(inv.team.region) : null].filter(Boolean).join(' · ')}
+                      {[byId(inv.team?.game_id ?? null)?.name, inv.team ? areaLabel(inv.team.region) : null].filter(Boolean).join(' · ')}
                     </Text>
                   </View>
                 </View>
@@ -109,7 +108,7 @@ export default function MyTeamsScreen() {
                   <TeamTag team={m.team} highlight={m.role === 'captain'} />
                   <View style={{ flex: 1 }}>
                     <Text variant="strong">{`${m.team.name} [${m.team.tag}]`}</Text>
-                    <Text variant="caption">{[byId(m.team.game_id)?.name, regionLabel(m.team.region), ROLE_LABELS[m.role]].filter(Boolean).join(' · ')}</Text>
+                    <Text variant="caption">{[byId(m.team.game_id)?.name, areaLabel(m.team.region), ROLE_LABELS[m.role]].filter(Boolean).join(' · ')}</Text>
                   </View>
                 </View>
               </Card>

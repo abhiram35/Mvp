@@ -3,9 +3,8 @@ import { memo } from 'react';
 import { StyleSheet, Text as RNText, View } from 'react-native';
 import { Button, Card, Text } from '../../components/ui';
 import { t as translate, useLanguage, useT } from '../../lib/i18n';
-import { regionLabel } from '../lfg/format';
 import { ensureContrast, fontSize, makeStyles, spacing, useTheme } from '../../theme';
-import { displayStatus, FORMAT_LABELS, formatScrimTime, isStreamingNow, startsIn, STATUS_LABELS, streamPlatform, type DisplayStatus } from './logic';
+import { areaLabel, displayStatus, FORMAT_LABELS, formatScrimTime, isStreamingNow, startsIn, STATUS_LABELS, streamPlatform, type DisplayStatus } from './logic';
 import type { Scrim, Team } from './types';
 
 /** Square team tag, e.g. [VNQ]. */
@@ -103,7 +102,7 @@ export const ScrimCard = memo(function ScrimCard({
       onPress={onPress}
       testID="scrim-card"
       style={s.card}
-      accessibilityLabel={`${teamLabel(scrim.host)} versus ${scrim.opponent ? teamLabel(scrim.opponent) : T('scrims.openSlot')}, ${when}, ${FORMAT_LABELS[scrim.format]}, ${regionLabel(scrim.region)}, ${ranks}, ${live ? 'live on stream' : STATUS_LABELS[status]}${scrim.stream_allowed && !live ? ', will be streamed' : ''}`}
+      accessibilityLabel={`${teamLabel(scrim.host)} versus ${scrim.opponent ? teamLabel(scrim.opponent) : T('scrims.openSlot')}, ${when}, ${FORMAT_LABELS[scrim.format]}, ${areaLabel(scrim.region)}, ${ranks}, ${live ? 'live on stream' : STATUS_LABELS[status]}${scrim.stream_allowed && !live ? ', will be streamed' : ''}`}
     >
       <View style={s.top}>
         <Text variant="label" style={s.when}>
@@ -131,7 +130,7 @@ export const ScrimCard = memo(function ScrimCard({
         </View>
       </View>
       <Text variant="caption" style={s.meta}>
-        {[gameName, FORMAT_LABELS[scrim.format], regionLabel(scrim.region), ranks].filter(Boolean).join(' · ')}
+        {[gameName, FORMAT_LABELS[scrim.format], areaLabel(scrim.region), ranks].filter(Boolean).join(' · ')}
       </Text>
       {scrim.notes ? (
         <Text variant="caption" numberOfLines={2} style={{ marginTop: spacing.xs }}>

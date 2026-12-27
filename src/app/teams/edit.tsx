@@ -2,13 +2,11 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Avatar, Button, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, Text, TextField } from '../../components/ui';
+import { Avatar, Button, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SelectField, Text, TextField } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
-import { REGIONS, regionLabel } from '../../features/lfg/format';
-import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { changeTeamGame, deleteTeam, fetchTeam, fetchTeamMembers, removeTeamMember, setTeamMemberRole, updateTeam, useLoader } from '../../features/scrims/api';
-import { cleanTag, isScrimGame, ROLE_LABELS, teamFormProblem } from '../../features/scrims/logic';
+import { AREA_OPTIONS, cleanTag, isScrimGame, regionArea, regionForArea, ROLE_LABELS, teamFormProblem } from '../../features/scrims/logic';
 import type { TeamMember, TeamRole } from '../../features/scrims/types';
 import { isHiddenPlayer } from '../../lib/players';
 import { usePlayerName } from '../../lib/safety';
@@ -16,8 +14,6 @@ import { errorMessage } from '../../lib/supabase';
 import type { Region } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
 import { makeStyles, spacing, useTheme } from '../../theme';
-
-const REGION_OPTIONS = REGIONS.map((r) => ({ value: r, label: regionLabel(r) }));
 
 /** Captain only: rename, change tag / region, roles and captaincy, remove players, move game, delete. */
 export default function EditTeamScreen() {
@@ -52,8 +48,9 @@ export default function EditTeamScreen() {
   const tag = tagDraft ?? team?.tag ?? '';
   const region = regionDraft ?? team?.region ?? null;
   const game = gameDraft ?? team?.game_id ?? null;
-  const problem = teamFormProblem(name, tag) ?? (region ? null : 'Pick a region.');
+  const problem = teamFormProblem(name, tag) ?? (region ? null : 'Pick a country or region.');
   const changed = !!team && (name.trim() !== team.name || tag !== team.tag || region !== team.region);
+  const area = regionArea(region);
 
   const act = async (key: string, fn: () => Promise<unknown>, failTitle: string, after?: () => void) => {
     setBusy(key);
@@ -179,7 +176,7 @@ export default function EditTeamScreen() {
         autoCorrect={false}
         hint="2–5 letters or numbers, shown like [NOWL]"
       />
-      <HorizontalChips label="Region" options={REGION_OPTIONS} value={region} onChange={(v) => v && setRegionDraft(v)} />
+      <SelectField label="Country / region" options={AREA_OPTIONS} value={area} onChange={(v) => v && setRegionDraft(regionForArea(v, team.region))} />
       <Button title="Save changes" icon="checkmark" style={{ marginTop: spacing.lg }} onPress={save} loading={busy === 'save'} disabled={!changed || !!problem || banned} />
 
       <SectionHeader title={`Roster (${members.length})`} style={s.sectionHead} />

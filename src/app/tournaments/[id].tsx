@@ -5,11 +5,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
 import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SegmentedControl, Text } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
-import { regionLabel } from '../../features/lfg/format';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { fetchMyTeams } from '../../features/scrims/api';
 import { TeamTag } from '../../features/scrims/components';
-import { FORMAT_LABELS, formatScrimTime, startsIn, streamPlatform } from '../../features/scrims/logic';
+import { areaLabel, FORMAT_LABELS, formatScrimTime, sameArea, startsIn, streamPlatform } from '../../features/scrims/logic';
 import {
   cancelTournament,
   checkInTeam,
@@ -83,7 +82,7 @@ export default function TournamentScreen() {
     const myMembership = myEntry ? (myTeams.find((m) => m.team.id === myEntry.team_id) ?? null) : null;
     const captained = myTeams.filter((m) => m.role === 'captain' && m.team.game_id === tour.game_id).map((m) => m.team);
     // Region-locked tournaments only take teams from that region (the server checks this too).
-    const eligible = captained.filter((x) => !tour.region || x.region === tour.region);
+    const eligible = captained.filter((x) => !tour.region || sameArea(x.region, tour.region));
     const wrongRegion = captained.length > 0 && eligible.length === 0;
     const active = activeEntries(entries);
     const checkedIn = entries.filter((e) => e.status === 'registered' && e.checked_in_at).length;
@@ -157,7 +156,7 @@ export default function TournamentScreen() {
         <Card tone="panel" style={s.hero}>
           <View style={s.heroTop}>
             <RNText style={[s.kicker, { color: t.colors.onPanel }]}>
-              {[game?.name, tour.region ? regionLabel(tour.region) : 'All regions'].filter(Boolean).join(' · ')}
+              {[game?.name, tour.region ? areaLabel(tour.region) : 'All regions'].filter(Boolean).join(' · ')}
             </RNText>
             <PhasePill phase={phase} />
           </View>
@@ -244,7 +243,7 @@ export default function TournamentScreen() {
                 <Text variant="strong">Want to play?</Text>
                 <Text muted>
                   {wrongRegion
-                    ? `This tournament is only for teams in ${tour.region ? regionLabel(tour.region) : 'its region'}.`
+                    ? `This tournament is only for teams in ${tour.region ? areaLabel(tour.region) : 'its region'}.`
                     : `Team captains register here. Make a ${game?.name ?? ''} team with ${TOURNAMENT_RULES.minRoster}+ players first.`}
                 </Text>
                 <Button title="My teams" variant="secondary" size="sm" onPress={() => router.push('/teams')} />

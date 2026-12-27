@@ -6,7 +6,6 @@ import { Alert, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'rea
 import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, Text, TextField } from '../../components/ui';
 import { safeOpenUrl } from '../../lib/links';
 import { useGames } from '../../features/games/useGames';
-import { regionLabel } from '../../features/lfg/format';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { OpenInDiscordButton } from '../../features/party/DiscordButton';
 import { extractDiscordInvite, stripDiscordInvite } from '../../features/party/discord';
@@ -39,6 +38,7 @@ import {
 } from '../../features/scrims/api';
 import { LivePill, StatusPill, TeamTag, teamLabel } from '../../features/scrims/components';
 import {
+  areaLabel,
   canClaimNoShow,
   canEscalate,
   checkInWindow,
@@ -255,7 +255,7 @@ export default function ScrimRoomScreen() {
           <Text style={[s.heroMeta, { color: t.colors.onPanel, textAlign: 'center' }]}>
             {formatScrimTime(scrim.scheduled_at, now)} · {startsIn(scrim.scheduled_at, now)}
           </Text>
-          <Text style={[s.heroSub, { color: t.colors.onPanel }]}>{[FORMAT_LABELS[scrim.format], regionLabel(scrim.region), ranks].join(' · ')}</Text>
+          <Text style={[s.heroSub, { color: t.colors.onPanel }]}>{[FORMAT_LABELS[scrim.format], areaLabel(scrim.region), ranks].join(' · ')}</Text>
           {notesText ? <Text style={[s.heroSub, { color: t.colors.onPanel }]}>“{notesText}”</Text> : null}
           {notesInvite ? (
             <View style={{ alignItems: 'center' }}>
@@ -371,7 +371,7 @@ export default function ScrimRoomScreen() {
                   <TeamTag team={r.team} size={40} />
                   <View style={{ flex: 1 }}>
                     <Text variant="strong">{teamLabel(r.team)}</Text>
-                    <Text variant="caption">{r.team ? regionLabel(r.team.region) : ''}</Text>
+                    <Text variant="caption">{r.team ? areaLabel(r.team.region) : ''}</Text>
                   </View>
                   <Button title="Team" size="sm" variant="ghost" onPress={() => router.push({ pathname: '/teams/[id]', params: { id: r.team_id } })} />
                 </View>

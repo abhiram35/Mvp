@@ -2,12 +2,10 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text as RNText, View } from 'react-native';
 import { Button, EmptyState, ErrorState, IconButton, ListRow, LoadingState, SegmentedControl, Text } from '../../components/ui';
-import type { Region } from '../../lib/types';
 import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
-import { regionLabel } from '../lfg/format';
 import { fetchLadder, useLoader, type MyMembership } from './api';
 import { TeamTag } from './components';
-import { challengerTeams, LADDER, LADDER_RULES_TEXT, scrimsToQualify } from './logic';
+import { areaLabel, challengerTeams, LADDER, LADDER_RULES_TEXT, scrimsToQualify } from './logic';
 import type { LadderRow } from './types';
 
 type Window = '30' | 'all';
@@ -22,12 +20,10 @@ const WINDOWS = [
  */
 export function LadderTab({
   gameId,
-  region,
   myTeams,
   header,
 }: {
   gameId: string | null;
-  region: Region | null;
   myTeams: MyMembership[];
   header: ReactElement;
 }) {
@@ -35,8 +31,8 @@ export function LadderTab({
   const s = useStyles();
   const [win, setWin] = useState<Window>('30');
   const ladder = useLoader(
-    useCallback(() => (gameId ? fetchLadder(gameId, region, win === '30' ? LADDER.days : null) : Promise.resolve([] as LadderRow[])), [gameId, region, win]),
-    `ladder-${gameId}-${region}-${win}`,
+    useCallback(() => (gameId ? fetchLadder(gameId, null, win === '30' ? LADDER.days : null) : Promise.resolve([] as LadderRow[])), [gameId, win]),
+    `ladder-${gameId}-${win}`,
   );
 
   const mine = useMemo(() => new Set(myTeams.map((m) => m.team.id)), [myTeams]);
@@ -61,7 +57,7 @@ export function LadderTab({
     const extra = [
       item.no_shows > 0 ? `${item.no_shows} no-show${item.no_shows === 1 ? '' : 's'}` : null,
       item.late_cancels > 0 ? `${item.late_cancels} late cancel${item.late_cancels === 1 ? '' : 's'}` : null,
-      region ? null : regionLabel(item.region),
+      areaLabel(item.region),
     ]
       .filter(Boolean)
       .join(' · ');

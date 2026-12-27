@@ -1,6 +1,7 @@
 // Pure scrim rules shared by the screens (no React, no network) — unit-tested.
 // The server enforces the same rules (0014_scrims.sql); these only drive the UI.
 
+import type { Region } from '../../lib/types';
 import type { Scrim, ScrimFormat, ScrimStatus, TeamRole } from './types';
 
 const MIN = 60_000;
@@ -275,4 +276,47 @@ export function boardCountsLabel(c: { scrims: number; teams: number }): string {
 /** Which of my captained teams can challenge / request against this team: same game, not the same team. */
 export function challengerTeams<T extends { id: string; game_id: string }>(captained: readonly T[], target: { id: string; game_id: string }): T[] {
   return captained.filter((x) => x.game_id === target.game_id && x.id !== target.id);
+}
+
+// ── Country-level areas (scrims, teams, tournaments) ────────────────────────
+// Inside India everyone plays on the same servers, so the four India regions are one area,
+// "India". Other regions are already country / continent sized. The database still stores the
+// detailed region (gg_region_area() in 0035 groups them the same way).
+export type ScrimArea = 'india' | 'south_asia' | 'middle_east' | 'southeast_asia' | 'europe' | 'north_america' | 'other';
+
+export const AREA_OPTIONS: readonly { value: ScrimArea; label: string }[] = [
+  { value: 'india', label: 'India' },
+  { value: 'south_asia', label: 'South Asia' },
+  { value: 'middle_east', label: 'Middle East' },
+  { value: 'southeast_asia', label: 'Southeast Asia' },
+  { value: 'europe', label: 'Europe' },
+  { value: 'north_america', label: 'North America' },
+  { value: 'other', label: 'Other' },
+];
+
+export function regionArea(region: Region | string | null | undefined): ScrimArea | null {
+  if (!region) return null;
+  if (region.startsWith('india_')) return 'india';
+  return (AREA_OPTIONS.find((o) => o.value === region)?.value ?? 'other') as ScrimArea;
+}
+
+export function areaLabel(region: Region | string | null | undefined): string {
+  const a = regionArea(region);
+  return AREA_OPTIONS.find((o) => o.value === a)?.label ?? 'Other';
+}
+
+export function sameArea(a: Region | string | null | undefined, b: Region | string | null | undefined): boolean {
+  return regionArea(a) !== null && regionArea(a) === regionArea(b);
+}
+
+/**
+ * The region to store for a picked area. For India: keep the current value if it's already an
+ * India region, else the player's own India region, else India – North (all India regions are
+ * treated the same).
+ */
+export function regionForArea(area: ScrimArea, current?: Region | null, fallback?: Region | null): Region {
+  if (area !== 'india') return area;
+  if (current && current.startsWith('india_')) return current;
+  if (fallback && fallback.startsWith('india_')) return fallback;
+  return 'india_north';
 }

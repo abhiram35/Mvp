@@ -6,7 +6,6 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from '
 import { Avatar, Button, Card, EmptyState, ErrorState, LoadingState, Screen, Stat, Text } from '../../components/ui';
 import { useFriends } from '../../features/friends/hooks';
 import { useGames } from '../../features/games/useGames';
-import { regionLabel } from '../../features/lfg/format';
 import {
   fetchLadder,
   fetchMyInviteForTeam,
@@ -23,7 +22,7 @@ import {
   useLoader,
 } from '../../features/scrims/api';
 import { ScrimCard, TeamTag } from '../../features/scrims/components';
-import { challengerTeams, LADDER, reliabilityLabel, ROLE_LABELS, SCRIM_RULES } from '../../features/scrims/logic';
+import { areaLabel, challengerTeams, LADDER, reliabilityLabel, ROLE_LABELS, SCRIM_RULES } from '../../features/scrims/logic';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { useNow } from '../../lib/hooks';
 import { useUserId } from '../../providers/AuthProvider';
@@ -137,7 +136,7 @@ export default function TeamScreen() {
             <Text variant="heading" accessibilityRole="header">
               {team.name}
             </Text>
-            <Text variant="label">{[byId(team.game_id)?.name, regionLabel(team.region)].filter(Boolean).join(' · ')}</Text>
+            <Text variant="label">{[byId(team.game_id)?.name, areaLabel(team.region)].filter(Boolean).join(' · ')}</Text>
             <Text variant="caption" style={{ marginTop: 2 }} onPress={() => router.push({ pathname: '/scrims', params: { tab: 'ladder' } })}>
               {ladderLine}
             </Text>

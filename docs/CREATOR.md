@@ -42,7 +42,8 @@ and the RPC only ever returns your own numbers. Other players' profiles show Fol
 **Follow / Follow back / Following** button next to Add friend.
 
 ## Profile layout
-Cover (the main game's art, faded into the background) → header → Creator stats card (own only) →
+Cover (the main game's art, faded into the background) → header (no play style / mic / languages /
+play times: those only power duo matching and its "why you match" reasons) → Creator stats card (own only) →
 **Clips** grid (3 columns, first 6, "Show all") → dropdowns: **Games** (art stack preview),
 **Steam** (account avatar + game count), **Statistics** (Counter-Strike K/D and headshots from
 Steam). Components: `ProfileCover`, `ProfileSections`, `DropdownSection`, `ProfileClipsGrid`.

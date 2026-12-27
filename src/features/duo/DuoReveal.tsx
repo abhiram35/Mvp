@@ -128,7 +128,7 @@ export function DuoReveal({
 
   const name = match.profile.display_name || match.profile.username;
   const myName = me?.display_name || me?.username || 'You';
-  const reasons = matchReasons(match, { gameName, myRegion: me?.region ?? null });
+  const reasons = matchReasons(match, { gameName, myRegion: me?.region ?? null, me });
 
   return (
     <View

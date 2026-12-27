@@ -27,7 +27,7 @@ or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the s
    Duo card). Everything else sits on the background, split by hairlines and spacing:
    - lists and settings use `ListRow` with a plain line icon (no tile or circle behind it);
    - labels are coloured text, not pills (post type, Solved, Spoiler, "Playing");
-   - several short facts go on one line of text joined by " · " (profile preferences, praise),
+   - several short facts go on one line of text joined by " · " (praise, match reasons),
      not one chip each; chips are only for choices you tap (filters, pickers);
    - controls that aren't used every visit hide behind an icon (Community search). Filters come
      from the content: tapping a post's type or game filters the feed, shown as "Showing X ✕".

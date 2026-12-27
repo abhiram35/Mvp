@@ -7,6 +7,7 @@ import { BAR_HEIGHT, BarTab, BarToneContext, barToneFor, PlayTabButton } from '.
 import { tabTestId } from '../../features/lobby/playRoutes';
 import { usePendingPartyInvites } from '../../features/lobby/usePlayBadge';
 import { BannedBanner, BannedBannerHost } from '../../features/moderation/BannedBanner';
+import { UpdateBanner } from '../../features/updates/UpdateBanner';
 import { shouldShowWelcome } from '../../features/onboarding/welcome';
 import { useAuth } from '../../providers/AuthProvider';
 import { useT } from '../../lib/i18n';
@@ -45,6 +46,8 @@ export default function TabsLayout() {
       {/* Banned players see this above every tab (renders nothing otherwise). It pads the top
           safe area itself; tab screens' SafeAreaViews then only pad what still overlaps. */}
       <BannedBanner safeArea force />
+      {/* GitHub test builds only: "Update ready" with a one-tap download + install. */}
+      <UpdateBanner />
       <BannedBannerHost>
         <Tabs
           // The bar is a normal (non-floating) bar: screens end where it starts, so no screen

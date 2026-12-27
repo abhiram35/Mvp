@@ -31,6 +31,10 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.VINQ_API_URL || 'https://swjjkryldavijgohiphy.supabase.co' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VINQ_API_URL && secrets.SUPABASE_ANON_KEY || 'sb_publishable_Y6Wsoiu9k1-pN7i2yQz2jw_8CVuEKE0' }}
       EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
+      # In-app updates (src/features/updates): the app compares its commit with the newest
+      # test-<sha> pre-release and offers a one-tap download + install.
+      EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
+      EXPO_PUBLIC_UPDATE_CHANNEL: github-test
       EXPO_NO_TELEMETRY: '1'
       SENTRY_DISABLE_AUTO_UPLOAD: 'true'
       NODE_ENV: production
@@ -53,13 +57,22 @@ jobs:
 
       - run: npm ci
 
-      - name: Turn off over-the-air updates for this build
-        # Test APKs aren't linked to an EAS project, so they run the bundled JS only.
+      - name: Test-build settings (no EAS updates, self-update, rising version code)
+        # Test APKs aren't linked to an EAS project, so they run the bundled JS only. They update
+        # themselves from GitHub releases instead, which needs Android's "install apps" permission
+        # (test builds only: Play builds must not ask for it). versionCode rises with every run so
+        # each new APK installs over the last one.
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           node -e "
             const fs = require('fs');
             const a = JSON.parse(fs.readFileSync('app.json', 'utf8'));
             a.expo.updates = { ...(a.expo.updates || {}), enabled: false };
+            const android = a.expo.android || {};
+            android.permissions = Array.from(new Set([...(android.permissions || []), 'android.permission.REQUEST_INSTALL_PACKAGES']));
+            android.versionCode = 100 + Number(process.env.RUN_NUMBER);
+            a.expo.android = android;
             fs.writeFileSync('app.json', JSON.stringify(a, null, 2));
           "
 
@@ -98,6 +111,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.apk.outputs.name }}
@@ -108,6 +124,11 @@ jobs:
         run: |
           set -euo pipefail
           tag="test-${GITHUB_SHA::7}"
+          # "What's new" is shown in the app's update bar: the merged PR's title (a merge commit's
+          # body), or the commit subject.
+          whats_new=$(git log -1 --pretty=%b | sed -n '1p')
+          [ -n "$whats_new" ] || whats_new=$(git log -1 --pretty=%s)
+          notes=$(printf "What's new: %s\n\nTest APK signed with the standard React Native test key. For trying the app, not for wide distribution." "$whats_new")
           gh release create "$tag" "$NAME" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Vinq test build ${GITHUB_SHA::7}" \
-            --notes "Test APK signed with the standard React Native test key. For trying the app, not for wide distribution."
+            --notes "$notes"

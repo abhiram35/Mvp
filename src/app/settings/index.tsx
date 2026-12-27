@@ -1,5 +1,6 @@
 // Settings: only settings. Friends, Messages, Activity and Teams live where they're used
 // (Me, the Community top bar, Scrims).
+import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -7,6 +8,7 @@ import { Screen, SectionHeader, Text } from '../../components/ui';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { unregisterPush } from '../../features/notifications/push';
 import { ActionRow } from '../../features/profile/ActionRow';
+import { BUILD_SHA, downloadAndInstall, fetchLatestTestRelease, isUpdate, SELF_UPDATES, sizeLabel } from '../../features/updates/apkUpdate';
 import { showCommunityGuidelines } from '../../features/safety/guidelines';
 import { useT } from '../../lib/i18n';
 import { openPrivacyPolicy, openTerms } from '../../lib/legalLinks';
@@ -24,6 +26,31 @@ export default function SettingsScreen() {
   const { isModerator } = useMyStatus();
   const [deleting, setDeleting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const versionLabel = `${Application.nativeApplicationVersion ?? ''}${BUILD_SHA ? ` · test ${BUILD_SHA}` : ''}`;
+
+  const checkUpdates = async () => {
+    setChecking(true);
+    try {
+      const rel = await fetchLatestTestRelease();
+      if (!isUpdate(rel, BUILD_SHA)) {
+        Alert.alert("You're up to date", `This is the newest test build (${BUILD_SHA}).`);
+        return;
+      }
+      Alert.alert('Update ready', `${rel.notes ? `What's new: ${rel.notes}\n\n` : ''}Download ${sizeLabel(rel.sizeBytes) || 'the update'} and install it now? Your account and data stay.`, [
+        { text: 'Later', style: 'cancel' },
+        {
+          text: 'Update',
+          onPress: () =>
+            void downloadAndInstall(rel, () => undefined).catch((e: unknown) => Alert.alert("Couldn't update", errorMessage(e))),
+        },
+      ]);
+    } catch (e) {
+      Alert.alert("Couldn't check for updates", errorMessage(e));
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const doSignOut = async () => {
     setSigningOut(true);
@@ -96,6 +123,18 @@ export default function SettingsScreen() {
         <ActionRow icon="chatbox-ellipses-outline" label="Send feedback" onPress={() => router.push('/feedback')} />
         <ActionRow icon="logo-discord" label="Join our Discord" value="Suggestions" onPress={() => void openDiscord()} />
         <ActionRow icon="shield-checkmark-outline" label="Community guidelines" onPress={showCommunityGuidelines} last />
+      </View>
+
+      <SectionHeader title="About" style={s.head} />
+      <View>
+        <ActionRow
+          icon="information-circle-outline"
+          label={SELF_UPDATES ? (checking ? 'Checking for updates…' : 'Check for updates') : 'Version'}
+          value={versionLabel}
+          disabled={checking}
+          onPress={() => (SELF_UPDATES ? void checkUpdates() : undefined)}
+          last
+        />
       </View>
 
       <SectionHeader title="Legal" style={s.head} />

@@ -522,3 +522,53 @@ export async function shareClip(clip: Pick<Clip, 'title' | 'url' | 'platform'>):
   const res = await Share.share(content, { dialogTitle: 'Share clip' });
   return res.action !== Share.dismissedAction;
 }
+
+// ── Profile clips grid ──────────────────────────────────────────────────────
+
+export const PROFILE_CLIPS_PAGE = 30;
+
+/** A player's clips for their profile grid, newest first (RLS hides removed / blocked). */
+export async function fetchProfileClips(authorId: string, before?: string): Promise<Clip[]> {
+  let q = supabase
+    .from('clips')
+    .select(`*, ${AUTHOR_SELECT}`)
+    .eq('author_id', authorId)
+    .is('removed_at', null)
+    .order('created_at', { ascending: false })
+    .limit(PROFILE_CLIPS_PAGE);
+  if (before) q = q.lt('created_at', before);
+  const { data, error } = await q;
+  if (error) throw error;
+  return ((data ?? []) as unknown[]).map((r) => normaliseClip(r)).filter((c): c is Clip => !!c);
+}
+
+/**
+ * View totals for my own clips (0042 clip_view_totals: only the author can read them).
+ * Returns an empty map for anyone else's clips, or on an older database.
+ */
+export async function fetchMyClipViews(clipIds: readonly string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (clipIds.length === 0) return out;
+  const { data, error } = await supabase.from('clip_view_totals').select('clip_id, views').in('clip_id', [...clipIds]);
+  if (error) return out;
+  for (const r of (data ?? []) as { clip_id: unknown; views: unknown }[]) {
+    if (typeof r.clip_id === 'string') out.set(r.clip_id, num(r.views));
+  }
+  return out;
+}
+
+/** Views on one of my clips, for its page (null while loading, or when it isn't mine). */
+export function useMyClipViews(clipId: string | undefined, mine: boolean): number | null {
+  const [res, setRes] = useState<{ id: string; views: number } | null>(null);
+  useEffect(() => {
+    if (!clipId || !mine) return;
+    let live = true;
+    void fetchMyClipViews([clipId]).then((m) => {
+      if (live) setRes({ id: clipId, views: m.get(clipId) ?? 0 });
+    });
+    return () => {
+      live = false;
+    };
+  }, [clipId, mine]);
+  return mine && res && res.id === clipId ? res.views : null;
+}

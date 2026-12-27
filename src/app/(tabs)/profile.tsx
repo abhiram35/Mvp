@@ -1,14 +1,16 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, EmptyState, ErrorState, IconButton, ListRow, LoadingState, Screen, ScreenHeader } from '../../components/ui';
+import { Button, EmptyState, ErrorState, IconButton, LoadingState, Screen, ScreenHeader } from '../../components/ui';
+import { useProfileClips } from '../../features/clips/ProfileClips';
 import { useCreatorStats, useFollowSummary } from '../../features/creator/api';
-import { creatorTeaser } from '../../features/creator/logic';
+import { CreatorStatsCard } from '../../features/creator/CreatorStatsCard';
+import { coverGameId } from '../../features/profile/cover';
+import { ProfileCover } from '../../features/profile/ProfileCover';
+import { ProfileSections } from '../../features/profile/ProfileSections';
 import { unregisterPush } from '../../features/notifications/push';
 import { BannedBanner } from '../../features/moderation/BannedBanner';
 import { useGames } from '../../features/games/useGames';
-import { ProfileGamesList } from '../../features/profile/ProfileGamesList';
-import { SteamCard } from '../../features/steam/SteamCard';
 import { ProfileHeader } from '../../features/profile/ProfileHeader';
 import { mainRankLabel } from '../../features/reputation/trust';
 import { useProfile } from '../../features/profile/useProfile';
@@ -27,6 +29,9 @@ export default function MyProfileScreen() {
   const [signingOut, setSigningOut] = useState(false);
   const { summary: follow, reload: reloadFollow } = useFollowSummary(userId ?? undefined);
   const { stats: creator, error: creatorError, refresh: refreshCreator } = useCreatorStats(7);
+  const clips = useProfileClips(userId ?? undefined, true);
+  const reloadClips = clips.reload;
+  const coverGame = byId(coverGameId(games));
 
   // Only for the "profile not found" state; Settings has the normal Sign out.
   const doSignOut = async () => {
@@ -46,7 +51,8 @@ export default function MyProfileScreen() {
       void reload();
       reloadFollow();
       refreshCreator();
-    }, [reload, reloadFollow, refreshCreator]),
+      reloadClips();
+    }, [reload, reloadFollow, refreshCreator, reloadClips]),
   );
 
   if (loading && !profile) {
@@ -77,6 +83,7 @@ export default function MyProfileScreen() {
 
   return (
     <Screen scroll>
+      <ProfileCover game={coverGame} />
       <ScreenHeader
         title={profile.username ? `@${profile.username}` : 'Me'}
         right={
@@ -108,39 +115,27 @@ export default function MyProfileScreen() {
         </View>
       </ProfileHeader>
 
-      {/* Creator stats: hidden only when the server doesn't have them yet. */}
-      {creator || !creatorError ? (
-        <ListRow
-          icon="stats-chart-outline"
-          title="Creator stats"
-          subtitle={creatorTeaser(creator)}
-          onPress={() => router.push('/creator')}
-          divider="none"
-          flush
+      {/* Only on your own profile, and hidden only when the server doesn't have stats yet. */}
+      {creator || !creatorError ? <CreatorStatsCard stats={creator} /> : null}
+
+      {userId ? (
+        <ProfileSections
+          own
+          profileId={userId}
+          clips={clips}
+          games={games}
+          gameIds={gameIds}
+          steam={steam}
+          steamError={steamError}
+          onChanged={() => void reload()}
         />
       ) : null}
-
-      <View style={styles.section}>
-        <ProfileGamesList games={games} gameIds={gameIds} own profileId={userId ?? undefined} onChanged={() => void reload()} />
-        {userId ? (
-          <SteamCard
-            account={steam}
-            own
-            profileId={userId}
-            myGameIds={games.map((g) => g.game_id)}
-            onChanged={() => void reload()}
-            loadError={steamError}
-            onRetry={() => void reload()}
-          />
-        ) : null}
-      </View>
     </Screen>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
-    section: { marginTop: spacing.xl },
     headerActions: { flexDirection: 'row', alignItems: 'center' },
     actions: { flexDirection: 'row', gap: spacing.sm },
   }),

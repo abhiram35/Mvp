@@ -12,7 +12,7 @@ import { isHiddenPlayer } from '../../lib/players';
 import { useFilteredText, usePlayerName, useSensitive } from '../../lib/safety';
 import { SensitiveCover } from '../safety/SensitiveCover';
 import { spacing, useTheme } from '../../theme';
-import { useLiveClip } from './api';
+import { useLiveClip, useMyClipViews } from './api';
 import { ClipMedia, ON_MEDIA, ON_MEDIA_MUTED, TEXT_SHADOW, useMediaPalette } from './ClipMedia';
 import { agoLabel, formatCount, PLATFORM_LABELS, progressPercent, timeAgo } from './logic';
 import { RailButton } from './RailButton';
@@ -67,6 +67,8 @@ export const ClipPage = memo(function ClipPage({
   const clean = useFilteredText();
   const playerLabel = usePlayerName();
   const { cover, reveal } = useSensitive(baseClip.id, clip?.is_sensitive, mine);
+  // Views are creator stats: only the author sees them (0042).
+  const myViews = useMyClipViews(baseClip.id, mine && active);
   // Uploaded clips: tap to pause; scrolling to another clip and back starts it again.
   const [paused, setPaused] = useState(false);
   const [wasActive, setWasActive] = useState(active);
@@ -195,7 +197,7 @@ export const ClipPage = memo(function ClipPage({
         <View style={styles.metaRow}>
           <RNText style={[styles.sub, { fontFamily: t.fonts.body }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
             {PLATFORM_LABELS[clip.platform]} · {ago}
-            {clip.view_count ? ` · ${formatCount(clip.view_count)} ${clip.view_count === 1 ? 'view' : 'views'}` : ''}
+            {myViews !== null ? ` · ${formatCount(myViews)} ${myViews === 1 ? 'view' : 'views'}` : ''}
           </RNText>
           {clip.tournament_id ? (
             <Pressable

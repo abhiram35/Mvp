@@ -23,12 +23,15 @@ export function ProfileGamesList({
   own,
   profileId,
   onChanged,
+  headless,
 }: {
   games: ProfileGame[];
   gameIds?: Record<string, string>;
   own?: boolean;
   profileId?: string;
   onChanged?: () => void;
+  /** Inside a profile dropdown: no "Games" title or hint (the dropdown header has them). */
+  headless?: boolean;
 }) {
   const s = useStyles();
   const { byId } = useGames();
@@ -45,7 +48,7 @@ export function ProfileGamesList({
 
   return (
     <View>
-      <SectionHeader title="Games" />
+      {headless ? null : <SectionHeader title="Games" />}
       {own && games.length > 0 ? (
         <Text variant="label" style={s.hint}>Tap the play button next to a game to show friends what you&apos;re playing.</Text>
       ) : null}

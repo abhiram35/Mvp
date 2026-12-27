@@ -31,7 +31,10 @@ or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the s
      not one chip each; chips are only for choices you tap (filters, pickers);
    - controls that aren't used every visit hide behind an icon (Community search). Filters come
      from the content: tapping a post's type or game filters the feed, shown as "Showing X ✕".
-   - no cards inside cards, no dark header bands.
+   - no cards inside cards, no dark header bands. (Profiles are the one exception to "no hero": a
+     soft cover of the player's main game art that fades fully into the background, `ProfileCover`.)
+   - long profile sections open and close (`DropdownSection`): a line icon, title, one-line summary
+     and a small preview while closed.
    - **Community feed posts** follow Instagram's home feed (`FeedPost`): header (avatar, name, game ·
      time, type label for questions and events), full-width photos (`PostCarousel`: swipe, dots,
      "2/3", double tap = GG) or a large title for text posts, a tournament strip with Join, the

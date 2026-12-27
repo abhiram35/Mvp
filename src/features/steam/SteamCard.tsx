@@ -73,6 +73,8 @@ export function SteamCard({
   onChanged,
   loadError = false,
   onRetry,
+  hideStats,
+  bare,
 }: {
   account: SteamAccount | null;
   own?: boolean;
@@ -82,6 +84,10 @@ export function SteamCard({
   /** Loading the Steam account failed (so "not linked" is unknown). */
   loadError?: boolean;
   onRetry?: () => void;
+  /** Leave out the Counter-Strike stats (the profile shows them in their own section). */
+  hideStats?: boolean;
+  /** No card around it (inside a profile dropdown). */
+  bare?: boolean;
 }) {
   const t = useTheme();
   const s = useStyles();
@@ -97,6 +103,7 @@ export function SteamCard({
   }, [own, onChangedRef]);
 
   if (!account && !own) return null;
+  const Wrap = bare ? View : Card;
   // Every action is disabled while one runs (e.g. a Refresh finishing after Unlink would re-link).
   const locked = busy !== null;
 
@@ -131,21 +138,21 @@ export function SteamCard({
 
   if (!account && loadError) {
     return (
-      <Card style={s.card}>
+      <Wrap style={bare ? undefined : s.card}>
         <View style={s.headRow}>
           <Ionicons name="logo-steam" size={22} color={t.colors.text} />
           <Text variant="heading">Steam</Text>
         </View>
         <Text muted style={{ marginVertical: spacing.sm }}>Couldn&apos;t load your Steam account.</Text>
         {onRetry ? <Button title="Try again" icon="refresh" variant="secondary" size="sm" onPress={onRetry} /> : null}
-      </Card>
+      </Wrap>
     );
   }
 
   if (!account) {
     if (!STEAM_LINK_SUPPORTED) return null;
     return (
-      <Card style={s.card}>
+      <Wrap style={bare ? undefined : s.card}>
         <View style={s.headRow}>
           <Ionicons name="logo-steam" size={22} color={t.colors.text} />
           <Text variant="heading">Steam</Text>
@@ -165,7 +172,7 @@ export function SteamCard({
           loading={busy === 'link'}
           disabled={locked}
         />
-      </Card>
+      </Wrap>
     );
   }
 
@@ -189,7 +196,7 @@ export function SteamCard({
     ]);
 
   return (
-    <Card style={s.card}>
+    <Wrap style={bare ? undefined : s.card}>
       <View style={s.headRow}>
         <Avatar uri={account.avatar_url} name={account.persona_name ?? 'Steam'} size={40} />
         <View style={{ flex: 1 }}>
@@ -246,7 +253,7 @@ export function SteamCard({
         </>
       )}
 
-      {hasCs2Stats(account.cs2_stats) ? (
+      {!hideStats && hasCs2Stats(account.cs2_stats) ? (
         <View style={s.cs2}>
           <Text variant="kicker">Counter-Strike · lifetime</Text>
           <View style={s.statGrid}>
@@ -310,7 +317,7 @@ export function SteamCard({
           </View>
         </View>
       ) : null}
-    </Card>
+    </Wrap>
   );
 }
 

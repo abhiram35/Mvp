@@ -228,3 +228,51 @@ export function isStreamingNow(scrim: Pick<Scrim, 'status' | 'scheduled_at' | 's
 export function streamPlatform(url: string): 'YouTube' | 'Twitch' {
   return /twitch\.tv/i.test(url) ? 'Twitch' : 'YouTube';
 }
+
+// ── Ladder (0034 get_scrim_ladder) ──────────────────────────────────────────
+export const LADDER = {
+  win: 3,
+  loss: 1,
+  noShow: -3,
+  lateCancel: -1,
+  /** Results against the same opponent that count per window. */
+  perOpponent: 2,
+  /** Counted scrims needed to qualify. */
+  minPlayed: 3,
+  qualifyTop: 8,
+  days: 30,
+} as const;
+
+export const LADDER_RULES_TEXT =
+  `Win ${LADDER.win} · Loss ${LADDER.loss} · No-show ${LADDER.noShow} · Late cancel ${LADDER.lateCancel}. ` +
+  `Only ${LADDER.perOpponent} results against the same team count. Top ${LADDER.qualifyTop} teams with ${LADDER.minPlayed}+ scrims qualify for ladder tournaments.`;
+
+/** Points the ladder gives (same formula as the server; used for explanations and tests). */
+export function ladderPoints(r: { wins: number; losses: number; no_shows: number; late_cancels: number }): number {
+  return LADDER.win * r.wins + LADDER.loss * r.losses + LADDER.noShow * r.no_shows + LADDER.lateCancel * r.late_cancels;
+}
+
+/** "2 more scrims to qualify" / null when the team already has enough. */
+export function scrimsToQualify(played: number): string | null {
+  const left = LADDER.minPlayed - played;
+  if (left <= 0) return null;
+  return left === 1 ? '1 more scrim to qualify' : `${left} more scrims to qualify`;
+}
+
+/** Counts for the board header: how many open scrims and how many different teams posted them. */
+export function boardCounts(scrims: readonly Pick<Scrim, 'host_team_id'>[]): { scrims: number; teams: number } {
+  const teams = new Set(scrims.map((x) => x.host_team_id).filter((id): id is string => !!id));
+  return { scrims: scrims.length, teams: teams.size };
+}
+
+export function boardCountsLabel(c: { scrims: number; teams: number }): string {
+  if (c.scrims === 0) return 'No open scrims right now';
+  const teams = c.teams === 1 ? '1 team' : `${c.teams} teams`;
+  const scrims = c.scrims === 1 ? '1 open scrim' : `${c.scrims} open scrims`;
+  return `${teams} posted ${scrims}`;
+}
+
+/** Which of my captained teams can challenge / request against this team: same game, not the same team. */
+export function challengerTeams<T extends { id: string; game_id: string }>(captained: readonly T[], target: { id: string; game_id: string }): T[] {
+  return captained.filter((x) => x.game_id === target.game_id && x.id !== target.id);
+}

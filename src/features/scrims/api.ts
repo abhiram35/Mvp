@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage, supabase } from '../../lib/supabase';
 import type { Region } from '../../lib/types';
-import type { Scrim, ScrimFormat, ScrimReport, ScrimRequest, ScrimStatus, Team, TeamInvite, TeamMember, TeamRole, TeamStats } from './types';
+import type { LadderRow, Scrim, ScrimFormat, ScrimReport, ScrimRequest, ScrimStatus, Team, TeamInvite, TeamMember, TeamRole, TeamStats } from './types';
 import { useOnReconnect } from '../../lib/hooks';
 
 const TEAM_FIELDS = 'id, game_id, name, tag, region, captain_id, created_at';
@@ -77,7 +77,28 @@ export async function fetchOpenScrims(gameId: string | null, region: Region | nu
   if (region) q = q.eq('region', region);
   const { data, error } = await q.order('scheduled_at', { ascending: true }).limit(60);
   if (error) throw error;
+  // Direct challenges are only for the challenged team: never on the public board.
+  return ((data ?? []) as Scrim[]).filter((x) => !x.challenged_team_id);
+}
+
+/** Open challenges sent to my teams (0034). Empty on databases without challenges. */
+export async function fetchIncomingChallenges(teamIds: string[]): Promise<Scrim[]> {
+  if (teamIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from('scrims')
+    .select(SCRIM_SELECT)
+    .in('challenged_team_id', teamIds)
+    .eq('status', 'open')
+    .gt('scheduled_at', new Date().toISOString())
+    .order('scheduled_at', { ascending: true })
+    .limit(20);
+  if (error) return [];
   return (data ?? []) as Scrim[];
+}
+
+/** Ladder for one game (last `days` days, or all time with null). */
+export async function fetchLadder(gameId: string, region: Region | null, days: number | null = 30): Promise<LadderRow[]> {
+  return rpc<LadderRow[]>('get_scrim_ladder', { p_game_id: gameId, p_region: region, p_days: days, p_limit: 100 });
 }
 
 const ACTIVE: ScrimStatus[] = ['open', 'booked', 'disputed'];
@@ -154,6 +175,12 @@ export const inviteToTeam = (teamId: string, profileId: string) => rpc<string>('
 export const respondTeamInvite = (inviteId: string, accept: boolean) => rpc<void>('respond_team_invite', { p_invite_id: inviteId, p_accept: accept });
 export const removeTeamMember = (teamId: string, profileId: string) => rpc<void>('remove_team_member', { p_team_id: teamId, p_profile_id: profileId });
 export const leaveTeam = (teamId: string) => rpc<void>('leave_team', { p_team_id: teamId });
+export const updateTeam = (teamId: string, name: string, tag: string, region: Region) =>
+  rpc<void>('update_team', { p_team_id: teamId, p_name: name.trim(), p_tag: tag.trim(), p_region: region });
+export const setTeamMemberRole = (teamId: string, profileId: string, role: TeamRole) =>
+  rpc<void>('set_team_member_role', { p_team_id: teamId, p_profile_id: profileId, p_role: role });
+export const changeTeamGame = (teamId: string, gameId: string) => rpc<void>('change_team_game', { p_team_id: teamId, p_game_id: gameId });
+export const deleteTeam = (teamId: string) => rpc<void>('delete_team', { p_team_id: teamId });
 
 export const postScrim = (p: {
   teamId: string;
@@ -173,6 +200,15 @@ export const postScrim = (p: {
   });
 export const requestScrim = (scrimId: string, teamId: string, message: string | null) =>
   rpc<string>('request_scrim', { p_scrim_id: scrimId, p_team_id: teamId, p_message: message?.trim() || null });
+export const challengeTeam = (p: { teamId: string; targetTeamId: string; scheduledAt: string; format: ScrimFormat; notes: string | null }) =>
+  rpc<string>('challenge_team', {
+    p_team_id: p.teamId,
+    p_target_team_id: p.targetTeamId,
+    p_scheduled_at: p.scheduledAt,
+    p_format: p.format,
+    p_notes: p.notes?.trim() || null,
+  });
+export const respondChallenge = (scrimId: string, accept: boolean) => rpc<string | null>('respond_challenge', { p_scrim_id: scrimId, p_accept: accept });
 export const withdrawScrimRequest = (requestId: string) => rpc<void>('withdraw_scrim_request', { p_request_id: requestId });
 export const respondScrimRequest = (requestId: string, accept: boolean) =>
   rpc<string | null>('respond_scrim_request', { p_request_id: requestId, p_accept: accept });

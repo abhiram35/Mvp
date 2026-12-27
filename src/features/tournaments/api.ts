@@ -192,6 +192,8 @@ export const createTournament = (i: CreateTournamentInput) =>
 export const updateTournamentInfo = (id: string, description: string, prize: string, streamUrl: string) =>
   rpc<void>('update_tournament_info', { p_tournament_id: id, p_description: description.trim() || null, p_prize: prize.trim() || null, p_stream_url: streamUrl });
 export const cancelTournament = (id: string) => rpc<void>('cancel_tournament', { p_tournament_id: id });
+export const setTournamentLadderTop = (id: string, top: 4 | 8 | 16 | 32 | null) =>
+  rpc<void>('set_tournament_ladder_top', { p_tournament_id: id, p_top: top });
 export const registerTeam = (id: string, teamId: string) => rpc<void>('register_team', { p_tournament_id: id, p_team_id: teamId });
 export const withdrawTeam = (id: string, teamId: string) => rpc<void>('withdraw_team', { p_tournament_id: id, p_team_id: teamId });
 export const checkInTeam = (id: string, teamId: string) => rpc<void>('check_in_team', { p_tournament_id: id, p_team_id: teamId });

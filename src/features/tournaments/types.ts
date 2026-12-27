@@ -45,6 +45,8 @@ export interface Tournament {
   status: TournamentStatus;
   featured_match_id: string | null;
   winner_team_id: string | null;
+  /** 0034: only the scrim ladder's top N teams (3+ scrims, last 30 days) can register; null = anyone. */
+  ladder_top?: 4 | 8 | 16 | 32 | null;
   created_at: string;
   updated_at: string;
   organiser?: { profile_id: string; org_name: string } | null;

@@ -68,6 +68,8 @@ export interface Scrim {
   stream_url?: string | null;
   /** 0015: featured at the top of the board by a moderator. */
   featured_at?: string | null;
+  /** 0034: a direct challenge: only this team can take the slot. */
+  challenged_team_id?: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -96,6 +98,25 @@ export interface ScrimReport {
   screenshot_url: string | null;
   reported_by: string | null;
   created_at: string;
+}
+
+/** get_scrim_ladder() row */
+export interface LadderRow {
+  rank: number;
+  team_id: string;
+  name: string;
+  tag: string;
+  region: Region;
+  played: number;
+  wins: number;
+  losses: number;
+  no_shows: number;
+  late_cancels: number;
+  points: number;
+  /** Position among teams with 3+ counted scrims (null below that). */
+  eligible_rank: number | null;
+  /** In the top 8 eligible teams. */
+  qualified: boolean;
 }
 
 /** get_team_stats() */

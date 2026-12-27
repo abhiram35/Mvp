@@ -1,12 +1,13 @@
 import { errorMessage } from '../../lib/supabase';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Switch, View } from 'react-native';
 import { Button, Chip, ChipRow, EmptyState, LoadingState, Screen, Text, TextField } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { DISCORD_LINK_MAX, validateDiscordInvite, withDiscordInvite } from '../../features/party/discord';
-import { fetchMyTeams, postScrim, setScrimStreaming, useLoader } from '../../features/scrims/api';
+import { challengeTeam, fetchMyTeams, fetchTeam, postScrim, setScrimStreaming, useLoader } from '../../features/scrims/api';
+import { teamLabel } from '../../features/scrims/components';
 import {
   buildScheduledAt,
   defaultSlot,
@@ -14,6 +15,7 @@ import {
   FORMAT_LABELS,
   FORMATS,
   formatScrimTime,
+  challengerTeams,
   scheduleProblem,
   SCRIM_RULES,
 } from '../../features/scrims/logic';
@@ -32,8 +34,24 @@ export default function PostScrimScreen() {
   const myId = useUserId();
   const { byId } = useGames();
   const { banned } = useMyStatus();
-  const teams = useLoader(useCallback(() => (myId ? fetchMyTeams(myId) : Promise.resolve([])), [myId]), `teams-${myId}`);
-  const captained = useMemo(() => (teams.data ?? []).filter((m) => m.role === 'captain').map((m) => m.team), [teams.data]);
+  // ?challenge=<team id>: challenge that team directly (only they can take the slot).
+  const { challenge: challengeId } = useLocalSearchParams<{ challenge?: string }>();
+  const teams = useLoader(
+    useCallback(async () => {
+      const [mine, target] = await Promise.all([
+        myId ? fetchMyTeams(myId) : Promise.resolve([]),
+        challengeId ? fetchTeam(String(challengeId)).catch(() => null) : Promise.resolve(null),
+      ]);
+      return { mine, target };
+    }, [myId, challengeId]),
+    `teams-${myId}-${challengeId ?? ''}`,
+  );
+  const target = teams.data?.target ?? null;
+  const captained = useMemo(() => {
+    const all = (teams.data?.mine ?? []).filter((m) => m.role === 'captain').map((m) => m.team);
+    return target ? challengerTeams(all, target) : all;
+  }, [teams.data, target]);
+  const screenTitle = challengeId ? 'Challenge a team' : 'Post a scrim';
 
   const [now] = useState(() => Date.now());
   const days = useMemo(() => dayOptions(now), [now]);
@@ -75,15 +93,11 @@ export default function PostScrimScreen() {
     }
     setBusy(true);
     try {
-      const id = await postScrim({
-        teamId: team.id,
-        scheduledAt,
-        format,
-        rankMin,
-        rankMax,
-        // No dedicated column: the invite rides in the notes; the scrim screen shows it as a button.
-        notes: withDiscordInvite(notes, discordCheck?.ok ? discordCheck.url : null, SCRIM_RULES.notesMax),
-      });
+      // No dedicated column: the invite rides in the notes; the scrim screen shows it as a button.
+      const fullNotes = withDiscordInvite(notes, discordCheck?.ok ? discordCheck.url : null, SCRIM_RULES.notesMax);
+      const id = target
+        ? await challengeTeam({ teamId: team.id, targetTeamId: target.id, scheduledAt, format, notes: fullNotes })
+        : await postScrim({ teamId: team.id, scheduledAt, format, rankMin, rankMax, notes: fullNotes });
       if (streamOk) {
         // Set before anyone can request, so every requesting team sees it. If this fails the
         // scrim still exists without streaming; the host can turn it on from the scrim page.
@@ -95,7 +109,7 @@ export default function PostScrimScreen() {
       }
       router.replace({ pathname: '/scrims/[id]', params: { id } });
     } catch (e) {
-      Alert.alert("Couldn't post the scrim", errorMessage(e));
+      Alert.alert(target ? "Couldn't send the challenge" : "Couldn't post the scrim", errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -104,15 +118,37 @@ export default function PostScrimScreen() {
   if (teams.loading) {
     return (
       <Screen edges={[]}>
-        <Stack.Screen options={{ title: 'Post a scrim' }} />
+        <Stack.Screen options={{ title: screenTitle }} />
         <LoadingState />
+      </Screen>
+    );
+  }
+  if (challengeId && !target) {
+    return (
+      <Screen edges={[]}>
+        <Stack.Screen options={{ title: screenTitle }} />
+        <EmptyState icon="shield-half-outline" title="Team not found" message="It may have been deleted." />
+      </Screen>
+    );
+  }
+  if (target && captained.length === 0) {
+    const gameName = byId(target.game_id)?.name ?? target.game_id;
+    return (
+      <Screen edges={[]}>
+        <Stack.Screen options={{ title: screenTitle }} />
+        <EmptyState
+          icon="shield-half-outline"
+          title={`You need a ${gameName} team`}
+          message={`Only captains can challenge. Create a ${gameName} team (you'll be captain), invite at least 4 players, then challenge ${target.tag}.`}
+          action={<Button title="Create a team" icon="add" onPress={() => router.replace('/teams/new')} />}
+        />
       </Screen>
     );
   }
   if (captained.length === 0) {
     return (
       <Screen edges={[]}>
-        <Stack.Screen options={{ title: 'Post a scrim' }} />
+        <Stack.Screen options={{ title: screenTitle }} />
         <EmptyState
           icon="shield-half-outline"
           title="Only captains can post"
@@ -125,7 +161,15 @@ export default function PostScrimScreen() {
 
   return (
     <Screen scroll edges={[]}>
-      <Stack.Screen options={{ title: 'Post a scrim' }} />
+      <Stack.Screen options={{ title: screenTitle }} />
+      {target ? (
+        <View style={s.section}>
+          <Text variant="heading">{`Challenging ${teamLabel(target)}`}</Text>
+          <Text muted style={{ marginTop: spacing.xs }}>
+            Only they can take this slot. Their captain accepts or declines; results count on the ladder.
+          </Text>
+        </View>
+      ) : null}
       <View style={s.section}>
         <Text variant="label" style={s.label}>
           Your team
@@ -171,7 +215,7 @@ export default function PostScrimScreen() {
         </ChipRow>
       </View>
 
-      {ranks.length > 0 ? (
+      {ranks.length > 0 && !target ? (
         <View style={s.section}>
           <HorizontalChips label="Lowest rank (optional)" options={ranks} value={rankMin} onChange={setRankMin} allLabel="Any" />
           <View style={{ height: spacing.sm }} />
@@ -184,7 +228,9 @@ export default function PostScrimScreen() {
         <View style={{ flex: 1 }}>
           <Text variant="strong">OK to stream</Text>
           <Text variant="caption">
-            Teams that request this scrim agree it may be streamed on YouTube or Twitch. Team voice stays off stream unless players agree.
+            {target
+              ? `${target.tag} agrees it may be streamed when they accept. Team voice stays off stream unless players agree.`
+              : 'Teams that request this scrim agree it may be streamed on YouTube or Twitch. Team voice stays off stream unless players agree.'}
           </Text>
         </View>
         <Switch
@@ -219,7 +265,13 @@ export default function PostScrimScreen() {
         hint="Both teams get an Open in Discord button."
       />
 
-      <Button title="Post scrim" icon="flag" onPress={() => void submit()} loading={busy} disabled={!!timeProblem || !!rankProblem || banned} />
+      <Button
+        title={target ? `Challenge ${target.tag}` : 'Post scrim'}
+        icon={target ? 'flash' : 'flag'}
+        onPress={() => void submit()}
+        loading={busy}
+        disabled={!!timeProblem || !!rankProblem || banned}
+      />
       {banned ? <Text muted style={{ marginTop: spacing.sm, textAlign: 'center' }}>{"Your account is paused, so you can't post scrims right now."}</Text> : null}
       <Text variant="caption" style={{ marginTop: spacing.sm, textAlign: 'center' }}>
         Your team needs at least {SCRIM_RULES.minRoster} players. Free to play.

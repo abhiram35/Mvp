@@ -58,6 +58,13 @@ moderators. `tournament_matches.lobby_info` and `tournament_match_reports`: the 
 match, the organiser and moderators (expose lobby via the RPC `get_match_lobby` or a column-level
 revoke + RPC). All writes through RPCs.
 
+## Ladder qualifiers (migration 0034)
+
+An organiser can open registration to the scrim ladder's top 4 / 8 / 16 / 32 teams only
+(`tournaments.ladder_top`, `set_tournament_ladder_top`, picked on Host a tournament or in Organiser
+tools). Eligible = 3+ counted scrims in the last 30 days, in the tournament's game and region.
+See docs/SCRIMS.md → Ladder.
+
 ## RPCs (security definer, `search_path = public`, signed-in only)
 
 | function | who | rules |

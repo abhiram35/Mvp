@@ -14,6 +14,7 @@ export { IconButton, Screen, ScreenHeader } from './Screen';
 export { Button } from './Button';
 export { TextField } from './TextField';
 export { SelectField, type SelectOption } from './SelectField';
+export { MultiSelectField } from './MultiSelectField';
 export { Card } from './Card';
 export { PanelFrame } from './PanelFrame';
 export { ScreenTexture } from './Texture';

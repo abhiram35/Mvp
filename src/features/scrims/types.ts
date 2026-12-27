@@ -17,6 +17,8 @@ export interface Team {
   region: Region;
   captain_id: string;
   created_at: string;
+  /** 0038: servers the team can play on (in the captain's order). */
+  servers?: string[];
 }
 
 /** table: team_members (with the member's profile embedded) */
@@ -70,6 +72,8 @@ export interface Scrim {
   featured_at?: string | null;
   /** 0034: a direct challenge: only this team can take the slot. */
   challenged_team_id?: string | null;
+  /** 0038: the game server it's played on (null = not set yet). */
+  server?: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;

@@ -3,11 +3,12 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
-import { Button, Chip, ChipRow, EmptyState, LoadingState, Screen, Text, TextField } from '../../components/ui';
+import { Button, Chip, ChipRow, EmptyState, LoadingState, Screen, SelectField, Text, TextField } from '../../components/ui';
+import { defaultServers, serverOptions } from '../../features/scrims/servers';
 import { useGames } from '../../features/games/useGames';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { DISCORD_LINK_MAX, validateDiscordInvite, withDiscordInvite } from '../../features/party/discord';
-import { challengeTeam, fetchMyTeams, fetchTeam, postScrim, setScrimStreaming, useLoader } from '../../features/scrims/api';
+import { challengeTeam, fetchMyTeams, fetchTeam, postScrim, setScrimServer, setScrimStreaming, useLoader } from '../../features/scrims/api';
 import { teamLabel } from '../../features/scrims/components';
 import {
   buildScheduledAt,
@@ -71,10 +72,15 @@ export default function PostScrimScreen() {
   const [notes, setNotes] = useState('');
   const [discord, setDiscord] = useState('');
   const [streamOk, setStreamOk] = useState(false);
+  const [serverPick, setServerPick] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
 
   const team = captained.find((x) => x.id === (teamId ?? captained[0]?.id)) ?? null;
   const game = byId(team?.game_id ?? null);
+  // Server: my pick, else the team's first server, else the usual one for its area.
+  const servers = serverOptions(team?.game_id, team?.region);
+  const fallbackServer = team?.servers?.[0] ?? (team ? defaultServers(team.game_id, team.region)[0] : undefined) ?? null;
+  const server = serverPick === undefined || (serverPick && !servers.some((o) => o.value === serverPick)) ? fallbackServer : serverPick;
   const ranks = (game?.ranks ?? []).map((r) => ({ value: r, label: r }));
   // Day offsets are relative to the date the screen opened (so "Today" keeps meaning that day).
   const scheduledAt = buildScheduledAt(offset, hour, minute, now);
@@ -99,6 +105,14 @@ export default function PostScrimScreen() {
       const id = target
         ? await challengeTeam({ teamId: team.id, targetTeamId: target.id, scheduledAt, format, notes: fullNotes })
         : await postScrim({ teamId: team.id, scheduledAt, format, rankMin, rankMax, notes: fullNotes });
+      if (server) {
+        // Same as streaming: if this fails the scrim exists; the host can set it on the scrim page.
+        try {
+          await setScrimServer(id, server);
+        } catch (e) {
+          Alert.alert('Posted without a server', errorMessage(e));
+        }
+      }
       if (streamOk) {
         // Set before anyone can request, so every requesting team sees it. If this fails the
         // scrim still exists without streaming; the host can turn it on from the scrim page.
@@ -183,6 +197,7 @@ export default function PostScrimScreen() {
               selected={x.id === team?.id}
               onPress={() => {
                 setTeamId(x.id);
+                setServerPick(undefined);
                 setRankMin(null);
                 setRankMax(null);
               }}
@@ -204,6 +219,17 @@ export default function PostScrimScreen() {
           {timeProblem ?? `${formatScrimTime(scheduledAt)} (your time)`}
         </Text>
       </View>
+
+      {servers.length > 0 ? (
+        <SelectField
+          label="Server"
+          options={servers}
+          value={server}
+          onChange={setServerPick}
+          allLabel="Decide later"
+          hint={target ? `Where you'll play. ${target.tag} sees it before accepting.` : 'Where you will play. Teams see it before requesting.'}
+        />
+      ) : null}
 
       <View style={s.section}>
         <Text variant="label" style={s.label}>

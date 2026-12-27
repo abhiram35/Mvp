@@ -5,7 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
 import { Button, Chip, ChipRow, Screen, SelectField, Text, TextField } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
-import { createTeam } from '../../features/scrims/api';
+import { createTeam, setTeamServers } from '../../features/scrims/api';
+import { defaultServers } from '../../features/scrims/servers';
 import { AREA_OPTIONS, cleanTag, isScrimGame, regionArea, regionForArea, SCRIM_RULES, teamFormProblem, type ScrimArea } from '../../features/scrims/logic';
 import type { Region } from '../../lib/types';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
@@ -37,6 +38,9 @@ export default function CreateTeamScreen() {
     setBusy(true);
     try {
       const id = await createTeam(game, name, tag, region);
+      // Start with the servers players from this area usually use; the captain can change them.
+      const servers = defaultServers(game, region);
+      if (servers.length > 0) await setTeamServers(id, servers).catch(() => undefined);
       router.replace({ pathname: '/teams/[id]', params: { id } });
     } catch (e) {
       Alert.alert("Couldn't create the team", errorMessage(e));

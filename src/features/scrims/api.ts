@@ -5,7 +5,7 @@ import type { Region } from '../../lib/types';
 import type { LadderRow, Scrim, ScrimFormat, ScrimReport, ScrimRequest, ScrimStatus, Team, TeamInvite, TeamMember, TeamRole, TeamStats } from './types';
 import { useOnReconnect } from '../../lib/hooks';
 
-const TEAM_FIELDS = 'id, game_id, name, tag, region, captain_id, created_at';
+const TEAM_FIELDS = 'id, game_id, name, tag, region, captain_id, created_at, servers';
 const PROFILE_FIELDS = 'id, username, display_name, avatar_url';
 const SCRIM_SELECT = `*, host:teams!scrims_host_team_id_fkey(${TEAM_FIELDS}), opponent:teams!scrims_opponent_team_id_fkey(${TEAM_FIELDS})`;
 const MEMBER_SELECT = `team_id, profile_id, game_id, role, joined_at, profile:profiles(${PROFILE_FIELDS})`;
@@ -181,6 +181,8 @@ export const setTeamMemberRole = (teamId: string, profileId: string, role: TeamR
   rpc<void>('set_team_member_role', { p_team_id: teamId, p_profile_id: profileId, p_role: role });
 export const changeTeamGame = (teamId: string, gameId: string) => rpc<void>('change_team_game', { p_team_id: teamId, p_game_id: gameId });
 export const deleteTeam = (teamId: string) => rpc<void>('delete_team', { p_team_id: teamId });
+export const setTeamServers = (teamId: string, servers: string[]) => rpc<void>('set_team_servers', { p_team_id: teamId, p_servers: servers });
+export const setScrimServer = (scrimId: string, server: string | null) => rpc<void>('set_scrim_server', { p_scrim_id: scrimId, p_server: server });
 
 export const postScrim = (p: {
   teamId: string;

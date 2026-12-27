@@ -3,10 +3,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Alert } from '../../lib/dialog';
-import { Avatar, Button, Chip, ChipRow, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SelectField, Text, TextField } from '../../components/ui';
+import { Avatar, Button, Chip, ChipRow, EmptyState, ErrorState, LoadingState, MultiSelectField, Screen, SectionHeader, SelectField, Text, TextField } from '../../components/ui';
+import { serverOptions } from '../../features/scrims/servers';
 import { useGames } from '../../features/games/useGames';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
-import { changeTeamGame, deleteTeam, fetchTeam, fetchTeamMembers, removeTeamMember, setTeamMemberRole, updateTeam, useLoader } from '../../features/scrims/api';
+import { changeTeamGame, deleteTeam, fetchTeam, fetchTeamMembers, removeTeamMember, setTeamMemberRole, setTeamServers, updateTeam, useLoader } from '../../features/scrims/api';
 import { AREA_OPTIONS, cleanTag, isScrimGame, regionArea, regionForArea, ROLE_LABELS, teamFormProblem } from '../../features/scrims/logic';
 import type { TeamMember, TeamRole } from '../../features/scrims/types';
 import { isHiddenPlayer } from '../../lib/players';
@@ -179,6 +180,16 @@ export default function EditTeamScreen() {
       />
       <SelectField label="Country / region" options={AREA_OPTIONS} value={area} onChange={(v) => v && setRegionDraft(regionForArea(v, team.region))} />
       <Button title="Save changes" icon="checkmark" style={{ marginTop: spacing.lg }} onPress={save} loading={busy === 'save'} disabled={!changed || !!problem || banned} />
+
+      <SectionHeader title="Servers" style={s.sectionHead} />
+      <MultiSelectField
+        label="Servers we can play on"
+        values={team.servers ?? []}
+        options={serverOptions(team.game_id, team.region)}
+        onChange={(v) => void act('servers', () => setTeamServers(team.id, v), "Couldn't save the servers")}
+        placeholder="Any server"
+        hint="The Scrims board shows scrims on these servers first. Your scrims default to the first one."
+      />
 
       <SectionHeader title={`Roster (${members.length})`} style={s.sectionHead} />
       {members.map((m) => {

@@ -17,6 +17,11 @@ import { bubbleLayout } from '../../features/chat/layout';
 import { MessageBubble } from '../../features/chat/MessageBubble';
 import { useConversation, type MemberProfile } from '../../features/chat/useConversation';
 import { useMessages, type ChatMessage } from '../../features/chat/useMessages';
+import { passesOnDeviceCheck } from '../../features/chat/e2ee/blocked';
+import { E2EEInfoSheet } from '../../features/chat/e2ee/E2EEInfoSheet';
+import { useChatE2EE } from '../../features/chat/e2ee/useChatE2EE';
+import { latestReceipt } from '../../features/chat/receipts';
+import { useReadReceipts } from '../../features/chat/useReadReceipts';
 import { useNowPlaying } from '../../features/profile/nowPlaying';
 import { useBlockedIds } from '../../features/safety/blocks';
 import { ActionMenu } from '../../features/community/ActionMenu';
@@ -53,36 +58,76 @@ export default function ChatScreen() {
   const partnerBlocked = !!partner && blockedIds.has(partner.id);
   const { banned } = useMyStatus();
 
-  const visible = useMemo(() => messages.filter((m) => !blockedIds.has(m.sender_id)), [messages, blockedIds]);
+  // End-to-end encryption (DMs) and read receipts.
+  const e2ee = useChatE2EE(myId, isGroup ? null : (partner?.id ?? null), isGroup);
+  const [securityOpen, setSecurityOpen] = useState(false);
+  const readAt = useReadReceipts(conversationId);
+  const { decrypt } = e2ee;
+
+  const visible = useMemo(
+    () =>
+      messages
+        .filter((m) => !blockedIds.has(m.sender_id))
+        .map((m): ChatMessage => {
+          if (!m.is_encrypted || m.text !== undefined) return m;
+          const res = decrypt(m.id, m.enc);
+          return res.ok ? { ...m, text: res.text, encState: 'ok' } : { ...m, encState: res.reason };
+        }),
+    [messages, blockedIds, decrypt],
+  );
+  const partnerName = partner ? playerLabel(partner) : 'them';
+  const receipt = useMemo(
+    () => latestReceipt(visible, myId, readAt, (id) => playerLabel(membersById.get(id)), isGroup),
+    [visible, myId, readAt, membersById, isGroup, playerLabel],
+  );
 
   const handleSend = useCallback(
     async (text: string) => {
+      if (e2ee.mode === 'loading') {
+        Alert.alert('Securing your chat', 'Setting up encryption. Try again in a moment.');
+        throw new Error('e2ee loading');
+      }
+      if (e2ee.mode === 'on' && !(await passesOnDeviceCheck(text))) {
+        Alert.alert("Can't send this", "This message has words that aren't allowed on Vinq.");
+        throw new Error('blocked');
+      }
       try {
-        await send(text);
+        await send(text, e2ee.mode === 'on' ? e2ee.encrypt : null);
       } catch (err) {
         Alert.alert('Message not sent', errorMessage(err));
         throw err;
       }
     },
-    [send],
+    [send, e2ee.mode, e2ee.encrypt],
   );
 
   const handleLongPress = useCallback(
     (message: ChatMessage) => {
       if (message.pending) return;
-      const buttons: AlertButton[] = [
-        {
-          text: 'Copy',
-          onPress: () => void Clipboard.setStringAsync(message.body),
-        },
-      ];
+      const buttons: AlertButton[] = [];
+      if (!message.is_encrypted || message.encState === 'ok') {
+        buttons.push({ text: 'Copy', onPress: () => void Clipboard.setStringAsync(message.text ?? message.body) });
+      }
       if (message.sender_id !== myId) {
-        buttons.push({ text: 'Report message', style: 'destructive', onPress: () => openReport('message', message.id) });
+        buttons.push({
+          text: 'Report message',
+          style: 'destructive',
+          onPress: () => {
+            // Encrypted: moderators can't read it, so this phone adds it and the 4 before it.
+            if (!message.is_encrypted) return openReport('message', message.id);
+            const at = visible.findIndex((m) => m.id === message.id);
+            const lines = visible
+              .slice(at, at + 5)
+              .reverse()
+              .map((m) => `${playerLabel(m.sender)}: ${m.encState === 'ok' ? (m.text ?? '') : '[could not decrypt]'}`);
+            openReport('message', message.id, lines.join('\n'));
+          },
+        });
       }
       buttons.push({ text: 'Cancel', style: 'cancel' });
       Alert.alert(message.sender_id === myId ? 'Your message' : playerLabel(message.sender), undefined, buttons);
     },
-    [myId, playerLabel],
+    [myId, playerLabel, visible],
   );
 
   const header = (
@@ -95,8 +140,24 @@ export default function ChatScreen() {
             : isGroup
               ? () => <GroupHeader title={conversation?.title ?? groupFallback} memberCount={members.length} />
               : undefined,
-        // Squad chats (from a lobby) get a menu with "Rate your squad".
-        headerRight: canRate
+        // DMs: the lock opens the encryption sheet. Squad chats (from a lobby) get a menu with "Rate your squad".
+        headerRight: !isGroup
+          ? () => (
+              <Pressable
+                onPress={() => setSecurityOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={e2ee.mode === 'on' ? 'End-to-end encrypted. Details' : 'Not encrypted yet. Details'}
+                hitSlop={8}
+                style={({ pressed }) => [styles.menuButton, pressed && { backgroundColor: t.colors.surfaceRaised }]}
+              >
+                <Ionicons
+                  name={e2ee.mode === 'on' ? (e2ee.verified ? 'shield-checkmark' : 'lock-closed') : 'lock-open-outline'}
+                  size={20}
+                  color={e2ee.mode === 'on' ? t.colors.text : t.colors.textMuted}
+                />
+              </Pressable>
+            )
+          : canRate
           ? () => (
               <Pressable
                 onPress={() => setMenuOpen(true)}
@@ -156,6 +217,7 @@ export default function ChatScreen() {
                 mine={item.sender_id === myId}
                 layout={bubbleLayout(visible, index, isGroup)}
                 onLongPress={handleLongPress}
+                receipt={receipt && receipt.messageId === item.id ? receipt.label : null}
               />
             )}
             onEndReached={() => {
@@ -172,7 +234,10 @@ export default function ChatScreen() {
                   <ActivityIndicator color={t.colors.primary} />
                 </View>
               ) : !hasMore && visible.length > 0 ? (
-                <Text variant="caption" style={styles.beginning}>This is the start of your chat</Text>
+                <View style={styles.beginningWrap}>
+                  {!isGroup ? <EncryptionNotice mode={e2ee.mode} name={partnerName} onPress={() => setSecurityOpen(true)} /> : null}
+                  <Text variant="caption" style={styles.beginning}>This is the start of your chat</Text>
+                </View>
               ) : undefined
             }
             ListEmptyComponent={
@@ -183,11 +248,26 @@ export default function ChatScreen() {
                   title="Say hi 👋"
                   message={isGroup ? `Plan your next match with the ${t.words.squad}.` : 'Start the conversation — keep it friendly.'}
                 />
+                {!isGroup ? <EncryptionNotice mode={e2ee.mode} name={partnerName} onPress={() => setSecurityOpen(true)} /> : null}
               </View>
             }
           />
         )}
 
+        {!isGroup && e2ee.keyChanged ? (
+          <View style={styles.keyBanner} accessibilityRole="alert">
+            <Ionicons name="key-outline" size={18} color={t.colors.text} />
+            <Text variant="caption" style={{ flex: 1 }}>
+              {partnerName}&apos;s security code changed. They may have reinstalled Vinq or changed phones.
+            </Text>
+            <Pressable onPress={() => setSecurityOpen(true)} accessibilityRole="button" hitSlop={8}>
+              <Text variant="caption" style={{ color: t.colors.primary, fontFamily: t.fonts.bodyBold }}>Verify</Text>
+            </Pressable>
+            <Pressable onPress={e2ee.acceptChange} accessibilityRole="button" accessibilityLabel="OK, dismiss" hitSlop={8}>
+              <Text variant="caption" style={{ fontFamily: t.fonts.bodyBold }}>OK</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {partnerBlocked ? (
           <View style={styles.blockedBanner} accessibilityRole="alert">
             <Ionicons name="ban-outline" size={20} color={t.colors.danger} />
@@ -212,7 +292,28 @@ export default function ChatScreen() {
           <RateSquadSheet visible={rateOpen} lfgPostId={lfgPostId} onClose={() => setRateOpen(false)} />
         </>
       ) : null}
+      {!isGroup ? <E2EEInfoSheet visible={securityOpen} onClose={() => setSecurityOpen(false)} e2ee={e2ee} name={partnerName} /> : null}
     </Screen>
+  );
+}
+
+/** The line at the top of a DM saying whether it's end-to-end encrypted. */
+function EncryptionNotice({ mode, name, onPress }: { mode: ReturnType<typeof useChatE2EE>['mode']; name: string; onPress: () => void }) {
+  const t = useTheme();
+  const styles = useStyles();
+  if (mode === 'loading' || mode === 'group') return null;
+  const on = mode === 'on';
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.notice, pressed && { opacity: 0.7 }]}>
+      <Ionicons name={on ? 'lock-closed' : 'lock-open-outline'} size={13} color={t.colors.textMuted} />
+      <Text variant="caption" muted style={{ textAlign: 'center', flexShrink: 1 }}>
+        {on
+          ? 'Messages are end-to-end encrypted. Only you and ' + name + ' can read them. Tap to verify.'
+          : mode === 'peer_missing'
+            ? `Not end-to-end encrypted yet: ${name} needs to update Vinq.`
+            : "Encryption isn't set up on this phone yet. Messages are protected on the way and on our servers."}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -268,6 +369,29 @@ const useStyles = makeStyles((t) =>
     list: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
     older: { paddingVertical: spacing.lg, alignItems: 'center' },
     beginning: { textAlign: 'center', paddingVertical: spacing.lg },
+    beginningWrap: { alignItems: 'center' },
+    notice: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      marginTop: spacing.md,
+      marginHorizontal: spacing.lg,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: t.radius.md,
+      backgroundColor: t.colors.surface,
+    },
+    keyBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginHorizontal: spacing.md,
+      marginBottom: spacing.xs,
+      padding: spacing.md,
+      borderRadius: t.radius.md,
+      backgroundColor: t.colors.surface,
+    },
     blockedBanner: {
       flexDirection: 'row',
       alignItems: 'center',

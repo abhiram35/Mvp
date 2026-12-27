@@ -14,6 +14,7 @@ import { initSentry, wrapRoot } from '../lib/sentry';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { NotificationsBridge } from '../features/notifications/NotificationsBridge';
 import { SafetySync } from '../features/safety/prefs';
+import { E2EEKeeper } from '../features/chat/e2ee/E2EEKeeper';
 import { GGErrorBoundary, installGlobalErrorHandlers, useAppOpenTracking } from '../features/telemetry';
 import { AuthProvider, useAuth } from '../providers/AuthProvider';
 import { ThemeProvider, useTheme, useThemeSwitcher } from '../theme';
@@ -179,6 +180,7 @@ function RootLayout() {
             <ThemedStatusBar />
             <NotificationsBridge />
             <SafetySync />
+            <E2EEKeeper />
             <View style={{ flex: 1 }}>
               <OfflineBanner />
               <RootNavigator />

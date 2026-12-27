@@ -17,6 +17,22 @@ export async function openDm(otherId: string, opts: { replace?: boolean } = {}):
 }
 
 /** Opens the report screen for any profile, message or LFG post. */
-export function openReport(type: ReportTarget, id: string): void {
+const pendingEvidence = new Map<string, string>();
+
+/**
+ * Opens the report screen. `evidence`: text the reporter's phone adds for moderators — for an
+ * encrypted message, that message and the few before it, decrypted on the reporter's phone.
+ */
+export function openReport(type: ReportTarget, id: string, evidence?: string): void {
+  if (evidence) pendingEvidence.set(id, evidence.slice(0, 4000));
+  else pendingEvidence.delete(id);
   router.push({ pathname: '/report', params: { type, id } });
+}
+
+/** The evidence handed over by openReport for this target (read once). */
+export function takeReportEvidence(id: string | undefined): string | null {
+  if (!id) return null;
+  const v = pendingEvidence.get(id) ?? null;
+  pendingEvidence.delete(id);
+  return v;
 }

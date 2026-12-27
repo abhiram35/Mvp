@@ -42,6 +42,12 @@ export function ReportCard({
       {report.details ? (
         <Text selectable style={s.details}>“{report.details}”</Text>
       ) : null}
+      {report.evidence ? (
+        <View style={s.preview}>
+          <Text variant="label">From the reporter&apos;s phone (encrypted chat)</Text>
+          <Text selectable>{report.evidence}</Text>
+        </View>
+      ) : null}
 
       <View style={s.preview}>
         {item.target_preview !== null ? (

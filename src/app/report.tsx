@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Alert } from '../lib/dialog';
 import { Button, Chip, ChipRow, EmptyState, Screen, Text, TextField } from '../components/ui';
 import { useT } from '../lib/i18n';
+import { takeReportEvidence } from '../lib/actions';
 import { errorMessage, supabase } from '../lib/supabase';
 import { REPORT_REASON_LABELS, type ReportReason, type ReportTarget } from '../lib/types';
 import { useUserId } from '../providers/AuthProvider';
@@ -30,6 +31,8 @@ export default function ReportScreen() {
   const [details, setDetails] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Encrypted messages: the reporter's phone hands over the decrypted messages (shown below).
+  const [evidence] = useState(() => takeReportEvidence(id));
 
   const valid = !!type && TARGETS.includes(type) && !!id && UUID_RE.test(id);
   if (!valid) {
@@ -62,6 +65,7 @@ export default function ReportScreen() {
       target_id: id,
       reason,
       details: details.trim() ? details.trim() : null,
+      ...(evidence ? { evidence } : {}),
     });
     setSubmitting(false);
     if (insErr) {
@@ -99,6 +103,16 @@ export default function ReportScreen() {
         style={{ minHeight: 120 }}
       />
 
+      {evidence ? (
+        <View style={styles.evidence}>
+          <Text variant="label">Shared with moderators</Text>
+          <Text variant="caption" muted>
+            This chat is end-to-end encrypted, so Vinq can&apos;t read it. To act on your report, these messages are sent along with it, decrypted on your phone:
+          </Text>
+          <Text selectable style={{ marginTop: spacing.xs }}>{evidence}</Text>
+        </View>
+      ) : null}
+
       {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
       <Button title="Submit report" icon="flag" variant="danger" onPress={submit} loading={submitting} />
       <Button title="Cancel" variant="ghost" onPress={() => router.back()} style={{ marginTop: spacing.sm }} />
@@ -109,5 +123,6 @@ export default function ReportScreen() {
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
     error: { color: t.colors.danger, textAlign: 'center', marginBottom: spacing.md },
+    evidence: { gap: spacing.xs, padding: spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surface, marginBottom: spacing.lg },
   }),
 );

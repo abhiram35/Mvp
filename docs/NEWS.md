@@ -11,7 +11,7 @@ Supabase Cron (every hour at :17)
   → pg_net POST https://<project>.functions.supabase.co/news-bot
       → gg_news_run_gate(1200)        at most one run per 20 minutes
       → Steam announcements + feeds    supabase/functions/news-bot/lib.ts (STEAM_APPS, FEEDS)
-      → pickStories                    new, < 36 h old, tagged with a Vinq game, 1 per game per run, ≤ 4 per run
+      → pickStories                    new, < 3 days old, 1 per game (or general) per run, ≤ 4 per run
       → summary                        Claude (if ANTHROPIC_API_KEY is set) or a short excerpt of the feed text
       → gg_post_news(...)              dedupe + caps, inserts the post as Vinq News
 ```
@@ -28,7 +28,7 @@ Supabase Cron (every hour at :17)
 | Only the bot posts `news`; players' inserts or kind changes to `news` are refused | trigger `community_posts_a0_news_guard` |
 | Links are https only (≤ 1000 chars); source name ≤ 60 chars | `community_posts` checks, app re-checks before opening |
 | Never the same story twice (by feed id and by link) | `news_items` |
-| At most 3 stories per game and 12 in all per 24 hours | `gg_post_news` (and `pickStories`) |
+| At most 3 stories per game, 4 general and 12 in all per 24 hours | `gg_post_news` (3/game, 12 total) and `pickStories` (general) |
 | Headline (≤ 120 chars), a summary (≤ 600) and the link. No full articles, no images | `gg_post_news`, `lib.ts` |
 | The players' 10-posts-an-hour limit doesn't apply to the bot (it has its own caps) | `gg_post_news` |
 | The account can't be signed in to: no password, a `.invalid` email | 0045 section 3 |
@@ -37,9 +37,15 @@ Supabase Cron (every hour at :17)
 
 - **Steam** official announcements (`ISteamNews/GetNewsForApp`, feed `steam_community_announcements`) for
   CS2, Dota 2, PUBG, Apex Legends, GTA V, Baldur's Gate 3, Elden Ring, Cyberpunk 2077, Black Myth and RDR2.
-- **Inven Global** (VALORANT feed and the main feed) and **Outlook Respawn** esports (Indian esports, BGMI).
-  Stories from these are tagged by keywords in the headline (`matchGame`); stories that match no Vinq game,
-  sponsored posts, giveaways and redeem-code posts are skipped.
+- **Outlook Respawn** gaming and esports feeds (India: BGMI, Free Fire, Indian esports, big gaming news).
+  Stories that match no Vinq game may be posted as **General** news, at most 4 a day.
+- **Inven Global** main feed (global esports): only stories about a Vinq game.
+- Stories are tagged by keywords in the headline (`matchGame`). Sponsored posts, giveaways and
+  redeem-code posts are always skipped. Only stories from the last 3 days are posted; a story older
+  than a day starts with its date ("23 Dec · …"), since the post itself shows when it was posted.
+- Feeds were checked live on 27 Dec 2026 (Inven Global's per-game feeds return 404, so they aren't used).
+  The function's response lists, per source, how many stories it read, how many were about a Vinq
+  game, how many were recent enough, and the newest one's age, so a dead feed is easy to spot.
 
 To add a source, add it to `STEAM_APPS` or `FEEDS` in `lib.ts`, add a test, and redeploy the function.
 

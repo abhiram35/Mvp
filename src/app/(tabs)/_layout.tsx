@@ -13,6 +13,7 @@ import { useAuth } from '../../providers/AuthProvider';
 import { useT } from '../../lib/i18n';
 import { shortGameName } from '../../features/space/logic';
 import { useSpace } from '../../features/space/SpaceProvider';
+import { TabBarFx } from '../../components/fx';
 import { useDesign, useTheme } from '../../theme';
 
 /**
@@ -59,7 +60,11 @@ export default function TabsLayout() {
           // needs bottom padding for it.
           tabBar={(props) => (
             <BarToneContext.Provider value={barToneFor(props.state.routes[props.state.index]?.name ?? '')}>
-              <BottomTabBar {...props} />
+              <View>
+                <BottomTabBar {...props} />
+                {/* The theme's light along the bar's top edge (not over full-screen video). */}
+                {barToneFor(props.state.routes[props.state.index]?.name ?? '') === 'default' ? <TabBarFx /> : null}
+              </View>
             </BarToneContext.Provider>
           )}
           screenOptions={({ route }) => {

@@ -1,7 +1,7 @@
 // Game colours (Game Spaces): the active theme keeps its surfaces, fonts and shapes, and takes the
 // selected game's colour as its main action colour. Every screen reads useTheme(), so buttons,
 // tab highlights, links and rings all follow the game you're in.
-import { contrast, ensureContrast, mixHex } from './design';
+import { contrast, ensureContrast, mixHex, readablePartner } from './design';
 import type { AppTheme } from './themes';
 
 const INK = ['#FFFFFF', '#0D0D0D'] as const;
@@ -12,6 +12,12 @@ export function tintTheme(base: AppTheme, accent: string): AppTheme {
   const onPrimary = contrast(INK[0], primary) >= contrast(INK[1], primary) ? INK[0] : INK[1];
   return {
     ...base,
+    // The first light and the gradient follow the game too. A theme whose fill is flat stays flat.
+    look: {
+      ...base.look,
+      second: base.look.second === base.colors.primary ? primary : readablePartner(primary, base.look.second, onPrimary),
+      glow: [accent, base.look.glow[1]],
+    },
     colors: {
       ...base.colors,
       primary,

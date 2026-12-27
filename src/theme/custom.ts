@@ -2,7 +2,8 @@
 // Function stores in custom_themes.spec — see docs/CUSTOM_THEMES.md. The server already
 // validates and repairs every spec; the app re-checks it here (without repairing) so a
 // bad row can never break the app — anything that fails is simply ignored.
-import type { AppTheme, PanelStyle, TextureId, ThemeId } from './themes';
+import { readablePartner } from './design';
+import type { AppTheme, PanelStyle, TextureId, ThemeId, ThemeLook } from './themes';
 
 // ── Allowed values (must match docs/CUSTOM_THEMES.md) ───────────────────────
 export const DISPLAY_FONT_IDS = [
@@ -316,8 +317,27 @@ export function specToAppTheme(spec: ThemeSpec, id: ThemeId, name: string): AppT
       headingLetterSpacing: spec.shape.headingLetterSpacing,
       round: r >= 8,
     },
+    look: specLook(spec),
     panelStyle: spec.shape.panelStyle,
     texture: spec.texture,
     words: { ...spec.words },
+  };
+}
+
+/** Shapes, light and gradients for a custom theme, from what its spec already says. */
+function specLook(spec: ThemeSpec): ThemeLook {
+  const c = spec.colors;
+  const r = spec.shape.radius;
+  return {
+    card: Math.min(24, 8 + r),
+    button: Math.min(16, 4 + r),
+    uppercase: spec.shape.headingUppercase,
+    tracking: Math.min(1, spec.shape.headingLetterSpacing),
+    second: readablePartner(c.primary, c.info, c.onPrimary),
+    glow: [c.primary, c.info],
+    skew: spec.shape.cut > 0 ? 6 : 0,
+    tiles: spec.dark ? 'bold' : 'soft',
+    // Angular themes fire, the others glow.
+    fx: spec.shape.cut > 0 ? 'tracers' : 'neon',
   };
 }

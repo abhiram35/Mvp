@@ -2,6 +2,8 @@
 
 import {
   bodyText,
+  describe,
+  withDateline,
   cleanText,
   excerpt,
   matchGame,
@@ -131,7 +133,7 @@ Deno.test('pickStories: newest first, one per game, skips old, untagged and post
     story('b', 'cs2', 0.5),
     story('c', 'valorant', 2),
     story('d', null, 0.1),
-    story('e', 'bgmi', 40),
+    story('e', 'bgmi', 80),
     story('f', 'dota_2', 3),
   ];
   const recent = [{ external_id: 'f', link_url: 'https://example.com/f', game_id: 'dota_2', created_at: new Date(hoursAgo(1)).toISOString() }];
@@ -161,4 +163,36 @@ Deno.test('summary request wraps the story as data; readSummary validates the re
     'Valve brought Train back to the map pool in today’s update.');
   eq(readSummary({ content: [{ type: 'text', text: 'too short' }] }), null);
   eq(readSummary({ error: 'x' }), null);
+});
+
+Deno.test('describe: per-source totals, tagged, fresh and newest age', () => {
+  const d = describe([story('a', 'cs2', 2), story('b', null, 1), story('c', 'cs2', 80)], NOW);
+  eq(d.Test, { total: 3, tagged: 2, fresh: 1, newestHours: 1 });
+});
+
+Deno.test('pickStories: general stories only from general feeds, one per run, 4 a day', () => {
+  const general = (id: string, h: number): Story => ({ ...story(id, null, h, `General ${id}`), general: true });
+  eq(pickStories([story('x', null, 1), general('g1', 1), general('g2', 2), story('c', 'cs2', 3)], [], NOW).map((s) => s.externalId), ['g1', 'c']);
+  const day = Array.from({ length: 4 }, (_, i) => ({
+    external_id: `old${i}`,
+    link_url: `https://example.com/old${i}`,
+    game_id: null,
+    created_at: new Date(hoursAgo(3)).toISOString(),
+  }));
+  eq(pickStories([general('g1', 1)], day, NOW).length, 0);
+});
+
+Deno.test('parseFeed: general feeds mark untagged stories; tagged stories stay tagged', () => {
+  const xml = `<rss><item><title>The Game Awards 2026: Full Winners List</title><link>https://r.example/tga</link>
+    <pubDate>Sun, 27 Dec 2026 06:30:00 +0000</pubDate></item><item><title>BGMI Air: faster loading</title>
+    <link>https://r.example/bgmi</link><pubDate>Sun, 27 Dec 2026 06:00:00 +0000</pubDate></item></rss>`;
+  const [a, b] = parseFeed(xml, 'Outlook Respawn', undefined, true);
+  eq([a.gameId, a.general], [null, true]);
+  eq([b.gameId, b.general], ['bgmi', undefined]);
+  eq(parseFeed(xml, 'Inven Global')[0].general, undefined);
+});
+
+Deno.test('withDateline: older stories start with their day (IST)', () => {
+  eq(withDateline('Fresh.', hoursAgo(5), NOW), 'Fresh.');
+  eq(withDateline('Old patch.', Date.parse('2026-12-23T10:00:00Z'), NOW), '23 Dec · Old patch.');
 });

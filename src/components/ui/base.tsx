@@ -1,8 +1,9 @@
 // Lowest layer of the Vinq UI kit: themed text. Everything else in src/components/ui builds on
 // it. Import from '../../components/ui', not this file.
 //
-// Clean ("Night") language: titles are plain sentence case, kickers are small muted capitals.
-// A theme only changes the fonts and colours used here, never the structure.
+// Titles and headings follow the theme's look (capitals and tracking); kickers are small muted
+// capitals. Anything a player wrote (names, post titles) must stay as typed: give it
+// `textTransform: 'none'` or use a body variant.
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'react-native';
@@ -35,12 +36,12 @@ export function textStyle(t: AppTheme, variant: TextVariant): TextStyle {
     fontSize: size,
     lineHeight: Math.round(size * 1.25),
     color: t.colors.text,
-    letterSpacing: size >= 28 ? -0.3 : 0,
-    textTransform: 'none',
+    letterSpacing: t.look.tracking,
+    textTransform: t.look.uppercase ? 'uppercase' : 'none',
   });
   switch (variant) {
     case 'display':
-      return { ...heading(fontSize.moment, t.fonts.display), lineHeight: Math.round(fontSize.moment * 1.05), letterSpacing: -0.5 };
+      return { ...heading(fontSize.moment, t.fonts.display), lineHeight: Math.round(fontSize.moment * 1.2) };
     case 'title':
       return heading(fontSize.xxl, t.fonts.heading);
     case 'heading':

@@ -76,7 +76,7 @@ export default function PlayScreen() {
   const showBack = view !== 'hub' && !(onDuo && immersive);
 
   return (
-    <Screen padded={false}>
+    <Screen padded={false} fx={view === 'hub' ? 'rifle' : false}>
       {showBack ? (
         <Pressable
           onPress={() => open('hub')}

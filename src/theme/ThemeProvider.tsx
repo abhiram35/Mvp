@@ -10,6 +10,9 @@ import { DEFAULT_THEME, THEMES, THEME_FONTS, isBuiltInThemeId, isCustomThemeId, 
 import { tintedTheme } from './tint';
 
 const STORAGE_KEY = 'gg.theme';
+/** The last big redesign this phone has been moved to (see below). Bump LOOK to move everyone again. */
+const LOOK_KEY = 'gg.theme.look';
+const LOOK = 'arena';
 /** Show the app with system fonts if the theme fonts haven't loaded by then. */
 const FONT_TIMEOUT_MS = 6000;
 
@@ -64,8 +67,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((saved) => {
+    Promise.all([AsyncStorage.getItem(STORAGE_KEY), AsyncStorage.getItem(LOOK_KEY)])
+      .then(([saved, look]) => {
+        if (look !== LOOK) {
+          // First start after the redesign: everyone sees the new look once (it used to be saved as
+          // Protocol, Defuse or Ronin). A theme the player made themselves is kept. Whatever they
+          // pick from now on stays.
+          AsyncStorage.setItem(LOOK_KEY, LOOK).catch(() => undefined);
+          if (!saved || !isCustomThemeId(saved)) {
+            AsyncStorage.setItem(STORAGE_KEY, DEFAULT_THEME).catch(() => undefined);
+            return;
+          }
+        }
         if (saved && (isBuiltInThemeId(saved) || isCustomThemeId(saved))) setSavedId(saved);
       })
       .catch(() => undefined)

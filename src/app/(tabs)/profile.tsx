@@ -82,7 +82,7 @@ export default function MyProfileScreen() {
   }
 
   return (
-    <Screen scroll>
+    <Screen scroll fx>
       <ProfileCover game={coverGame} />
       <ScreenHeader
         title={profile.username ? `@${profile.username}` : 'Me'}
@@ -101,12 +101,14 @@ export default function MyProfileScreen() {
         nowPlaying={nowPlaying}
         rank={mainRankLabel(games, (gid) => byId(gid)?.name)}
         followers={follow?.followers}
+        clips={clips.loaded ? clips.clips.length : null}
         onFollowersPress={() => router.push('/creator/followers')}
       >
         <View style={styles.actions}>
           <Button title="Edit profile" icon="create-outline" variant="secondary" style={{ flex: 1 }} onPress={() => router.push('/settings/edit-profile')} />
           <Button
-            title={friendRequests > 0 ? `Friends · ${friendRequests} new` : 'Friends'}
+            title={friendRequests > 0 ? `Friends +${friendRequests}` : 'Friends'}
+            accessibilityLabel={friendRequests > 0 ? `Friends. ${friendRequests} new ${friendRequests === 1 ? 'request' : 'requests'}` : 'Friends'}
             icon="people-outline"
             variant="secondary"
             style={{ flex: 1 }}

@@ -8,7 +8,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Text } from '../../components/ui';
 import { usePlayerName } from '../../lib/safety';
 import { useAuth } from '../../providers/AuthProvider';
-import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
+import { fontSize, makeStyles, spacing, useTheme } from '../../theme';
 import { useGames } from '../games/useGames';
 import { usePlayNow } from './api';
 import { GoLiveSheet } from './GoLiveSheet';
@@ -102,7 +102,7 @@ export function OnNowRow({ gameId = null }: { gameId?: string | null } = {}) {
 
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
-    wrap: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: designTokens(t).hairline },
+    wrap: { paddingTop: spacing.md, paddingBottom: spacing.md },
     list: { paddingHorizontal: spacing.lg },
     bubble: { width: SIZE + 8, alignItems: 'center' },
     ring: { padding: 2, borderRadius: (SIZE + 8) / 2, borderWidth: 2 },

@@ -139,7 +139,7 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
     wrap: { paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: designTokens(t).hairline },
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-    title: { fontSize: fontSize.lg, textTransform: 'none', letterSpacing: 0 },
+    title: { fontSize: fontSize.lg },
     mine: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
     textBtn: { minHeight: 44, justifyContent: 'center' },
     list: { paddingTop: spacing.sm },

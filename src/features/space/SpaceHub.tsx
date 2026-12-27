@@ -1,15 +1,19 @@
 // Game Spaces UI: the game rail (switch spaces), the backdrop (the game's art, blurred into the
-// background) and the HUD strip (live counts that jump into each mode for this game).
+// background) and the quick-play bar (a bright tile per mode with its live count).
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { memo, useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text as RNText, View, type ScrollViewInstance } from 'react-native';
-import { GradientFill, Text } from '../../components/ui';
+import { GradientFill } from '../../components/ui';
 import type { Game } from '../../lib/types';
 import { fontSize, spacing, useDesign, useTheme } from '../../theme';
 import { tilePalette } from '../games/art';
 import { useSteamArt } from '../games/steamArt';
+import { PopIn } from '../../components/fx';
+import { MODE_COLORS } from '../arcade/modes';
+import { PressScale } from '../arcade/PressScale';
+import { paintTile } from '../arcade/tiles';
 import { gameAccent } from './accents';
 import { countLabel, shortGameName, type Pulse } from './logic';
 
@@ -122,9 +126,9 @@ export function SpaceBackdrop({ game, height }: { game: Game | undefined; height
       {url ? (
         <Image
           source={url}
-          style={[StyleSheet.absoluteFill, { opacity: t.dark ? 0.5 : 0.32 }]}
+          style={[StyleSheet.absoluteFill, { opacity: t.dark ? 0.8 : 0.5 }]}
           contentFit="cover"
-          blurRadius={22}
+          blurRadius={14}
           transition={300}
           cachePolicy="memory-disk"
           onError={game?.logo_url ? undefined : steam.onError}
@@ -142,7 +146,7 @@ export function SpaceBackdrop({ game, height }: { game: Game | undefined; height
 
 // ── HUD strip ───────────────────────────────────────────────────────────────
 interface HudItem {
-  key: string;
+  key: keyof typeof MODE_COLORS;
   icon: React.ComponentProps<typeof Ionicons>['name'];
   label: string;
   value: string | null;
@@ -151,12 +155,11 @@ interface HudItem {
 }
 
 /**
- * One row, no boxes: each mode of the space with its live count, split by hairlines like a game
- * HUD. Tapping opens that mode for this game.
+ * The quick-play bar: one small bright tile per mode, each in its own fixed colour, with a live
+ * count in the corner when something's on. Tapping opens that mode for this game.
  */
 export function HudStrip({ pulse, gameId }: { pulse: Pulse; gameId: string | null }) {
   const t = useTheme();
-  const d = useDesign();
   const items: HudItem[] = [
     { key: 'duo', icon: 'flash', label: 'Duo', value: null, onPress: () => router.push('/play'), a11y: 'Find a duo' },
     {
@@ -186,27 +189,32 @@ export function HudStrip({ pulse, gameId }: { pulse: Pulse; gameId: string | nul
     { key: 'clips', icon: 'play', label: 'Clips', value: null, onPress: () => router.push('/clips'), a11y: 'Clips' },
   ];
   return (
-    <View style={[s.hud, { borderColor: d.hairline }]}>
-      {items.map((it, i) => (
-        <Pressable
-          key={it.key}
-          onPress={it.onPress}
-          accessibilityRole="button"
-          accessibilityLabel={it.a11y}
-          style={({ pressed }) => [s.hudItem, i > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: d.hairline }, pressed && { backgroundColor: d.surface.raised }]}
-        >
-          {it.value !== null ? (
-            <RNText style={{ color: it.value === '0' ? t.colors.textMuted : t.colors.text, fontFamily: t.fonts.heading, fontSize: fontSize.xl, lineHeight: 26 }}>
-              {it.value}
+    <View style={s.quick}>
+      {items.map((it, i) => {
+        const p = paintTile(t, MODE_COLORS[it.key]);
+        const live = it.value !== null && it.value !== '0';
+        return (
+          <PopIn key={it.key} index={i} style={{ flex: 1 }}>
+          <PressScale
+            onPress={it.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={it.a11y}
+            style={[s.quickTile, { borderRadius: Math.min(16, t.look.card), borderColor: p.edge, backgroundColor: p.to }]}
+          >
+            {p.from !== p.to ? <GradientFill from={p.from} to={p.to} direction="vertical" /> : null}
+            <Ionicons name={it.icon} size={22} color={p.icon} />
+            <RNText style={[s.quickLabel, { color: p.ink, fontFamily: t.fonts.bodyBold }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {it.label}
             </RNText>
-          ) : (
-            <Ionicons name={it.icon} size={22} color={d.primaryText} style={{ height: 26, textAlignVertical: 'center' }} />
-          )}
-          <Text variant="caption" numberOfLines={1} style={{ color: t.colors.textMuted }}>
-            {it.label}
-          </Text>
-        </Pressable>
-      ))}
+            {live ? (
+              <View style={[s.quickCount, { backgroundColor: t.look.tiles === 'soft' ? t.colors.text : '#FFFFFF' }]}>
+                <RNText style={{ color: t.look.tiles === 'soft' ? t.colors.bg : '#0D0D0D', fontFamily: t.fonts.bodyBold, fontSize: 11, lineHeight: 15 }}>{it.value}</RNText>
+              </View>
+            ) : null}
+          </PressScale>
+          </PopIn>
+        );
+      })}
     </View>
   );
 }
@@ -218,6 +226,8 @@ const s = StyleSheet.create({
   add: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   backdrop: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '75%' },
-  hud: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, marginTop: spacing.md },
-  hudItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.sm, minHeight: 60 },
+  quick: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  quickTile: { height: 68, alignItems: 'center', justifyContent: 'center', gap: 4, overflow: 'hidden', borderWidth: 1 },
+  quickLabel: { fontSize: 12, lineHeight: 17, paddingHorizontal: 2 },
+  quickCount: { position: 'absolute', top: 5, right: 5, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
 });

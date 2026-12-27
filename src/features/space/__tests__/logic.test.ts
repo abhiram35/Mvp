@@ -27,7 +27,8 @@ describe('space words', () => {
     expect(spaceMoment(new Date(2026, 11, 27, 11, 0))).toBe('Today');
   });
   it('pulse line', () => {
-    expect(pulseLine({ onNow: 4, lobbies: 1, scrims: 2, recruiting: 0 })).toBe('4 on now · 1 lobby open · 2 scrims soon');
+    expect(pulseLine({ onNow: 4, lobbies: 1, scrims: 2, recruiting: 0 })).toBe('4 on now · 1 lobby open');
+    expect(pulseLine({ onNow: 0, lobbies: 0, scrims: 2, recruiting: 3 })).toBe('2 scrims soon · 3 teams recruiting');
     expect(pulseLine({ onNow: null, lobbies: 0, scrims: 0, recruiting: 1 })).toBe('1 team recruiting');
     expect(pulseLine({ onNow: 0, lobbies: 0, scrims: 0, recruiting: 0 })).toMatch(/^Quiet/);
   });

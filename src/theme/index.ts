@@ -17,6 +17,7 @@ export {
   type PanelStyle,
   type TextureId,
   type ThemeId,
+  type ThemeLook,
 } from './themes';
 export {
   alpha,

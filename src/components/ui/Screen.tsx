@@ -7,6 +7,8 @@ import { scriptTextStyle, useLanguage } from '../../lib/i18n';
 import { fontSize, spacing, useTheme } from '../../theme';
 import { Text, type IconName } from './base';
 import { Badge } from './decor';
+import { StageLights } from './StageLights';
+import { AmbientFx } from '../fx/Ambient';
 
 export function Screen({
   children,
@@ -14,12 +16,15 @@ export function Screen({
   padded = true,
   edges = ['top'],
   style,
+  fx,
 }: {
   children: ReactNode;
   scroll?: boolean;
   padded?: boolean;
   edges?: Edge[];
   style?: StyleProp<ViewStyle>;
+  /** Main screens: the theme's effect passes over the content ('rifle': the screen shows the rifle itself). */
+  fx?: boolean | 'rifle';
 }) {
   const t = useTheme();
   // undefined outside a navigator screen, 0 when the header is hidden.
@@ -27,6 +32,7 @@ export function Screen({
   const inner = [padded && { paddingHorizontal: spacing.gutter }, style];
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.colors.bg }}>
+      <StageLights offset={headerHeight} />
       {scroll ? (
         // Android is edge-to-edge (the window no longer resizes for the keyboard), so pad on
         // both platforms; under a navigator header, offset by its height.
@@ -38,6 +44,7 @@ export function Screen({
       ) : (
         <View style={[{ flex: 1 }, inner]}>{children}</View>
       )}
+      {fx ? <AmbientFx rifle={fx === 'rifle'} /> : null}
     </SafeAreaView>
   );
 }
@@ -79,8 +86,7 @@ export function IconButton({
 }
 
 /**
- * Screen header: a big plain sentence-case title (28px bold, left aligned), generous top
- * padding, optional right-side element (use `IconButton`s, 44x44) and a muted subtitle.
+ * Screen header: a big title in the theme's heading style (left aligned), generous top padding, optional right-side element (use `IconButton`s, 44x44) and a muted subtitle.
  * `kicker` adds a small muted label above the title. `index` and `rule` are accepted for old
  * call sites and ignored.
  */
@@ -120,8 +126,9 @@ export function ScreenHeader({
               fontSize: titleSize,
               lineHeight: Math.round(titleSize * 1.25),
               color: t.colors.text,
-              letterSpacing: -0.3,
-              textTransform: 'none',
+              letterSpacing: t.look.tracking,
+              // Usernames stay as typed.
+              textTransform: t.look.uppercase && !title.startsWith('@') ? 'uppercase' : 'none',
             },
             scriptTextStyle(lang, titleSize),
           ]}

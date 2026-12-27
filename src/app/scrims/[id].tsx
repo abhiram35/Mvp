@@ -1,3 +1,4 @@
+import { errorMessage } from '../../lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -79,7 +80,7 @@ function useAction(after: () => void) {
         await fn();
         after();
       } catch (e) {
-        Alert.alert(failTitle, (e as Error).message);
+        Alert.alert(failTitle, errorMessage(e));
       } finally {
         setBusy(null);
       }

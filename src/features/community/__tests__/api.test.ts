@@ -37,7 +37,7 @@ describe('community error helpers', () => {
 
   it('falls back to the error message, or a generic one', () => {
     expect(communityErrorMessage({ code: 'XX000', message: 'Title too short' })).toBe('Title too short');
-    expect(communityErrorMessage(new Error('Network request failed'))).toBe('Network request failed');
+    expect(communityErrorMessage(new Error('Network request failed'))).toBe("Can't reach Vinq. Check your internet and try again.");
     expect(communityErrorMessage({})).toBe('Something went wrong. Please try again.');
   });
 });

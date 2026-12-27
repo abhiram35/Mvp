@@ -1,3 +1,4 @@
+import { errorMessage } from '../../lib/supabase';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import { Button, Screen, Text } from '../../components/ui';
@@ -29,7 +30,7 @@ export default function ThemeScreen() {
             removeCustomTheme(theme.id);
             void refreshQuota();
           } catch (e) {
-            Alert.alert("Couldn't delete", e instanceof Error ? e.message : 'Please try again.');
+            Alert.alert("Couldn't delete", errorMessage(e));
           }
         },
       },

@@ -2,7 +2,7 @@ import 'react-native-url-polyfill/auto';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import { createAgeAwareFetch } from './ageGate';
-import { friendlyServerCode } from './serverErrors';
+import { friendlyServerCode, plainErrorMessage } from './serverErrors';
 import { secureSessionStorage } from './secureStorage';
 
 // Set these in a .env file at the project root (see .env.example).
@@ -72,8 +72,5 @@ export function errorMessage(err: unknown): string {
   const known = friendlyServerCode(err); // 'rate_limited', 'blocked_content', …
   if (known) return known;
   if (isRlsRefusal(err)) return pausedMessageFor(err) ?? "You can't do that right now.";
-  if (err && typeof err === 'object' && 'message' in err && typeof (err as { message: unknown }).message === 'string') {
-    return (err as { message: string }).message;
-  }
-  return 'Something went wrong. Please try again.';
+  return plainErrorMessage(err);
 }

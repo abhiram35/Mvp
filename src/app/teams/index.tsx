@@ -1,3 +1,4 @@
+import { errorMessage } from '../../lib/supabase';
 import { router, Stack } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -32,7 +33,7 @@ export default function MyTeamsScreen() {
       await data.reload();
       if (accept) router.push({ pathname: '/teams/[id]', params: { id: teamId } });
     } catch (e) {
-      Alert.alert("Couldn't answer the invite", (e as Error).message);
+      Alert.alert("Couldn't answer the invite", errorMessage(e));
     } finally {
       setBusy(null);
     }

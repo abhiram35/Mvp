@@ -27,6 +27,7 @@ import { fontSize, makeStyles, spacing, useDesign, useTheme } from '../../theme'
 import { addClipComment, clipErrorMessage, deleteClipComment, useClipComments, useLiveClip } from './api';
 import { CLIP_LIMITS, formatCount, timeAgo, validateComment } from './logic';
 import type { Clip, ClipComment } from './types';
+import { confirmKindness } from '../../lib/kindnessPrompt';
 
 export interface CommentsPanelHandle {
   focusComposer: () => void;
@@ -127,6 +128,7 @@ export const CommentsPanel = forwardRef<
 
   const send = async () => {
     if (!canSend) return;
+    if (!(await confirmKindness(draft))) return;
     setSending(true);
     try {
       await addClipComment(clip, draft);

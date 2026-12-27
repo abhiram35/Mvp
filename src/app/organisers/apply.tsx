@@ -1,3 +1,4 @@
+import { errorMessage } from '../../lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
@@ -38,7 +39,7 @@ export default function ApplyToOrganiseScreen() {
       await applyToOrganise(orgName, discord, about);
       Alert.alert('Application sent', 'A moderator will review it. You will get a notification.', [{ text: 'OK', onPress: () => router.back() }]);
     } catch (e) {
-      Alert.alert("Couldn't send the application", (e as Error).message);
+      Alert.alert("Couldn't send the application", errorMessage(e));
     } finally {
       setBusy(false);
     }

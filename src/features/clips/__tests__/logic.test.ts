@@ -187,9 +187,9 @@ describe('validation', () => {
 
   it('collects draft errors', () => {
     expect(validateClipDraft({ url: `https://youtu.be/${YT}`, gameId: 'valorant', title: 'Clutch 1v4', caption: '' })).toEqual({});
+    // The game is optional (0036: untagged clips go under the hidden 'other' game).
     expect(Object.keys(validateClipDraft({ url: '', gameId: null, title: '', caption: 'x'.repeat(400) })).sort()).toEqual([
       'caption',
-      'game',
       'title',
       'url',
     ]);

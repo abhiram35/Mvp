@@ -480,7 +480,8 @@ begin
                             'scrims_status_scheduled_idx', 'tournaments_game_status_starts_idx'] loop
     perform t.check('index exists: ' || ix, to_regclass('public.' || ix) is not null);
   end loop;
-  perform t.check('games seed untouched (27 rows)', (select count(*) from public.games) = 27);
+  -- 27 seeded games + the internal 'other' row from 0036 (clips tagged with an unlisted game).
+  perform t.check('games seed untouched (27 rows + other)', (select count(*) from public.games) = 28);
 end $$;
 
 

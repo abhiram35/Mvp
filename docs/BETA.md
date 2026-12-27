@@ -121,3 +121,20 @@ order by 1;
 
 Run it on both and diff the output; `supabase/tests/grants_test.sql` checks the grants the app
 depends on.
+
+## In-app updates (GitHub test APKs)
+
+Test APKs built by **Android test APK** (`.github/workflows/android-test-apk.yml`) update
+themselves: no more downloading from a link.
+
+- Each build knows its commit (`EXPO_PUBLIC_BUILD_SHA`) and is marked `EXPO_PUBLIC_UPDATE_CHANNEL=github-test`.
+- On start (and every 6 hours in the foreground) the app asks GitHub for the newest `test-<sha>`
+  pre-release. If it's a different commit, an **Update ready** bar appears above the tabs, with the
+  merged PR's title as "What's new". **Update** downloads the APK (progress bar) and opens Android's
+  installer; **✕** hides it for 12 hours. Settings → About → **Check for updates** does the same.
+- Only files from this repo's own release downloads are accepted.
+- The first time, Android asks to allow "Install unknown apps" for Vinq.
+- Test builds get `REQUEST_INSTALL_PACKAGES` and a rising `versionCode` (100 + run number) so each
+  APK installs over the last. **Play / EAS builds must not have that permission**: they update from
+  the store (and EAS Update can push JavaScript-only changes once `EXPO_TOKEN` is set up).
+- The test key is public, so this is only for the small test group (same note as above).

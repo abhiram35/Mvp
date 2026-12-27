@@ -15,6 +15,7 @@ import { alertScrimError } from '../../features/scrims/scrimErrors';
 import { boardCounts, boardCountsLabel, challengerTeams, isScrimGame } from '../../features/scrims/logic';
 import type { Scrim } from '../../features/scrims/types';
 import { TournamentsTab } from '../../features/tournaments/TournamentsTab';
+import { useSpace } from '../../features/space/SpaceProvider';
 import { useNow } from '../../lib/hooks';
 import { useUserId } from '../../providers/AuthProvider';
 import { makeStyles, spacing, useTheme } from '../../theme';
@@ -43,7 +44,13 @@ export default function ScrimBoardScreen() {
   const now = useNow(30_000);
   const { games, byId } = useGames();
   const scrimGames = useMemo(() => games.filter(isScrimGame), [games]);
-  const [gameId, setGameId] = useState<string | null>(null);
+  // Opens on your Game Space's game when scrims exist for it.
+  const space = useSpace();
+  // Follows the space (when scrims exist for its game) until you pick a game here yourself.
+  const [picked, setPicked] = useState<{ id: string | null } | null>(null);
+  const spaceScrimGame = space.gameId && scrimGames.some((g) => g.id === space.gameId) ? space.gameId : null;
+  const gameId = picked ? picked.id : spaceScrimGame;
+  const setGameId = useCallback((id: string | null) => setPicked({ id }), []);
   const params = useLocalSearchParams<{ tab?: string }>();
   const [section, setSection] = useState<Section>(SECTION_TABS.includes(params.tab ?? '') ? (params.tab as Section) : 'practice');
   const [challenging, setChallenging] = useState<string | null>(null);

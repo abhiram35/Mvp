@@ -15,6 +15,7 @@ import { isSupabaseConfigured } from '../lib/supabase';
 import { NotificationsBridge } from '../features/notifications/NotificationsBridge';
 import { SafetySync } from '../features/safety/prefs';
 import { E2EEKeeper } from '../features/chat/e2ee/E2EEKeeper';
+import { SpaceProvider } from '../features/space/SpaceProvider';
 import { GGErrorBoundary, installGlobalErrorHandlers, useAppOpenTracking } from '../features/telemetry';
 import { AuthProvider, useAuth } from '../providers/AuthProvider';
 import { ThemeProvider, useTheme, useThemeSwitcher } from '../theme';
@@ -180,16 +181,19 @@ function RootLayout() {
       <ThemeProvider>
         <GGErrorBoundary name="root">
           <AuthProvider>
-            <ThemedStatusBar />
-            <NotificationsBridge />
-            <SafetySync />
-            <E2EEKeeper />
-            <View style={{ flex: 1 }}>
-              <OfflineBanner />
-              <RootNavigator />
-            </View>
-            {/* Themed Alert.alert dialogs (src/lib/dialog.tsx). */}
-            <DialogHost />
+            {/* Game Spaces: remembers your game and gives the app its colour (TintProvider). */}
+            <SpaceProvider>
+              <ThemedStatusBar />
+              <NotificationsBridge />
+              <SafetySync />
+              <E2EEKeeper />
+              <View style={{ flex: 1 }}>
+                <OfflineBanner />
+                <RootNavigator />
+              </View>
+              {/* Themed Alert.alert dialogs (src/lib/dialog.tsx). */}
+              <DialogHost />
+            </SpaceProvider>
           </AuthProvider>
         </GGErrorBoundary>
       </ThemeProvider>

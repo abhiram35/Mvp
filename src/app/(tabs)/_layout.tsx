@@ -11,6 +11,8 @@ import { UpdateBanner } from '../../features/updates/UpdateBanner';
 import { shouldShowWelcome } from '../../features/onboarding/welcome';
 import { useAuth } from '../../providers/AuthProvider';
 import { useT } from '../../lib/i18n';
+import { shortGameName } from '../../features/space/logic';
+import { useSpace } from '../../features/space/SpaceProvider';
 import { useDesign, useTheme } from '../../theme';
 
 /**
@@ -41,6 +43,9 @@ export default function TabsLayout() {
     };
   }, [uid, createdAt]);
   const community = T('tab.community', { community: t.words.community });
+  // Game Spaces: the home tab is your space, named after its game ("VALORANT", "CS2").
+  const space = useSpace();
+  const homeLabel = space.game ? shortGameName(space.game).slice(0, 10) : community;
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
       {/* Banned players see this above every tab (renders nothing otherwise). It pads the top
@@ -83,9 +88,9 @@ export default function TabsLayout() {
           <Tabs.Screen
             name="index"
             options={{
-              title: community,
+              title: homeLabel,
               tabBarButtonTestID: tabTestId('index'),
-              tabBarButton: (props) => <BarTab {...props} icon="people-outline" label={community} />,
+              tabBarButton: (props) => <BarTab {...props} icon={space.game ? 'game-controller-outline' : 'people-outline'} label={homeLabel} />,
             }}
           />
           {/* Clips feed */}

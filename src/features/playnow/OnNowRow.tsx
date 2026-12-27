@@ -16,14 +16,16 @@ import type { PlayNowEntry } from './logic';
 
 const SIZE = 62;
 
-export function OnNowRow() {
+/** `gameId`: only players on that game (a Game Space); null = everyone. */
+export function OnNowRow({ gameId = null }: { gameId?: string | null } = {}) {
   const t = useTheme();
   const s = useStyles();
   const { session, profile } = useAuth();
   const myId = session?.user.id ?? null;
   const { byId } = useGames();
   const playerLabel = usePlayerName();
-  const { mine, others, available, loaded, reload, setMine } = usePlayNow(!!myId);
+  const { mine, others: everyone, available, loaded, reload, setMine } = usePlayNow(!!myId);
+  const others = gameId ? everyone.filter((o) => o.game_id === gameId) : everyone;
   const [open, setOpen] = useState(false);
 
   if (!available || !loaded) return null;

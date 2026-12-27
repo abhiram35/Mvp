@@ -117,17 +117,18 @@ export const ScrimCard = memo(function ScrimCard({
       </View>
       <View style={s.vsRow}>
         <View style={s.team}>
-          <TeamTag team={scrim.host} highlight={mine} />
-          <Text variant="strong" numberOfLines={1} style={{ flexShrink: 1 }}>
+          <TeamTag team={scrim.host} size={38} highlight={mine} />
+          {/* Two lines: "Delta North Esports" reads whole instead of "Delta No…". */}
+          <Text variant="strong" numberOfLines={2} style={{ flexShrink: 1 }}>
             {scrim.host?.name ?? T('scrims.team')}
           </Text>
         </View>
         <Text style={s.vs}>{scrim.host_score !== null && scrim.opp_score !== null ? `${scrim.host_score} – ${scrim.opp_score}` : 'VS'}</Text>
         <View style={[s.team, s.teamRight]}>
-          <Text variant="strong" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }} muted={!right}>
+          <Text variant="strong" numberOfLines={2} style={{ flexShrink: 1, textAlign: 'right' }} muted={!right}>
             {right?.name ?? T('scrims.openSlot')}
           </Text>
-          <TeamTag team={right} highlight={!scrim.opponent && !!challengedTeam} />
+          <TeamTag team={right} size={38} highlight={!scrim.opponent && !!challengedTeam} />
         </View>
       </View>
       <Text variant="caption" style={s.meta}>
@@ -170,7 +171,7 @@ const useStyles = makeStyles((t) =>
     vsRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     team: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minWidth: 0 },
     teamRight: { justifyContent: 'flex-end' },
-    vs: { fontFamily: t.fonts.display, fontSize: fontSize.lg, color: t.colors.textMuted, minWidth: 44, textAlign: 'center' },
+    vs: { fontFamily: t.fonts.display, fontSize: fontSize.md, color: t.colors.textMuted, minWidth: 32, textAlign: 'center' },
     meta: { marginTop: spacing.md, color: t.colors.textMuted },
     challengeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
   }),

@@ -7,6 +7,8 @@ import { ThemeOptionCard, ThemePickerList } from '../../features/profile/ThemeOp
 import { CreateThemeCard } from '../../features/themes/CreateThemeCard';
 import { RenameThemeModal } from '../../features/themes/RenameThemeModal';
 import { deleteTheme, renameTheme, useThemeQuota } from '../../features/themes/api';
+import { SwitchRow } from '../../features/notifications/PrefsParts';
+import { useSpace } from '../../features/space/SpaceProvider';
 import { customRowId, spacing, useCustomThemes, useTheme, useThemeSwitcher, type AppTheme } from '../../theme';
 
 /** Theme picker: the three built-ins, the player's saved AI themes, and "Create with AI". */
@@ -56,12 +58,22 @@ export default function ThemeScreen() {
   };
 
   const savedLimit = quota?.saved_limit ?? 6;
+  const space = useSpace();
 
   return (
     <Screen scroll edges={['bottom']}>
       <Text muted style={{ marginTop: spacing.lg, marginBottom: spacing.lg }}>
         Pick the look of your Vinq. Your choice is saved on this phone, and switching is always free.
       </Text>
+
+      <SwitchRow
+        title="Game colours"
+        subtitle={space.game ? `In a game's space, buttons and highlights take its colour (now ${space.game.name}).` : "In a game's space, buttons and highlights take that game's colour."}
+        value={space.colours}
+        onValueChange={space.setColours}
+        icon="color-palette-outline"
+      />
+      <View style={{ height: spacing.lg }} />
 
       <Text variant="heading" accessibilityRole="header" style={{ marginBottom: spacing.md }}>Built-in</Text>
       <ThemePickerList themeId={themeId} onSelect={setThemeId} />

@@ -13,6 +13,27 @@ export interface FriendshipWithProfile {
   profile: FriendProfile;
 }
 
+// Several screens (and sheets on them) use this hook at once: one load per key is shared for a
+// moment, so mounting five of them makes one request, not five. A change (realtime or a local
+// mutation) makes earlier loads stale, so the first hook to react fetches and the rest reuse it.
+const SHARE_MS = 3000;
+const sharedLoads = new Map<string, { at: number; promise: Promise<FriendshipWithProfile[]> }>();
+let changedAt = 0;
+
+/** Exported for tests. */
+export function sharedFriendshipLoad(key: string, load: () => Promise<FriendshipWithProfile[]>, now: number = Date.now()): Promise<FriendshipWithProfile[]> {
+  const hit = sharedLoads.get(key);
+  if (hit && now - hit.at < SHARE_MS && hit.at > changedAt) return hit.promise;
+  const promise = load();
+  sharedLoads.set(key, { at: now, promise });
+  promise.catch(() => sharedLoads.delete(key));
+  return promise;
+}
+/** Exported for tests. */
+export function markFriendshipsChanged(now: number = Date.now()): void {
+  changedAt = now;
+}
+
 /**
  * Base hook: all of my friendship rows with the other person's profile,
  * refreshed on realtime changes to `friendships` and after local mutations.
@@ -36,13 +57,15 @@ export function useFriendships(options: { withProfiles?: boolean; enabled?: bool
 
   const fetchAll = useCallback(async (): Promise<FriendshipWithProfile[]> => {
     if (!myId) return [];
-    const rows = await fetchMyFriendships(myId);
-    const otherIds = rows.map((f) => (f.requester_id === myId ? f.addressee_id : f.requester_id));
-    const profiles = withProfiles ? await fetchProfiles(otherIds) : [];
-    const byId = new Map(profiles.map((p) => [p.id, p]));
-    return rows.map((f, i) => {
-      const otherId = otherIds[i] ?? '';
-      return { friendship: f, profile: byId.get(otherId) ?? unknownProfile(otherId) };
+    return sharedFriendshipLoad(`${myId}|${withProfiles}`, async () => {
+      const rows = await fetchMyFriendships(myId);
+      const otherIds = rows.map((f) => (f.requester_id === myId ? f.addressee_id : f.requester_id));
+      const profiles = withProfiles ? await fetchProfiles(otherIds) : [];
+      const byId = new Map(profiles.map((p) => [p.id, p]));
+      return rows.map((f, i) => {
+        const otherId = otherIds[i] ?? '';
+        return { friendship: f, profile: byId.get(otherId) ?? unknownProfile(otherId) };
+      });
     });
   }, [myId, withProfiles]);
 
@@ -74,13 +97,23 @@ export function useFriendships(options: { withProfiles?: boolean; enabled?: bool
     fetchAll().then(commit, fail);
   }, [myId, fetchAll, commit, fail]);
 
-  useEffect(() => onFriendshipsChanged(() => void load()), [load]);
+  useEffect(
+    () =>
+      onFriendshipsChanged(() => {
+        markFriendshipsChanged();
+        void load();
+      }),
+    [load],
+  );
 
   useEffect(() => {
     if (!myId) return;
     const channel = supabase
       .channel(`friendships:${myId}:${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => {
+        markFriendshipsChanged();
+        void load();
+      })
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);

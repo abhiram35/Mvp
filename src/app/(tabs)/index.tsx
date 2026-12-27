@@ -12,6 +12,10 @@ import { FeedPost } from '../../features/community/FeedPost';
 import { OnNowRow } from '../../features/playnow/OnNowRow';
 import { UnderlineTabs } from '../../features/community/UnderlineTabs';
 import { useGames } from '../../features/games/useGames';
+import { pulseLine, spaceMoment } from '../../features/space/logic';
+import { GameRail, HudStrip, SpaceBackdrop } from '../../features/space/SpaceHub';
+import { useSpace } from '../../features/space/SpaceProvider';
+import { usePulse } from '../../features/space/usePulse';
 import { COMMUNITY_KIND_LABELS, type CommunityPostKind, type CommunityPostSummary, type CommunitySort } from '../../lib/types';
 import { designTokens, fontSize, makeStyles, spacing, useTheme } from '../../theme';
 
@@ -49,7 +53,11 @@ export default function CommunityScreen() {
   // Q&A is questions, newest first (or unanswered); the other tabs use the tapped type filter.
   const sort: CommunitySort = tab === 'qa' ? (unansweredOnly ? 'unanswered' : 'new') : tab;
   const kind: CommunityPostKind | null = tab === 'qa' ? 'question' : pickedKind;
-  const [gameId, setGameId] = useState<string | null>(null);
+  // Game Spaces: the feed follows the game you're in (the rail at the top switches it).
+  const space = useSpace();
+  const gameId = space.gameId;
+  const { pulse, refresh: refreshPulse } = usePulse(gameId);
+  const [headerH, setHeaderH] = useState(0);
   const [searchText, setSearchText] = useState('');
   /** Search is behind the header's search icon; open, it takes the sort tabs' place. */
   const [searchOpen, setSearchOpen] = useState(false);
@@ -57,7 +65,9 @@ export default function CommunityScreen() {
 
   // Tapping a post's type or game filters the feed; tapping it again (or the ✕) clears it.
   const filterKind = useCallback((k: CommunityPostKind) => setKind((cur) => (cur === k ? null : k)), []);
-  const filterGame = useCallback((id: string) => setGameId((cur) => (cur === id ? null : id)), []);
+  // Tapping a post's game jumps into that game's space (tapping it again goes back to All).
+  const setSpace = space.setGameId;
+  const filterGame = useCallback((id: string) => setSpace(gameId === id ? null : id), [setSpace, gameId]);
   const closeSearch = () => {
     setSearchText('');
     setSearchOpen(false);
@@ -185,7 +195,10 @@ export default function CommunityScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => void feed.refresh()}
+            onRefresh={() => {
+              void feed.refresh();
+              void refreshPulse();
+            }}
             tintColor={t.colors.primary}
             colors={[t.colors.primary]}
             progressBackgroundColor={t.colors.surface}
@@ -210,8 +223,17 @@ export default function CommunityScreen() {
                 </Pressable>
               ))}
             </View>
-          ) : !search && !gameId && !pickedKind ? (
-            <OnNowRow />
+          ) : !search && !pickedKind ? (
+            <View>
+              <View style={s.hub}>
+                <Text variant="strong">{space.game ? `${spaceMoment()} in ${space.game.name}` : `${spaceMoment()} on Vinq`}</Text>
+                <Text variant="caption" style={{ marginTop: 2 }}>
+                  {pulseLine(pulse)}
+                </Text>
+                <HudStrip pulse={pulse} gameId={gameId} />
+              </View>
+              <OnNowRow gameId={gameId} />
+            </View>
           ) : undefined
         }
         ListFooterComponent={
@@ -234,17 +256,17 @@ export default function CommunityScreen() {
     );
   }
 
-  const activeGame = gameId ? byId(gameId) : undefined;
   const filters: { key: string; label: string; clear: () => void }[] = [
     ...(tab !== 'qa' && pickedKind ? [{ key: 'kind', label: `${COMMUNITY_KIND_LABELS[pickedKind]}s`, clear: () => setKind(null) }] : []),
-    ...(gameId ? [{ key: 'game', label: activeGame ? activeGame.name : 'This game', clear: () => setGameId(null) }] : []),
   ];
 
   return (
     <Screen padded={false}>
-      <View style={s.header}>
+      <View style={s.header} onLayout={(e) => setHeaderH(Math.round(e.nativeEvent.layout.height))}>
+        {/* Sized to the header so its fade ends exactly where the feed starts. */}
+        <SpaceBackdrop game={space.game} height={headerH || 160} />
         <ScreenHeader
-          title={t.words.community}
+          title={space.game?.name ?? t.words.community}
           right={
             <View style={s.headerActions}>
               <IconButton
@@ -293,7 +315,10 @@ export default function CommunityScreen() {
             </Pressable>
           </View>
         ) : (
-          <UnderlineTabs options={TAB_OPTIONS} value={tab} onChange={setTab} />
+          <>
+            <GameRail games={space.myGames} value={gameId} onChange={space.setGameId} />
+            <UnderlineTabs options={TAB_OPTIONS} value={tab} onChange={setTab} />
+          </>
         )}
       </View>
 
@@ -325,7 +350,8 @@ export default function CommunityScreen() {
 
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
-    header: { paddingHorizontal: spacing.lg },
+    header: { paddingHorizontal: spacing.lg, overflow: 'hidden' },
+    hub: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     discordHint: {
       flexDirection: 'row',

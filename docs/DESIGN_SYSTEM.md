@@ -56,6 +56,22 @@ or textures. Legacy `t.radius.*` and `t.shape.*` call sites therefore look the s
    rest primary; stacked when there are 3+ or long labels). Tapping outside / Back presses the
    cancel button, or dismisses when `cancelable`.
 
+10. **Game Spaces (Dec 2026).** Vinq is organised around the game you're in, not around feature tabs.
+    - `SpaceProvider` (`src/features/space`) remembers the space on the phone (`gg.space.game`; All
+      games = `all`). Until you pick one, Home opens on the game you play (playing now → ranked →
+      first added). Home, Clips (title "CS2 clips ▾" switches to all games), Lobbies and Scrims start
+      on the space's game; the home tab is named after it ("VALORANT", "CS2").
+    - **Game colours:** `TintProvider` gives the active theme the game's colour as `primary`
+      (`GAME_ACCENTS`, else the game's tile colour), nudged to ≥ 3:1 on the background, with black
+      or white ink on it. Surfaces, fonts and shapes stay the theme's. Settings → Theme → Game colours
+      turns it off. Never hard-code a game colour in a screen: read `useTheme().colors.primary`.
+    - **Home** = the space: title is the game's name, the **game rail** (All · my games as pills with a
+      colour dot · "+" to add games) switches spaces; the game's art sits blurred behind the header
+      (`SpaceBackdrop`, the second exception to "no hero", after profiles); "Tonight in VALORANT"
+      with a pulse line, then the **HUD strip**: one row split by hairlines (Duo · Lobbies · Scrims ·
+      Recruit · Clips) with live counts (`usePulse`, cached a minute). No boxes.
+    - Tapping a post's game switches to that game's space.
+
 ## Tokens (`useDesign()`)
 
 `surface.{sunken,base,raised,high}` · `radius.{card:20,button:14,control:14,sheet:24,pill}` ·

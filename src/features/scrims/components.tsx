@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { memo } from 'react';
 import { StyleSheet, Text as RNText, View } from 'react-native';
-import { Card, Text } from '../../components/ui';
+import { Button, Card, Text } from '../../components/ui';
 import { t as translate, useLanguage, useT } from '../../lib/i18n';
 import { regionLabel } from '../lfg/format';
 import { ensureContrast, fontSize, makeStyles, spacing, useTheme } from '../../theme';
@@ -73,6 +73,9 @@ export const ScrimCard = memo(function ScrimCard({
   now,
   onPress,
   mine,
+  onChallenge,
+  challenging,
+  challengedTeam,
 }: {
   scrim: Scrim;
   gameName?: string;
@@ -80,6 +83,11 @@ export const ScrimCard = memo(function ScrimCard({
   onPress: () => void;
   /** One of my teams is in it: highlight it. */
   mine?: boolean;
+  /** Shows a Challenge button (I captain a team that can take this slot). */
+  onChallenge?: () => void;
+  challenging?: boolean;
+  /** For a challenge sent to one of my teams: shown on the right instead of "Open slot". */
+  challengedTeam?: Team | null;
 }) {
   const t = useTheme();
   const s = useStyles();
@@ -89,6 +97,7 @@ export const ScrimCard = memo(function ScrimCard({
   const ranks = scrim.rank_min || scrim.rank_max ? `${scrim.rank_min ?? 'Any'} – ${scrim.rank_max ?? 'Any'}` : T('scrims.anyRank');
   const when = formatScrimTime(scrim.scheduled_at, now);
   const live = isStreamingNow(scrim, now);
+  const right = scrim.opponent ?? challengedTeam ?? null;
   return (
     <Card
       onPress={onPress}
@@ -115,10 +124,10 @@ export const ScrimCard = memo(function ScrimCard({
         </View>
         <Text style={s.vs}>{scrim.host_score !== null && scrim.opp_score !== null ? `${scrim.host_score} – ${scrim.opp_score}` : 'VS'}</Text>
         <View style={[s.team, s.teamRight]}>
-          <Text variant="strong" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }} muted={!scrim.opponent}>
-            {scrim.opponent?.name ?? T('scrims.openSlot')}
+          <Text variant="strong" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }} muted={!right}>
+            {right?.name ?? T('scrims.openSlot')}
           </Text>
-          <TeamTag team={scrim.opponent} />
+          <TeamTag team={right} highlight={!scrim.opponent && !!challengedTeam} />
         </View>
       </View>
       <Text variant="caption" style={s.meta}>
@@ -128,6 +137,26 @@ export const ScrimCard = memo(function ScrimCard({
         <Text variant="caption" numberOfLines={2} style={{ marginTop: spacing.xs }}>
           “{scrim.notes}”
         </Text>
+      ) : null}
+      {scrim.challenged_team_id && scrim.status === 'open' ? (
+        <View style={s.challengeRow}>
+          <Ionicons name="flash" size={14} color={t.colors.primary} accessibilityElementsHidden />
+          <Text variant="caption" style={{ color: t.colors.primary, fontFamily: t.fonts.bodyBold }}>
+            {challengedTeam ? 'Challenged you · tap to answer' : 'Direct challenge'}
+          </Text>
+        </View>
+      ) : null}
+      {onChallenge && status === 'open' ? (
+        <Button
+          title={`Challenge ${scrim.host?.tag ?? 'them'}`}
+          icon="flash"
+          size="sm"
+          variant="secondary"
+          style={{ marginTop: spacing.md }}
+          loading={challenging}
+          onPress={onChallenge}
+          accessibilityLabel={`Challenge ${teamLabel(scrim.host)} for this scrim`}
+        />
       ) : null}
     </Card>
   );
@@ -143,5 +172,6 @@ const useStyles = makeStyles((t) =>
     teamRight: { justifyContent: 'flex-end' },
     vs: { fontFamily: t.fonts.display, fontSize: fontSize.lg, color: t.colors.textMuted, minWidth: 44, textAlign: 'center' },
     meta: { marginTop: spacing.md, color: t.colors.textMuted },
+    challengeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
   }),
 );

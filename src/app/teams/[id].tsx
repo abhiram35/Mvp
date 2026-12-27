@@ -8,7 +8,9 @@ import { useFriends } from '../../features/friends/hooks';
 import { useGames } from '../../features/games/useGames';
 import { regionLabel } from '../../features/lfg/format';
 import {
+  fetchLadder,
   fetchMyInviteForTeam,
+  fetchMyTeams,
   fetchTeam,
   fetchTeamInvites,
   fetchTeamMembers,
@@ -21,7 +23,7 @@ import {
   useLoader,
 } from '../../features/scrims/api';
 import { ScrimCard, TeamTag } from '../../features/scrims/components';
-import { reliabilityLabel, ROLE_LABELS, SCRIM_RULES } from '../../features/scrims/logic';
+import { challengerTeams, LADDER, reliabilityLabel, ROLE_LABELS, SCRIM_RULES } from '../../features/scrims/logic';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { useNow } from '../../lib/hooks';
 import { useUserId } from '../../providers/AuthProvider';
@@ -46,14 +48,17 @@ export default function TeamScreen() {
     useCallback(async () => {
       const team = await fetchTeam(String(id));
       if (!team) return null;
-      const [members, stats, scrims, invites, myInvite] = await Promise.all([
+      const [members, stats, scrims, invites, myInvite, myTeams, ladder] = await Promise.all([
         fetchTeamMembers(team.id),
         fetchTeamStats(team.id).catch(() => null),
         fetchTeamScrims(team.id).catch(() => []),
         fetchTeamInvites(team.id).catch(() => []),
         myId ? fetchMyInviteForTeam(myId, team.id).catch(() => null) : Promise.resolve(null),
+        myId ? fetchMyTeams(myId).catch(() => []) : Promise.resolve([]),
+        fetchLadder(team.game_id, null, LADDER.days).catch(() => []),
       ]);
-      return { team, members, stats, scrims, invites, myInvite };
+      const ladderRow = ladder.find((r) => r.team_id === team.id) ?? null;
+      return { team, members, stats, scrims, invites, myInvite, myTeams, ladderRow };
     }, [id, myId]),
     `team-${id}-${myId}`,
   );
@@ -103,9 +108,14 @@ export default function TeamScreen() {
     );
   }
 
-  const { team, members, stats } = d;
+  const { team, members, stats, ladderRow } = d;
   const rosterFull = members.length >= SCRIM_RULES.maxRoster;
   const canScrim = members.length >= SCRIM_RULES.minRoster;
+  // I captain another team in the same game: I can challenge this one directly.
+  const canChallenge = !me && challengerTeams(d.myTeams.filter((m) => m.role === 'captain').map((m) => m.team), team).length > 0;
+  const ladderLine = ladderRow
+    ? `Ladder #${ladderRow.rank} · ${ladderRow.points} pts${ladderRow.qualified ? ' · qualifies' : ''} (last ${LADDER.days} days)`
+    : `Not on the ladder yet: play a scrim to get ranked.`;
 
   const confirmLeave = () =>
     Alert.alert(
@@ -128,8 +138,29 @@ export default function TeamScreen() {
               {team.name}
             </Text>
             <Text variant="label">{[byId(team.game_id)?.name, regionLabel(team.region)].filter(Boolean).join(' · ')}</Text>
+            <Text variant="caption" style={{ marginTop: 2 }} onPress={() => router.push({ pathname: '/scrims', params: { tab: 'ladder' } })}>
+              {ladderLine}
+            </Text>
           </View>
         </View>
+
+        {isCaptain ? (
+          <Button
+            title="Edit team"
+            icon="create-outline"
+            variant="secondary"
+            style={{ marginBottom: spacing.lg }}
+            onPress={() => router.push({ pathname: '/teams/edit', params: { id: team.id } })}
+          />
+        ) : canChallenge ? (
+          <Button
+            title={`Challenge ${team.tag}`}
+            icon="flash"
+            style={{ marginBottom: spacing.lg }}
+            disabled={banned}
+            onPress={() => router.push({ pathname: '/scrims/new', params: { challenge: team.id } })}
+          />
+        ) : null}
 
         {!me && d.myInvite ? (
           <Card style={{ marginBottom: spacing.lg }}>

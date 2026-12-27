@@ -1,14 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, SectionHeader, SegmentedControl, Text } from '../../components/ui';
 import { useGames } from '../../features/games/useGames';
 import { REGIONS, regionLabel } from '../../features/lfg/format';
 import { HorizontalChips } from '../../features/lfg/HorizontalChips';
-import { fetchFeaturedScrims, fetchMyInvites, fetchMyScrims, fetchMyTeams, fetchOpenScrims, useLoader } from '../../features/scrims/api';
-import { ScrimCard } from '../../features/scrims/components';
-import { isScrimGame } from '../../features/scrims/logic';
+import { fetchFeaturedScrims, fetchIncomingChallenges, fetchMyInvites, fetchMyScrims, fetchMyTeams, fetchOpenScrims, requestScrim, useLoader } from '../../features/scrims/api';
+import { ScrimCard, teamLabel } from '../../features/scrims/components';
+import { LadderTab } from '../../features/scrims/LadderTab';
+import { boardCounts, boardCountsLabel, challengerTeams, isScrimGame } from '../../features/scrims/logic';
+import { errorMessage } from '../../lib/supabase';
 import type { Scrim } from '../../features/scrims/types';
 import { TournamentsTab } from '../../features/tournaments/TournamentsTab';
 import { useNow } from '../../lib/hooks';
@@ -19,14 +21,15 @@ import { makeStyles, spacing, useTheme } from '../../theme';
 const REGION_OPTIONS = REGIONS.map((r) => ({ value: r, label: regionLabel(r) }));
 
 type Row = { kind: 'header'; title: string; key: string; index?: number } | { kind: 'scrim'; scrim: Scrim; mine: boolean; key: string };
-type Section = 'practice' | 'tournaments';
+type Section = 'practice' | 'ladder' | 'tournaments';
 
 const SECTIONS = [
   { value: 'practice' as const, label: 'Practice' },
+  { value: 'ladder' as const, label: 'Ladder' },
   { value: 'tournaments' as const, label: 'Tournaments' },
 ];
 
-/** Practice | Tournaments switch at the top of the Scrims section. */
+/** Practice | Ladder | Tournaments switch at the top of the Scrims section. */
 function SectionSwitch({ value, onChange }: { value: Section; onChange: (v: Section) => void }) {
   return <SegmentedControl value={value} options={SECTIONS} onChange={onChange} accessibilityLabel="Scrims view" style={{ marginBottom: spacing.lg }} />;
 }
@@ -41,14 +44,16 @@ export default function ScrimBoardScreen() {
   const [gameId, setGameId] = useState<string | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
   const params = useLocalSearchParams<{ tab?: string }>();
-  const [section, setSection] = useState<Section>(params.tab === 'tournaments' ? 'tournaments' : 'practice');
+  const [section, setSection] = useState<Section>(params.tab === 'tournaments' ? 'tournaments' : params.tab === 'ladder' ? 'ladder' : 'practice');
+  const [challenging, setChallenging] = useState<string | null>(null);
 
   const mine = useLoader(
     useCallback(async () => {
-      if (!myId) return { teams: [], scrims: [] as Scrim[], invites: 0 };
+      if (!myId) return { teams: [], scrims: [] as Scrim[], challenges: [] as Scrim[], invites: 0 };
       const [teams, invites] = await Promise.all([fetchMyTeams(myId), fetchMyInvites(myId)]);
-      const scrims = await fetchMyScrims(teams.map((m) => m.team.id));
-      return { teams, scrims, invites: invites.length };
+      const ids = teams.map((m) => m.team.id);
+      const [scrims, challenges] = await Promise.all([fetchMyScrims(ids), fetchIncomingChallenges(ids)]);
+      return { teams, scrims, challenges, invites: invites.length };
     }, [myId]),
     `mine-${myId}`,
   );
@@ -70,7 +75,13 @@ export default function ScrimBoardScreen() {
       out.push({ kind: 'header', title: 'Featured', key: 'h-feat', index: out.filter((r) => r.kind === 'header').length + 1 });
       feat.forEach((x) => out.push({ kind: 'scrim', scrim: x, mine: !!(x.host_team_id && myTeamIds.has(x.host_team_id)), key: `f-${x.id}` }));
     }
-    const myScrims = (mine.data?.scrims ?? []).filter((x) => !gameId || x.game_id === gameId);
+    const challenges = (mine.data?.challenges ?? []).filter((x) => !gameId || x.game_id === gameId);
+    const challengeIds = new Set(challenges.map((x) => x.id));
+    if (challenges.length > 0) {
+      out.push({ kind: 'header', title: challenges.length === 1 ? 'A team challenged you' : 'Teams challenged you', key: 'h-chal', index: out.filter((r) => r.kind === 'header').length + 1 });
+      challenges.forEach((x) => out.push({ kind: 'scrim', scrim: x, mine: false, key: `c-${x.id}` }));
+    }
+    const myScrims = (mine.data?.scrims ?? []).filter((x) => (!gameId || x.game_id === gameId) && !challengeIds.has(x.id));
     if (myScrims.length > 0) {
       out.push({ kind: 'header', title: 'Your scrims', key: 'h-mine', index: out.filter((r) => r.kind === 'header').length + 1 });
       myScrims.forEach((x) => out.push({ kind: 'scrim', scrim: x, mine: true, key: `m-${x.id}` }));
@@ -82,6 +93,49 @@ export default function ScrimBoardScreen() {
   }, [mine.data, board.data, featured.data, gameId, myTeamIds]);
 
   const openCount = rows.filter((r) => r.kind === 'scrim' && r.key.startsWith('o-')).length;
+  const counts = boardCounts(board.data ?? []);
+
+  // Challenge = request this open scrim as my team. One team → confirm here; several → pick on the scrim page.
+  const challenge = (scrim: Scrim) => {
+    const target = { id: scrim.host_team_id ?? '', game_id: scrim.game_id };
+    const teams = challengerTeams(captainOf.map((m) => m.team), target);
+    const gameName = byId(scrim.game_id)?.name ?? 'this game';
+    if (teams.length === 0) {
+      Alert.alert(
+        `You need a ${gameName} team`,
+        myTeams.some((m) => m.team.game_id === scrim.game_id)
+          ? 'Only your team captain can challenge other teams.'
+          : `Create a ${gameName} team (you'll be captain) and invite 4+ players, then challenge.`,
+        myTeams.some((m) => m.team.game_id === scrim.game_id)
+          ? [{ text: 'OK' }]
+          : [
+              { text: 'Not now', style: 'cancel' },
+              { text: 'Create a team', onPress: () => router.push('/teams/new') },
+            ],
+      );
+      return;
+    }
+    if (teams.length > 1) {
+      router.push({ pathname: '/scrims/[id]', params: { id: scrim.id } });
+      return;
+    }
+    const mineTeam = teams[0];
+    Alert.alert(`Challenge ${teamLabel(scrim.host)}?`, `Sends a request as ${teamLabel(mineTeam)}. Their captain accepts or declines.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Challenge',
+        onPress: () => {
+          setChallenging(scrim.id);
+          requestScrim(scrim.id, mineTeam.id, null)
+            .then(
+              () => router.push({ pathname: '/scrims/[id]', params: { id: scrim.id } }),
+              (e: unknown) => Alert.alert("Couldn't send the challenge", errorMessage(e)),
+            )
+            .finally(() => setChallenging(null));
+        },
+      },
+    ]);
+  };
   const refresh = () => {
     void mine.refresh();
     void board.refresh();
@@ -91,8 +145,9 @@ export default function ScrimBoardScreen() {
   const header = (
     <View style={s.headerBlock}>
       <SectionSwitch value={section} onChange={setSection} />
-      <Text muted style={{ marginBottom: spacing.md }}>
-        Book practice matches against other teams. Free to play.
+      <Text muted>Book practice matches against other teams. Free to play.</Text>
+      <Text variant="strong" style={{ marginTop: spacing.xs, marginBottom: spacing.md }} accessibilityLiveRegion="polite">
+        {board.data ? boardCountsLabel(counts) : ' '}
       </Text>
       <HorizontalChips options={scrimGames.map((g) => ({ value: g.id, label: g.name }))} value={gameId} onChange={setGameId} allLabel="All games" />
       <View style={{ height: spacing.sm }} />
@@ -128,6 +183,31 @@ export default function ScrimBoardScreen() {
       ) : null}
     </View>
   );
+
+  if (section === 'ladder') {
+    const ladderGame = gameId ?? scrimGames[0]?.id ?? null;
+    return (
+      <Screen padded={false} edges={[]}>
+        <Stack.Screen options={{ title: 'Scrims' }} />
+        <LadderTab
+          gameId={ladderGame}
+          region={region}
+          myTeams={myTeams}
+          header={
+            <View>
+              <SectionSwitch value={section} onChange={setSection} />
+              <Text muted style={{ marginBottom: spacing.md }}>
+                Top teams by scrim results. The best can qualify for ladder tournaments.
+              </Text>
+              <HorizontalChips options={scrimGames.map((g) => ({ value: g.id, label: g.name }))} value={ladderGame} onChange={(v) => v && setGameId(v)} />
+              <View style={{ height: spacing.sm }} />
+              <HorizontalChips options={REGION_OPTIONS} value={region} onChange={setRegion} allLabel="Any region" />
+            </View>
+          }
+        />
+      </Screen>
+    );
+  }
 
   if (section === 'tournaments') {
     return (
@@ -177,6 +257,9 @@ export default function ScrimBoardScreen() {
               now={now}
               gameName={gameId ? undefined : byId(item.scrim.game_id)?.name}
               onPress={() => router.push({ pathname: '/scrims/[id]', params: { id: item.scrim.id } })}
+              onChallenge={!item.mine && !item.key.startsWith('c-') && !item.scrim.challenged_team_id ? () => challenge(item.scrim) : undefined}
+              challengedTeam={item.key.startsWith('c-') ? myTeams.find((m) => m.team.id === item.scrim.challenged_team_id)?.team ?? null : undefined}
+              challenging={challenging === item.scrim.id}
             />
           )
         }

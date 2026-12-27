@@ -174,3 +174,17 @@ export function applicationProblem(orgName: string, about: string, acceptTerms: 
 export function slotsLabel(registered: number, max: number): string {
   return `${registered}/${max} teams`;
 }
+
+/** Who can register (0034): anyone, or the scrim ladder's top N. */
+export const LADDER_TOP_OPTIONS: readonly { value: 4 | 8 | 16 | 32 | null; label: string }[] = [
+  { value: null, label: 'Any team' },
+  { value: 4, label: 'Ladder top 4' },
+  { value: 8, label: 'Ladder top 8' },
+  { value: 16, label: 'Ladder top 16' },
+  { value: 32, label: 'Ladder top 32' },
+];
+
+export function ladderTopRule(top: number | null | undefined, gameName: string): string | null {
+  if (!top) return null;
+  return `Qualifier: only the top ${top} teams on the ${gameName} scrim ladder can register (last 30 days, 3+ scrims).`;
+}

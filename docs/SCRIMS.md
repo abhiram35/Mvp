@@ -85,6 +85,48 @@ The app shows **LIVE · YouTube** from the start time for 4 hours while a booked
 Streaming guidance shown to captains: stream from an observer slot with a 2–5 minute delay, team
 voice off stream unless players agree, no copyrighted music, no Riot/Valve logos.
 
+## Team admin, challenges and the ladder (migration 0034_team_admin_and_ladder.sql)
+
+**Team admin** (captain only, from Team → Edit team, `src/app/teams/edit.tsx`):
+
+| function | notes |
+|---|---|
+| `update_team(p_team_id, p_name, p_tag, p_region) → void` | same rules as `create_team`; name / tag unique in the game (excluding this team) |
+| `set_team_member_role(p_team_id, p_profile_id, p_role) → void` | `player` / `sub` for anyone else; `captain` hands captaincy over (the old captain becomes a player) |
+| `change_team_game(p_team_id, p_game_id) → void` | whole roster moves. Refused while the team has a disputed scrim, an open / booked scrim or challenge that hasn't finished, an active tournament entry, a member already on a team for that game (named in the error), or a name / tag clash. Pending invites and requests are cancelled. Past scrims stay in history; the ladder only counts a team in the game it plays now |
+| `delete_team(p_team_id) → void` | refused while registered / playing in a tournament that isn't over ("Withdraw from … first"); members are told; upcoming scrims are cancelled by the `teams_before_delete` trigger |
+
+"Swap a player" is remove + invite (`remove_team_member`, `invite_to_team`).
+
+**Direct challenges.** `scrims.challenged_team_id` (null = a public scrim). The board never shows challenges.
+
+| function | who | notes |
+|---|---|---|
+| `challenge_team(p_team_id, p_target_team_id, p_scheduled_at, p_format, p_notes) → uuid` | captain | calls `post_scrim` (same rules: 5 players, time window, 5 upcoming), then marks it for the target. Same game, not my team, captains not blocked, one open challenge per pair. Notifies the target captain (`scrim_request`) |
+| `respond_challenge(p_scrim_id, p_accept) → uuid` | captain of the challenged team | accept books it like `respond_scrim_request` (group chat, lobby row, notifications; an `accepted` request row is added); decline cancels it and tells the host |
+| `request_scrim` | | now refuses challenges: "This scrim is a challenge for another team" (or "accept it instead" for the challenged team) |
+
+Deleting the challenged team cancels its open challenges (the FK is `on delete set null`, and the
+trigger cancels them first so they never turn public).
+
+On the board, every open scrim has a **Challenge [TAG]** button: one captained team in that game → a
+confirm and `request_scrim`; several → the scrim page to pick; none → "You need a … team". The
+board header says "N teams posted M open scrims". Challenges sent to my teams show first.
+
+**Ladder.** `get_scrim_ladder(p_game_id, p_region default null, p_days default 30, p_limit default 50)`
+returns `rank, team_id, name, tag, region, played, wins, losses, no_shows, late_cancels, points,
+eligible_rank, qualified`. Points: win 3, loss 1, no-show −3, late cancel −1. Only the first 2
+completed results against the same opponent count (in the window), so two teams can't farm each
+other. Teams need 3+ counted scrims to be eligible; `qualified` = top 8 eligible. Order: points,
+wins, played, fewer no-shows, name. `p_days` null = all time. The app's Scrims section has a
+**Ladder** tab (`src/features/scrims/LadderTab.tsx`) with a Challenge button on other teams' rows
+(opens Post a scrim in challenge mode: `/scrims/new?challenge=<team id>`).
+
+**Ladder tournaments.** `tournaments.ladder_top` (null, 4, 8, 16, 32) set by
+`set_tournament_ladder_top(p_tournament_id, p_top)` (organiser or moderator, while registration
+is open). `register_team` then only accepts teams whose `eligible_rank <= ladder_top` on the
+tournament's game (and region, if set) over the last 30 days. Teams already registered stay in.
+
 ## Not in Phase 1
 
 Brackets/tournaments (Phase 2), paid entry (Phase 3: needs registration with India's Online

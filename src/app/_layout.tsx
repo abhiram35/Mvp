@@ -139,6 +139,7 @@ function RootNavigator() {
         <Stack.Screen name="scrims/[id]" options={{ title: 'Scrim' }} />
         <Stack.Screen name="teams/index" options={{ title: 'My teams' }} />
         <Stack.Screen name="teams/[id]" options={{ title: 'Team' }} />
+        <Stack.Screen name="teams/edit" options={{ title: 'Edit team' }} />
         {/* Tournaments (Phase 2) */}
         <Stack.Screen name="tournaments/[id]" options={{ title: 'Tournament' }} />
         <Stack.Screen name="tournaments/match/[id]" options={{ title: 'Match' }} />

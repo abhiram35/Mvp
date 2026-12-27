@@ -22,7 +22,9 @@ import {
   fetchScrimLobby,
   fetchScrimReports,
   fetchScrimRequests,
+  fetchTeam,
   fetchTeamStats,
+  respondChallenge,
   reportScrimResult,
   requestScrim,
   resolveScrimDispute,
@@ -116,15 +118,16 @@ export default function ScrimRoomScreen() {
     useCallback(async () => {
       const scrim = await fetchScrim(String(id));
       if (!scrim) return null;
-      const [myTeams, requests, lobby, reports, hostStats, oppStats] = await Promise.all([
+      const [myTeams, requests, lobby, reports, hostStats, oppStats, challenged] = await Promise.all([
         myId ? fetchMyTeams(myId) : Promise.resolve([]),
         fetchScrimRequests(scrim.id).catch(() => []),
         fetchScrimLobby(scrim.id).catch(() => null),
         fetchScrimReports(scrim.id).catch(() => []),
         scrim.host_team_id ? fetchTeamStats(scrim.host_team_id).catch(() => null) : Promise.resolve(null),
         scrim.opponent_team_id ? fetchTeamStats(scrim.opponent_team_id).catch(() => null) : Promise.resolve(null),
+        scrim.challenged_team_id && !scrim.opponent ? fetchTeam(scrim.challenged_team_id).catch(() => null) : Promise.resolve(null),
       ]);
-      return { scrim, myTeams, requests, lobby, reports, hostStats, oppStats };
+      return { scrim, myTeams, requests, lobby, reports, hostStats, oppStats, challenged };
     }, [id, myId]),
     `scrim-${id}-${myId}`,
   );
@@ -155,7 +158,9 @@ export default function ScrimRoomScreen() {
     const myRequests = d.requests.filter((r) => eligible.some((e) => e.id === r.team_id));
     const myReport = myTeamId ? d.reports.find((r) => r.team_id === myTeamId) ?? null : null;
     const theirReport = myTeamId ? d.reports.find((r) => r.team_id !== myTeamId) ?? null : null;
-    return { membership, myTeamId, isHostCaptain, isCaptain, eligible, myRequests, myReport, theirReport };
+    // Direct challenge (0034): am I on / captain of the challenged team?
+    const challengedMembership = sc.challenged_team_id ? d.myTeams.find((m) => m.team.id === sc.challenged_team_id) ?? null : null;
+    return { membership, myTeamId, isHostCaptain, isCaptain, eligible, myRequests, myReport, theirReport, challengedMembership };
   }, [d]);
 
   if (room.loading) {
@@ -184,7 +189,9 @@ export default function ScrimRoomScreen() {
   }
 
   const status = displayStatus(scrim, now);
-  const { membership, myTeamId, isHostCaptain, isCaptain, eligible, myRequests, myReport, theirReport } = derived;
+  const { membership, myTeamId, isHostCaptain, isCaptain, eligible, myRequests, myReport, theirReport, challengedMembership } = derived;
+  const isChallenge = !!scrim.challenged_team_id;
+  const challengedTeam = scrim.opponent ?? d.challenged ?? null;
   const inScrim = !!membership;
   const side = sides(scrim, myTeamId);
   const window = checkInWindow(scrim.scheduled_at, now);
@@ -236,9 +243,13 @@ export default function ScrimRoomScreen() {
               {scrim.host_score !== null && scrim.opp_score !== null ? `${scrim.host_score}–${scrim.opp_score}` : 'VS'}
             </Text>
             <TeamColumn
-              team={scrim.opponent}
-              stats={scrim.opponent ? reliabilityLabel(d.oppStats?.reliability) : 'Waiting for a team'}
-              onPress={scrim.opponent_team_id ? () => router.push({ pathname: '/teams/[id]', params: { id: String(scrim.opponent_team_id) } }) : undefined}
+              team={scrim.opponent ?? (isChallenge ? challengedTeam : null)}
+              stats={scrim.opponent ? reliabilityLabel(d.oppStats?.reliability) : isChallenge ? 'Challenged' : 'Waiting for a team'}
+              onPress={
+                scrim.opponent_team_id || scrim.challenged_team_id
+                  ? () => router.push({ pathname: '/teams/[id]', params: { id: String(scrim.opponent_team_id ?? scrim.challenged_team_id) } })
+                  : undefined
+              }
             />
           </View>
           <Text style={[s.heroMeta, { color: t.colors.onPanel, textAlign: 'center' }]}>
@@ -289,8 +300,68 @@ export default function ScrimRoomScreen() {
           </View>
         ) : null}
 
+        {/* ── Direct challenge (0034) ────────────────────────────────── */}
+        {isChallenge && scrim.status === 'open' ? (
+          <Section title="Challenge">
+            {status === 'expired' ? (
+              <Text muted>{"This challenge's start time has passed."}</Text>
+            ) : challengedMembership?.role === 'captain' ? (
+              <>
+                <Text>
+                  <Text variant="strong">{teamLabel(scrim.host)}</Text>
+                  {` challenged ${teamLabel(challengedMembership.team)}. Accept to book it: both rosters get a group chat.`}
+                </Text>
+                {scrim.stream_allowed ? (
+                  <Text variant="caption" style={{ marginTop: spacing.sm }}>
+                    This scrim may be streamed. By accepting, your team agrees. Team voice stays off stream unless your players agree.
+                  </Text>
+                ) : null}
+                {pausedNote}
+                <View style={s.btnRow}>
+                  <Button
+                    title="Accept"
+                    icon="flash"
+                    style={{ flex: 1 }}
+                    disabled={banned}
+                    loading={busy === 'chal-acc'}
+                    onPress={() =>
+                      void run(
+                        'chal-acc',
+                        async () => {
+                          await respondChallenge(scrim.id, true);
+                          logFirstScrimJoined();
+                          void markStartHere('scrimJoined');
+                        },
+                        "Couldn't accept",
+                      )
+                    }
+                  />
+                  <Button
+                    title="Decline"
+                    variant="secondary"
+                    style={{ flex: 1 }}
+                    loading={busy === 'chal-dec'}
+                    onPress={() =>
+                      Alert.alert('Decline this challenge?', `${scrim.host?.tag ?? 'The team'} will be told.`, [
+                        { text: 'Keep it', style: 'cancel' },
+                        { text: 'Decline', style: 'destructive', onPress: () => void run('chal-dec', () => respondChallenge(scrim.id, false)) },
+                      ])
+                    }
+                  />
+                </View>
+              </>
+            ) : challengedMembership ? (
+              <Text muted>{`${teamLabel(scrim.host)} challenged your team. Your captain can accept or decline.`}</Text>
+            ) : isHostCaptain ? (
+              <Text muted>{`Waiting for ${challengedTeam?.tag ?? 'the team'} to answer. You can cancel it below.`}</Text>
+            ) : (
+              <Text muted>{`A direct challenge for ${challengedTeam ? teamLabel(challengedTeam) : 'another team'}. Only they can take this slot.`}</Text>
+            )}
+          </Section>
+        ) : null}
+
         {/* ── Open: host sees requests ───────────────────────────────── */}
-        {scrim.status === 'open' && isHostCaptain ? (
+        {scrim.status === 'open' && isHostCaptain && !isChallenge ? (
           <Section title={`Requests (${pendingRequests.length})`}>
             {status === 'expired' ? <Text muted>{"This scrim's start time has passed. Post a new one."}</Text> : null}
             {pendingRequests.length === 0 && status !== 'expired' ? <Text muted>No requests yet. Teams will appear here when they ask to play.</Text> : null}
@@ -322,7 +393,7 @@ export default function ScrimRoomScreen() {
         ) : null}
 
         {/* ── Open: other captains can request ───────────────────────── */}
-        {scrim.status === 'open' && status !== 'expired' && !inScrim ? (
+        {scrim.status === 'open' && status !== 'expired' && !inScrim && !isChallenge ? (
           <Section title="Play this scrim">
             {scrim.stream_allowed && !myDeclined ? (
               <View style={s.streamNotice}>

@@ -17,13 +17,14 @@ import {
   fetchMatches,
   fetchTournament,
   registerTeam,
+  setTournamentLadderTop,
   startTournament,
   useLoader,
   watchTournament,
   withdrawTeam,
 } from '../../features/tournaments/api';
 import { Bracket, OrganiserByline, PhasePill } from '../../features/tournaments/components';
-import { activeEntries, canCheckIn, canStart, nextMatchFor, roundCount, roundName, slotsLabel, TOURNAMENT_RULES, tournamentPhase } from '../../features/tournaments/logic';
+import { activeEntries, canCheckIn, canStart, LADDER_TOP_OPTIONS, ladderTopRule, nextMatchFor, roundCount, roundName, slotsLabel, TOURNAMENT_RULES, tournamentPhase } from '../../features/tournaments/logic';
 import type { EntryStatus, TournamentMatch } from '../../features/tournaments/types';
 import { useNow } from '../../lib/hooks';
 import { useUserId } from '../../providers/AuthProvider';
@@ -263,6 +264,14 @@ export default function TournamentScreen() {
                     This tournament is streamed. By registering, your team agrees to appear on stream. Free entry.
                   </Text>
                 </View>
+                {tour.ladder_top ? (
+                  <View style={s.notice}>
+                    <Ionicons name="podium-outline" size={16} color={t.colors.primary} />
+                    <Text variant="caption" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/scrims', params: { tab: 'ladder' } })}>
+                      {`${ladderTopRule(tour.ladder_top, game?.name ?? '')} See the ladder.`}
+                    </Text>
+                  </View>
+                ) : null}
                 <Button
                   title={full ? 'Tournament is full' : `Register ${regTeam ? `[${regTeam.tag}]` : 'team'}`}
                   icon="trophy"
@@ -278,6 +287,24 @@ export default function TournamentScreen() {
             <Card style={{ gap: spacing.sm }}>
               <Text variant="strong">Organiser tools</Text>
               <Text muted>{`${checkedIn} of ${active.length} teams checked in.`}</Text>
+              <Text variant="label" style={{ marginTop: spacing.sm }}>
+                Who can register
+              </Text>
+              <ChipRow>
+                {LADDER_TOP_OPTIONS.map((o) => (
+                  <Chip
+                    key={String(o.value)}
+                    label={o.label}
+                    selected={(tour.ladder_top ?? null) === o.value}
+                    onPress={() =>
+                      (tour.ladder_top ?? null) === o.value || busy === 'ladder'
+                        ? undefined
+                        : void act('ladder', () => setTournamentLadderTop(tour.id, o.value), "Couldn't change who can register")
+                    }
+                  />
+                ))}
+              </ChipRow>
+              <Text variant="caption">Teams already registered stay in. Ladder spots count teams with 3+ scrims in the last 30 days.</Text>
               <Button
                 title="Start tournament"
                 icon="play"

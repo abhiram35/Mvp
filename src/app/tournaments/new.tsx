@@ -9,8 +9,8 @@ import { HorizontalChips } from '../../features/lfg/HorizontalChips';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { buildScheduledAt, cleanStreamUrl, dayOptions, FORMAT_LABELS, formatScrimTime, isScrimGame } from '../../features/scrims/logic';
 import type { ScrimFormat } from '../../features/scrims/types';
-import { createTournament, fetchOrganiser, useLoader } from '../../features/tournaments/api';
-import { CLOSE_OPTIONS, closesAtFor, createProblem, TOURNAMENT_RULES } from '../../features/tournaments/logic';
+import { createTournament, fetchOrganiser, setTournamentLadderTop, useLoader } from '../../features/tournaments/api';
+import { CLOSE_OPTIONS, closesAtFor, createProblem, LADDER_TOP_OPTIONS, TOURNAMENT_RULES } from '../../features/tournaments/logic';
 import type { Region } from '../../lib/types';
 import { useUserId } from '../../providers/AuthProvider';
 import { makeStyles, spacing } from '../../theme';
@@ -38,6 +38,7 @@ export default function CreateTournamentScreen() {
   const [prize, setPrize] = useState('');
   const [region, setRegion] = useState<Region | null>(null);
   const [maxTeams, setMaxTeams] = useState(8);
+  const [ladderTop, setLadderTop] = useState<4 | 8 | 16 | 32 | null>(null);
   const [matchFormat, setMatchFormat] = useState<ScrimFormat>('bo1');
   const [finalFormat, setFinalFormat] = useState<ScrimFormat>('bo3');
   const [offset, setOffset] = useState(initial.offset);
@@ -74,6 +75,15 @@ export default function CreateTournamentScreen() {
         startsAt,
         streamUrl,
       });
+      if (ladderTop) {
+        // Set right after creating, before anyone can register. If it fails the tournament is open
+        // to everyone; the organiser can set it from the tournament page.
+        try {
+          await setTournamentLadderTop(id, ladderTop);
+        } catch (e) {
+          Alert.alert('Created, open to every team', errorMessage(e));
+        }
+      }
       router.replace({ pathname: '/tournaments/[id]', params: { id } });
     } catch (e) {
       Alert.alert("Couldn't create the tournament", errorMessage(e));
@@ -150,6 +160,20 @@ export default function CreateTournamentScreen() {
             <Chip key={n} label={`${n} teams`} selected={n === maxTeams} onPress={() => setMaxTeams(n)} />
           ))}
         </ChipRow>
+      </View>
+
+      <View style={s.section}>
+        <Text variant="label" style={s.label}>
+          Who can register
+        </Text>
+        <ChipRow>
+          {LADDER_TOP_OPTIONS.map((o) => (
+            <Chip key={String(o.value)} label={o.label} selected={o.value === ladderTop} onPress={() => setLadderTop(o.value)} />
+          ))}
+        </ChipRow>
+        <Text variant="caption" style={{ marginTop: spacing.xs }}>
+          A ladder qualifier only lets in the best teams from scrims (last 30 days, 3+ scrims).
+        </Text>
       </View>
 
       <View style={s.section}>

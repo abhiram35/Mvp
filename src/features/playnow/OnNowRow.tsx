@@ -67,7 +67,7 @@ export function OnNowRow({ gameId = null }: { gameId?: string | null } = {}) {
         <Text style={s.label} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={s.sub} numberOfLines={1}>
+        <Text style={s.sub} numberOfLines={1} maxFontSizeMultiplier={1.15}>
           {game?.name ?? 'Playing'}
         </Text>
       </Pressable>

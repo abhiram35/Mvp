@@ -106,8 +106,8 @@ export function Button({
           {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 20} color={fg} style={iconOnly ? undefined : { marginRight: size === 'sm' ? 6 : spacing.sm }} /> : null}
           {iconOnly ? null : (
             <RNText
-              // Small buttons share rows on narrow phones: the label shrinks a little before it would wrap.
-              {...(size === 'sm' ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.8 } : null)}
+              // Buttons share rows on narrow phones: a short label shrinks a little before it would wrap.
+              {...(size === 'sm' || title.length <= 16 ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.75 } : null)}
               style={[
                 { fontFamily: t.fonts.heading, fontSize: fontPx, lineHeight: Math.round(fontPx * 1.3), color: fg, letterSpacing: d.look.tracking, textTransform: d.look.uppercase ? 'uppercase' : 'none', flexShrink: 1, textAlign: 'center' },
                 scriptTextStyle(lang, fontPx),

@@ -148,9 +148,10 @@ export function ScreenHeader({
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
         <Text
           accessibilityRole="header"
-          numberOfLines={2}
+          // One long word ("VALORANT") shrinks on a narrow phone; it must not break in the middle.
+          numberOfLines={/\s/.test(title.trim()) ? 2 : 1}
           adjustsFontSizeToFit
-          minimumFontScale={0.8}
+          minimumFontScale={/\s/.test(title.trim()) ? 0.8 : 0.55}
           style={[
             {
               flexShrink: 1,

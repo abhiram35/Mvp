@@ -192,7 +192,7 @@ function StatTile({
         <Ionicons name={icon} size={16} color={ensureContrast(color, [d.surface.raised], 3)} />
       </View>
       <Text style={s.statValue}>{value}</Text>
-      <Text variant="caption" style={s.statLabel} numberOfLines={1}>
+      <Text variant="caption" style={s.statLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
         {label}
       </Text>
     </>

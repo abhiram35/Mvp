@@ -64,7 +64,7 @@ export function PlayNowSection({ title = 'On now' }: { title?: string } = {}) {
         <Text style={s.name} numberOfLines={1}>
           {name}
         </Text>
-        <Text variant="caption" numberOfLines={1} style={item.plays_my_game ? { color: d.primaryText } : undefined}>
+        <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1.15} style={item.plays_my_game ? { color: d.primaryText } : undefined}>
           {game ? game.name : 'Playing'}
         </Text>
         {item.is_friend ? (

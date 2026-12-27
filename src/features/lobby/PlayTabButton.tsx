@@ -102,7 +102,7 @@ export function BarTab({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.75}
-        maxFontSizeMultiplier={1.3}
+        maxFontSizeMultiplier={1.15}
         style={[{ color, fontFamily: focused ? t.fonts.bodyBold : t.fonts.bodyMedium, fontSize: 12, lineHeight: 16, marginTop: 4, textAlign: 'center', maxWidth: '100%' }, scriptTextStyle(lang, 12)]}
       >
         {label}

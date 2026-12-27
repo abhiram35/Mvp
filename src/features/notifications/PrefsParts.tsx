@@ -39,7 +39,7 @@ export function SwitchRow({
       {icon ? <GlyphTile icon={icon} active={value} /> : null}
       <View style={s.body}>
         <Text variant="strong" numberOfLines={2}>{title}</Text>
-        {subtitle ? <Text variant="label" numberOfLines={3}>{subtitle}</Text> : null}
+        {subtitle ? <Text variant="label" numberOfLines={6}>{subtitle}</Text> : null}
       </View>
       <Toggle
         value={value}

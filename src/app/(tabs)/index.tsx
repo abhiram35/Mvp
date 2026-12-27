@@ -14,7 +14,7 @@ import { FeedPost } from '../../features/community/FeedPost';
 import { OnNowRow } from '../../features/playnow/OnNowRow';
 import { UnderlineTabs } from '../../features/community/UnderlineTabs';
 import { useGames } from '../../features/games/useGames';
-import { pulseLine, spaceMoment } from '../../features/space/logic';
+import { pulseLine, shortGameName, spaceMoment } from '../../features/space/logic';
 import { GameRail, HudStrip, SpaceBackdrop } from '../../features/space/SpaceHub';
 import { useSpace } from '../../features/space/SpaceProvider';
 import { usePulse } from '../../features/space/usePulse';
@@ -234,7 +234,7 @@ export default function CommunityScreen() {
                   {/* Above the emblem: rounds fly past behind the words. */}
                   <View style={{ flex: 1, zIndex: 1 }}>
                     <Text variant="heading" numberOfLines={2}>
-                      {space.game ? `${spaceMoment()} in ${space.game.name}` : `${spaceMoment()} on Vinq`}
+                      {space.game ? `${spaceMoment()} in ${shortGameName(space.game)}` : `${spaceMoment()} on Vinq`}
                     </Text>
                     <Text variant="caption" style={{ marginTop: 2, color: t.colors.textMuted }}>
                       {pulseLine(pulse)}
@@ -277,7 +277,7 @@ export default function CommunityScreen() {
       {/* The art behind it is sized to the header, so its fade ends exactly where the feed starts. */}
       <View style={s.header} onLayout={(e) => setHeaderH(Math.round(e.nativeEvent.layout.height))}>
         <ScreenHeader
-          title={space.game?.name ?? t.words.community}
+          title={space.game ? shortGameName(space.game) : t.words.community}
           right={
             <View style={s.headerActions}>
               <IconButton

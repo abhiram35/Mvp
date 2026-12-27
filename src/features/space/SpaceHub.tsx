@@ -202,12 +202,12 @@ export function HudStrip({ pulse, gameId }: { pulse: Pulse; gameId: string | nul
           >
             {p.from !== p.to ? <GradientFill from={p.from} to={p.to} direction="vertical" /> : null}
             <Ionicons name={it.icon} size={22} color={p.icon} />
-            <RNText style={[s.quickLabel, { color: p.ink, fontFamily: t.fonts.bodyBold }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            <RNText style={[s.quickLabel, { color: p.ink, fontFamily: t.fonts.bodyBold }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.1}>
               {it.label}
             </RNText>
             {live ? (
               <View style={[s.quickCount, { backgroundColor: t.look.tiles === 'soft' ? t.colors.text : '#FFFFFF' }]}>
-                <RNText style={{ color: t.look.tiles === 'soft' ? t.colors.bg : '#0D0D0D', fontFamily: t.fonts.bodyBold, fontSize: 11, lineHeight: 15 }}>{it.value}</RNText>
+                <RNText maxFontSizeMultiplier={1.1} style={{ color: t.look.tiles === 'soft' ? t.colors.bg : '#0D0D0D', fontFamily: t.fonts.bodyBold, fontSize: 11, lineHeight: 15 }}>{it.value}</RNText>
               </View>
             ) : null}
           </PressScale>

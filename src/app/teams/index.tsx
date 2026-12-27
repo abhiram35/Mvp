@@ -8,6 +8,8 @@ import { useGames } from '../../features/games/useGames';
 import { fetchMyInvites, fetchMyTeams, respondTeamInvite, useLoader } from '../../features/scrims/api';
 import { TeamTag } from '../../features/scrims/components';
 import { areaLabel, ROLE_LABELS } from '../../features/scrims/logic';
+import { APPLICATION_LABELS, leaveFirstText, roleLabel, teamForGame } from '../../features/scrims/recruit';
+import { fetchMyApplications, withdrawApplication } from '../../features/scrims/recruitApi';
 import { useUserId } from '../../providers/AuthProvider';
 import { makeStyles, spacing, useTheme } from '../../theme';
 
@@ -19,12 +21,24 @@ export default function MyTeamsScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const data = useLoader(
     useCallback(async () => {
-      if (!myId) return { teams: [], invites: [] };
-      const [teams, invites] = await Promise.all([fetchMyTeams(myId), fetchMyInvites(myId)]);
-      return { teams, invites };
+      if (!myId) return { teams: [], invites: [], applications: [] };
+      const [teams, invites, applications] = await Promise.all([fetchMyTeams(myId), fetchMyInvites(myId), fetchMyApplications(myId).catch(() => [])]);
+      return { teams, invites, applications };
     }, [myId]),
     `teams-${myId}`,
   );
+
+  const withdraw = async (applicationId: string) => {
+    setBusy(applicationId);
+    try {
+      await withdrawApplication(applicationId);
+      await data.reload();
+    } catch (e) {
+      Alert.alert("Couldn't withdraw", errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const respond = async (inviteId: string, accept: boolean, teamId: string) => {
     setBusy(inviteId);
@@ -57,6 +71,7 @@ export default function MyTeamsScreen() {
   }
   const teams = data.data?.teams ?? [];
   const invites = data.data?.invites ?? [];
+  const applications = data.data?.applications ?? [];
 
   return (
     <Screen padded={false} edges={[]}>
@@ -78,11 +93,44 @@ export default function MyTeamsScreen() {
                     </Text>
                   </View>
                 </View>
-                <View style={s.btnRow}>
-                  <Button title="Join" size="sm" style={{ flex: 1 }} loading={busy === inv.id} onPress={() => void respond(inv.id, true, inv.team_id)} />
-                  <Button title="Decline" size="sm" variant="secondary" style={{ flex: 1 }} disabled={busy === inv.id} onPress={() => void respond(inv.id, false, inv.team_id)} />
-                </View>
+                {(() => {
+                  // One team per game: on a team for this game already → no Join, only Decline.
+                  const other = inv.team ? teamForGame(teams, inv.team.game_id, inv.team.id) : null;
+                  return (
+                    <>
+                      {other ? <Text variant="caption" style={{ marginTop: spacing.sm }}>{leaveFirstText(other.team.tag, byId(other.team.game_id)?.name, 'join')}</Text> : null}
+                      <View style={s.btnRow}>
+                        {other ? null : <Button title="Join" size="sm" style={{ flex: 1 }} loading={busy === inv.id} onPress={() => void respond(inv.id, true, inv.team_id)} />}
+                        <Button title="Decline" size="sm" variant="secondary" style={{ flex: 1 }} disabled={busy === inv.id} onPress={() => void respond(inv.id, false, inv.team_id)} />
+                      </View>
+                    </>
+                  );
+                })()}
               </Card>
+            ))}
+          </View>
+        ) : null}
+
+        {applications.length > 0 ? (
+          <View style={s.section}>
+            <Text variant="label" style={s.title} accessibilityRole="header">
+              Your applications
+            </Text>
+            {applications.map((a) => (
+              <View key={a.id} style={s.appRow}>
+                <TeamTag team={a.team} size={40} />
+                <View style={{ flex: 1 }}>
+                  <Text variant="strong" numberOfLines={1} onPress={() => a.team && router.push({ pathname: '/teams/[id]', params: { id: a.team.id } })}>
+                    {a.team ? `${a.team.name} [${a.team.tag}]` : 'A team'}
+                  </Text>
+                  <Text variant="caption">
+                    {[byId(a.team?.game_id ?? null)?.name, a.opening ? `For ${a.opening.role === 'any' ? 'any role' : roleLabel(a.opening.role)}` : null, APPLICATION_LABELS[a.status]]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+                <Button title="Withdraw" size="sm" variant="ghost" loading={busy === a.id} onPress={() => void withdraw(a.id)} />
+              </View>
             ))}
           </View>
         ) : null}
@@ -93,7 +141,7 @@ export default function MyTeamsScreen() {
           </Text>
           {teams.length === 0 ? (
             <View style={{ minHeight: 220 }}>
-              <EmptyState icon="shield-half-outline" title="No team yet" message="Create a team for VALORANT or CS2 and invite your friends. You can be on one team per game."
+              <EmptyState icon="shield-half-outline" title="No team yet" message="Create a team for VALORANT or CS2 and invite your friends, or find one under Scrims → Recruit. You can be on one team per game."
                 action={<Button title="Create a team" icon="add" onPress={() => router.push('/teams/new')} />}
               />
             </View>
@@ -118,6 +166,7 @@ export default function MyTeamsScreen() {
         </View>
 
         <Button title="Create a team" icon="add" onPress={() => router.push('/teams/new')} />
+        <Button title="Find a team or players" variant="secondary" icon="people-outline" style={{ marginTop: spacing.sm }} onPress={() => router.push({ pathname: '/scrims', params: { tab: 'recruit' } })} />
         <Button title="Scrim board" variant="ghost" icon="flag-outline" style={{ marginTop: spacing.sm }} onPress={() => router.push('/scrims')} />
       </ScrollView>
     </Screen>
@@ -132,5 +181,6 @@ const useStyles = makeStyles((t) =>
     card: { marginBottom: spacing.sm },
     row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     btnRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+    appRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.colors.border },
   }),
 );

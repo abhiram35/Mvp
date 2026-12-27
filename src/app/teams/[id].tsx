@@ -24,6 +24,17 @@ import {
 } from '../../features/scrims/api';
 import { ScrimCard, TeamTag } from '../../features/scrims/components';
 import { serversLine } from '../../features/scrims/servers';
+import { applyState, leaveFirstText, listingEndsIn, playersNeeded, roleLabel, spotsLabel, teamForGame } from '../../features/scrims/recruit';
+import {
+  bumpTeamOpening,
+  closeTeamOpening,
+  fetchMyApplications,
+  fetchPlayersOnTeams,
+  fetchTeamApplications,
+  fetchTeamOpenings,
+  respondApplication,
+} from '../../features/scrims/recruitApi';
+import { timeAgo } from '../../features/clips/logic';
 import { areaLabel, challengerTeams, LADDER, reliabilityLabel, ROLE_LABELS, SCRIM_RULES } from '../../features/scrims/logic';
 import { useMyStatus } from '../../features/moderation/useMyStatus';
 import { useNow } from '../../lib/hooks';
@@ -49,7 +60,7 @@ export default function TeamScreen() {
     useCallback(async () => {
       const team = await fetchTeam(String(id));
       if (!team) return null;
-      const [members, stats, scrims, invites, myInvite, myTeams, ladder] = await Promise.all([
+      const [members, stats, scrims, invites, myInvite, myTeams, ladder, openings, myApps] = await Promise.all([
         fetchTeamMembers(team.id),
         fetchTeamStats(team.id).catch(() => null),
         fetchTeamScrims(team.id).catch(() => []),
@@ -57,9 +68,14 @@ export default function TeamScreen() {
         myId ? fetchMyInviteForTeam(myId, team.id).catch(() => null) : Promise.resolve(null),
         myId ? fetchMyTeams(myId).catch(() => []) : Promise.resolve([]),
         fetchLadder(team.game_id, null, LADDER.days).catch(() => []),
+        fetchTeamOpenings(team.id).catch(() => []),
+        myId ? fetchMyApplications(myId).catch(() => []) : Promise.resolve([]),
       ]);
       const ladderRow = ladder.find((r) => r.team_id === team.id) ?? null;
-      return { team, members, stats, scrims, invites, myInvite, myTeams, ladderRow };
+      // Applications: captain only (the RPC refuses everyone else).
+      const applications = myId && team.captain_id === myId ? await fetchTeamApplications(team.id).catch(() => []) : [];
+      const myApplication = myApps.find((a) => a.team_id === team.id) ?? null;
+      return { team, members, stats, scrims, invites, myInvite, myTeams, ladderRow, openings, applications, myApplication };
     }, [id, myId]),
     `team-${id}-${myId}`,
   );
@@ -70,6 +86,13 @@ export default function TeamScreen() {
   const memberIds = useMemo(() => new Set((d?.members ?? []).map((m) => m.profile_id)), [d?.members]);
   const invitedIds = useMemo(() => new Set((d?.invites ?? []).map((i) => i.profile_id)), [d?.invites]);
   const invitable = friends.filter((f) => !memberIds.has(f.profile.id) && !isHiddenPlayer(f.profile));
+  const invitableKey = invitable.map((f) => f.profile.id).join(',');
+  const teamGame = d?.team.game_id ?? null;
+  // Friends already on a team for this game get "On a team" instead of Invite (reloads with the key).
+  const onTeams = useLoader(
+    () => (showInvite && teamGame ? fetchPlayersOnTeams(teamGame, invitableKey ? invitableKey.split(',') : []) : Promise.resolve(new Set<string>())),
+    `team-friends-on-teams-${id}-${showInvite}-${teamGame}-${invitableKey}`,
+  );
 
   const act = async (key: string, fn: () => Promise<unknown>, failTitle: string, after?: () => void) => {
     setBusy(key);
@@ -113,7 +136,12 @@ export default function TeamScreen() {
   const rosterFull = members.length >= SCRIM_RULES.maxRoster;
   const canScrim = members.length >= SCRIM_RULES.minRoster;
   // I captain another team in the same game: I can challenge this one directly.
-  const canChallenge = !me && challengerTeams(d.myTeams.filter((m) => m.role === 'captain').map((m) => m.team), team).length > 0;
+  // (0044: a team needs 5 players to take challenges, so short teams show no Challenge button.)
+  const canChallenge = !me && canScrim && challengerTeams(d.myTeams.filter((m) => m.role === 'captain').map((m) => m.team), team).length > 0;
+  const gameName = byId(team.game_id)?.name ?? null;
+  // One team per game: on another team for this game, no Join / Apply here, only "leave first".
+  const otherTeam = me ? null : teamForGame(d.myTeams, team.game_id, team.id);
+  const need = playersNeeded(members.length);
   const ladderLine = ladderRow
     ? `Ladder #${ladderRow.rank} · ${ladderRow.points} pts${ladderRow.qualified ? ' · qualifies' : ''} (last ${LADDER.days} days)`
     : `Not on the ladder yet: play a scrim to get ranked.`;
@@ -167,15 +195,18 @@ export default function TeamScreen() {
         {!me && d.myInvite ? (
           <Card style={{ marginBottom: spacing.lg }}>
             <Text variant="strong">{`You're invited to join ${team.name}`}</Text>
+            {otherTeam ? <Text variant="caption">{leaveFirstText(otherTeam.team.tag, gameName, 'join')}</Text> : null}
             <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
-              <Button
-                title="Join team"
-                size="sm"
-                style={{ flex: 1 }}
-                disabled={banned}
-                loading={busy === 'join'}
-                onPress={() => void act('join', () => respondTeamInvite(String(d.myInvite?.id), true), "Couldn't join")}
-              />
+              {otherTeam ? null : (
+                <Button
+                  title="Join team"
+                  size="sm"
+                  style={{ flex: 1 }}
+                  disabled={banned}
+                  loading={busy === 'join'}
+                  onPress={() => void act('join', () => respondTeamInvite(String(d.myInvite?.id), true), "Couldn't join")}
+                />
+              )}
               <Button
                 title="Decline"
                 size="sm"
@@ -204,7 +235,7 @@ export default function TeamScreen() {
             <Text variant="label" style={s.title} accessibilityRole="header">
               Roster {members.length}/{SCRIM_RULES.maxRoster}
             </Text>
-            {!canScrim ? <Text variant="caption">Needs {SCRIM_RULES.minRoster - members.length} more to scrim</Text> : null}
+            {!canScrim ? <Text variant="caption">{`Needs ${need} more to scrim`}</Text> : null}
           </View>
           {members.map((m) => {
             const hidden = isHiddenPlayer(m.profile);
@@ -248,12 +279,136 @@ export default function TeamScreen() {
           })}
         </View>
 
+        {isCaptain && d.applications.length > 0 ? (
+          <View style={s.section}>
+            <Text variant="label" style={s.title} accessibilityRole="header">
+              {`Applications (${d.applications.length})`}
+            </Text>
+            {d.applications.map((a) => {
+              const name = playerLabel(a.profile);
+              return (
+                <View key={a.id} style={[s.member, { alignItems: 'flex-start' }]}>
+                  <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: a.profile_id } })} accessibilityRole="button" accessibilityLabel={`Open ${name}'s profile`} style={{ paddingTop: spacing.xs }}>
+                    <Avatar uri={a.profile.avatar_url} name={name} size={40} />
+                  </Pressable>
+                  <View style={{ flex: 1, paddingVertical: spacing.xs }}>
+                    <Text variant="strong" numberOfLines={1}>{name}</Text>
+                    <Text variant="caption">{`For ${a.role === 'any' ? 'any role' : roleLabel(a.role)} · ${timeAgo(a.created_at, now)}`}</Text>
+                    {a.message ? <Text style={{ marginTop: spacing.xs }}>{`“${a.message}”`}</Text> : null}
+                    <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
+                      <Button
+                        title="Accept"
+                        size="sm"
+                        variant="secondary"
+                        style={{ flex: 1 }}
+                        disabled={rosterFull}
+                        loading={busy === `acc-${a.id}`}
+                        onPress={() => void act(`acc-${a.id}`, () => respondApplication(a.id, true), "Couldn't accept")}
+                      />
+                      <Button
+                        title="Decline"
+                        size="sm"
+                        variant="ghost"
+                        style={{ flex: 1 }}
+                        loading={busy === `dec-${a.id}`}
+                        onPress={() => void act(`dec-${a.id}`, () => respondApplication(a.id, false), "Couldn't decline")}
+                      />
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
+            {rosterFull ? <Text variant="caption" style={{ marginTop: spacing.xs }}>Roster is full. Remove a player to accept someone.</Text> : null}
+          </View>
+        ) : null}
+
+        {isCaptain || d.openings.length > 0 ? (
+          <View style={s.section}>
+            <Text variant="label" style={s.title} accessibilityRole="header">
+              Openings
+            </Text>
+            {d.openings.length === 0 ? (
+              <Text muted>
+                {need > 0 ? `Short ${need} player${need === 1 ? '' : 's'}? Post an opening and players can apply.` : 'Need a sub or a new player? Post an opening.'}
+              </Text>
+            ) : null}
+            {d.openings.map((o) => {
+              const left = Math.max(0, o.spots - o.filled);
+              const state = applyState({ team: { id: team.id, game_id: team.game_id }, my_status: d.myApplication?.status ?? null }, d.myTeams.map((m) => ({ role: m.role, team: m.team })));
+              return (
+                <View key={o.id} style={s.member}>
+                  <View style={{ flex: 1, paddingVertical: spacing.xs }}>
+                    <Text variant="strong">{`Needs ${o.role === 'any' ? 'any role' : roleLabel(o.role)} · ${spotsLabel(left)}`}</Text>
+                    <Text variant="caption">
+                      {[o.mic ? 'Mic needed' : null, o.filled > 0 ? `${o.filled} filled` : null, listingEndsIn(o.expires_at, now)].filter(Boolean).join(' · ')}
+                    </Text>
+                    {o.note ? <Text variant="caption" numberOfLines={3}>{`“${o.note}”`}</Text> : null}
+                    {!isCaptain && state.kind === 'apply' ? (
+                      <Button
+                        title="Apply"
+                        icon="paper-plane-outline"
+                        size="sm"
+                        variant="secondary"
+                        style={{ alignSelf: 'flex-start', marginTop: spacing.sm }}
+                        disabled={banned}
+                        onPress={() => router.push({ pathname: '/teams/apply', params: { opening: o.id } })}
+                      />
+                    ) : !isCaptain && state.kind === 'pending' ? (
+                      <Text variant="caption" style={{ marginTop: spacing.xs, fontFamily: t.fonts.bodyBold }}>Applied · waiting for the captain</Text>
+                    ) : !isCaptain && state.kind === 'on_team' ? (
+                      <Text variant="caption" style={{ marginTop: spacing.xs }}>{leaveFirstText(state.tag, gameName, 'apply')}</Text>
+                    ) : null}
+                  </View>
+                  {isCaptain ? (
+                    <>
+                      <Pressable
+                        hitSlop={4}
+                        accessibilityRole="button"
+                        accessibilityLabel="Bump to the top"
+                        onPress={() => void act(`bump-${o.id}`, () => bumpTeamOpening(o.id), "Couldn't bump")}
+                        style={s.iconBtn}
+                      >
+                        <Ionicons name="arrow-up-circle-outline" size={22} color={t.colors.textMuted} />
+                      </Pressable>
+                      <Pressable
+                        hitSlop={4}
+                        accessibilityRole="button"
+                        accessibilityLabel="Close this opening"
+                        onPress={() =>
+                          Alert.alert('Close this opening?', 'Players who applied are told it closed.', [
+                            { text: 'Keep it', style: 'cancel' },
+                            { text: 'Close', style: 'destructive', onPress: () => void act(`close-${o.id}`, () => closeTeamOpening(o.id), "Couldn't close") },
+                          ])
+                        }
+                        style={s.iconBtn}
+                      >
+                        <Ionicons name="close-circle-outline" size={22} color={t.colors.textMuted} />
+                      </Pressable>
+                    </>
+                  ) : null}
+                </View>
+              );
+            })}
+            {isCaptain && !rosterFull ? (
+              <Button
+                title="Post an opening"
+                icon="megaphone-outline"
+                variant={need > 0 ? 'primary' : 'secondary'}
+                style={{ marginTop: spacing.md }}
+                disabled={banned}
+                onPress={() => router.push({ pathname: '/teams/recruit', params: { team: team.id } })}
+              />
+            ) : null}
+          </View>
+        ) : null}
+
         {isCaptain ? (
           <View style={s.section}>
             <Button
               title={showInvite ? 'Hide friends' : 'Invite friends'}
               icon="person-add"
-              variant={showInvite ? 'secondary' : 'primary'}
+              // While short of players, "Post an opening" is the main button; this one steps back.
+              variant={showInvite || need > 0 ? 'secondary' : 'primary'}
               disabled={rosterFull || banned}
               onPress={() => setShowInvite((v) => !v)}
             />
@@ -265,6 +420,7 @@ export default function TeamScreen() {
                 ) : (
                   invitable.map((f) => {
                     const invited = invitedIds.has(f.profile.id);
+                    const taken = onTeams.data?.has(f.profile.id) ?? false;
                     return (
                       <View key={f.profile.id} style={s.member}>
                         <View style={s.memberMain}>
@@ -273,14 +429,18 @@ export default function TeamScreen() {
                             {playerLabel(f.profile)}
                           </Text>
                         </View>
-                        <Button
-                          title={invited ? 'Invited' : 'Invite'}
-                          size="sm"
-                          variant={invited ? 'ghost' : 'secondary'}
-                          disabled={invited}
-                          loading={busy === `inv-${f.profile.id}`}
-                          onPress={() => void act(`inv-${f.profile.id}`, () => inviteToTeam(team.id, f.profile.id), "Couldn't invite")}
-                        />
+                        {taken ? (
+                          <Text variant="caption">On a team</Text>
+                        ) : (
+                          <Button
+                            title={invited ? 'Invited' : 'Invite'}
+                            size="sm"
+                            variant={invited ? 'ghost' : 'secondary'}
+                            disabled={invited}
+                            loading={busy === `inv-${f.profile.id}`}
+                            onPress={() => void act(`inv-${f.profile.id}`, () => inviteToTeam(team.id, f.profile.id), "Couldn't invite")}
+                          />
+                        )}
                       </View>
                     );
                   })

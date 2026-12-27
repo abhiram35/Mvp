@@ -6,6 +6,7 @@
 
 export { ThemeProvider, TintProvider, makeStyles, makeThemedStyles, useCustomThemes, useTheme, useThemeSwitcher } from './ThemeProvider';
 export { fillAndLabel, tintTheme, tintedTheme } from './tint';
+export { takeReplaced } from './start';
 export {
   THEMES,
   THEME_ORDER,

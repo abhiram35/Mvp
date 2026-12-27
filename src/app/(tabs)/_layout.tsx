@@ -14,7 +14,8 @@ import { useT } from '../../lib/i18n';
 import { shortGameName } from '../../features/space/logic';
 import { useSpace } from '../../features/space/SpaceProvider';
 import { TabBarFx } from '../../components/fx';
-import { useDesign, useTheme } from '../../theme';
+import { Alert } from '../../lib/dialog';
+import { takeReplaced, useDesign, useTheme } from '../../theme';
 
 /**
  * Four plain tabs: Community (home) · Clips · Play · Me. Stroke icons, 12px labels, selected = ink +
@@ -43,6 +44,16 @@ export default function TabsLayout() {
       live = false;
     };
   }, [uid, createdAt]);
+
+  // A redesign replaced the theme they had picked: say so once, with the way back.
+  useEffect(() => {
+    if (!takeReplaced()) return;
+    Alert.alert('Vinq has a new look', 'This one is Arena. Strike and Sakura are new too, and your old theme is still there: Settings → Theme.', [
+      { text: 'See themes', onPress: () => router.push('/settings/theme') },
+      { text: 'Keep Arena', style: 'cancel' },
+    ]);
+  }, []);
+
   const community = T('tab.community', { community: t.words.community });
   // Game Spaces: the home tab is your space, named after its game ("VALORANT", "CS2").
   const space = useSpace();

@@ -7,7 +7,7 @@ import type { CustomTheme } from '../lib/types';
 import { designTokens, type DesignTokens } from './design';
 import { customThemeId, specToAppTheme, validateSpec } from './custom';
 import { DEFAULT_THEME, THEMES, THEME_FONTS, isBuiltInThemeId, isCustomThemeId, type AppTheme, type ThemeId } from './themes';
-import { LOOK, startingTheme } from './start';
+import { LOOK, markReplaced, startingTheme } from './start';
 import { tintedTheme } from './tint';
 
 const STORAGE_KEY = 'gg.theme';
@@ -74,6 +74,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         if (start.moved) {
           AsyncStorage.setItem(LOOK_KEY, LOOK).catch(() => undefined);
           AsyncStorage.setItem(STORAGE_KEY, start.id).catch(() => undefined);
+          if (start.replaced) markReplaced();
         }
       })
       .catch(() => undefined)
